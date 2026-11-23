@@ -1,7 +1,6 @@
 ﻿using PaleyEngine.Database;
 using PaleyEngine.Translations;
 using System.Diagnostics;
-using System.Xml;
 using System.Xml.Linq;
 
 namespace PaleyEngine;
@@ -100,7 +99,7 @@ internal class Counter
         }
     }
 
-    internal void ProcessAttributeXml(XElement attributeElement, VectorStack vectorStack)
+    private void ProcessAttributeXml(XElement attributeElement, VectorStack vectorStack)
     {
         ArgumentNullException.ThrowIfNull(attributeElement);
         ArgumentNullException.ThrowIfNull(vectorStack);

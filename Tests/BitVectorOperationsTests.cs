@@ -32,16 +32,16 @@ public sealed class BitVectorOperationsTests
     public void Or_KnownValues_ShouldProduceExpectedResult()
     {
         byte[] left =
-        {
+        [
             0b_11110000,
             0b_10101010
-        };
+        ];
 
         byte[] right =
-        {
+        [
             0b_11001100,
             0b_11110000
-        };
+        ];
 
         BitVectorOperations.Or(left, right);
 

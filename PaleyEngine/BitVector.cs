@@ -69,13 +69,14 @@ internal class BitVector
         }
     }
 
+    //TODO: modernise this
     private void AddData(byte[] data, int urnStart, int length, int uncompressedLength)
     {
         Debug.Assert(data != null);
 
         var pIn = 0;
 
-        int offset = (urnStart / 8);
+        int offset = urnStart / 8;
         int pOut = offset;
 
         if (uncompressedLength <= length)

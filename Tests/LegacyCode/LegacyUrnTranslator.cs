@@ -49,7 +49,7 @@ internal static class LegacyUrnTranslator
         //var objectBuffer = new byte[bufferLength];
         var objectBuffer = TranslationPool.Instance.CheckOut(bufferLength);
 
-        var translationBuffer = new Int32[DB32_BYTES * 8];
+        var translationBuffer = new int[DB32_BYTES * 8];
 
         using FileStream sourceStream = new(sourcePath, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite),
             transStream = new(transPath, FileMode.Open, FileAccess.Read, FileShare.Read);
