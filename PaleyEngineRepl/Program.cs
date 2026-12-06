@@ -46,14 +46,13 @@ static void RunCount(string command)
 
     var document = XDocument.Load(stream);
 
-    var sw = Stopwatch.StartNew();
     var paleyEngine = new PaleyEngine.PaleyEngine();
-    //paleyEngine.OpenDatabase(@"C:\Users\jonat\source\repos\FreshCount - Original\DB\info.lki");
-    //paleyEngine.OpenDatabase(@"C:\Databases\Test\lk\info.lki");
     paleyEngine.OpenDatabase(@"C:\Databases\Test\lk100m\info.lki");
+    var sw = Stopwatch.StartNew();
+
+    var count = paleyEngine.Count(document);
     sw.Stop();
     
-    var count = paleyEngine.Count(document);
     Console.WriteLine($"Count: {count:N0}");
     Console.WriteLine($"Time: {sw.ElapsedMilliseconds}ms");
 }

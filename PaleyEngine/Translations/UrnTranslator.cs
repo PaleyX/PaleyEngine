@@ -1,4 +1,5 @@
-﻿using System.Runtime.InteropServices;
+﻿using System.Buffers;
+using System.Runtime.InteropServices;
 
 namespace PaleyEngine.Translations;
 
@@ -35,14 +36,7 @@ internal static class UrnTranslator
             translationPath,
             length);
 
-        try
-        {
-            Dump(buffer, objectPath);
-        }
-        finally
-        {
-            TranslationPool.Instance.CheckIn(buffer);
-        }
+        Dump(buffer, objectPath);
     }
 
     private static byte[] Translate(
@@ -67,177 +61,185 @@ internal static class UrnTranslator
         }
 
         byte[] objectBuffer =
-            TranslationPool.Instance.CheckOut(
-                objectLength);
+            new byte[objectLength];
 
         byte[] sourceBuffer =
-            new byte[SourceBlockBytes];
+            ArrayPool<byte>.Shared.Rent(
+                SourceBlockBytes);
 
-        //
-        // Eight translation entries for every source byte.
-        //
         int[] translationBuffer =
-            new int[SourceBlockBytes * 8];
+            ArrayPool<int>.Shared.Rent(
+                SourceBlockBytes * 8);
 
-        using FileStream sourceStream = new(
-            sourcePath,
-            FileMode.Open,
-            FileAccess.ReadWrite,
-            FileShare.ReadWrite);
-
-        using FileStream translationStream = new(
-            translationPath,
-            FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read);
-
-        //
-        // Must be outside the loop.
-        // The original implementation accumulated skipped
-        // zero bytes across block boundaries.
-        //
-        long seekTo = 0;
-
-        while (true)
+        try
         {
-            int sourceRead =
-                sourceStream.Read(
-                    sourceBuffer,
-                    0,
-                    sourceBuffer.Length);
+            using FileStream sourceStream = new(
+                sourcePath,
+                FileMode.Open,
+                FileAccess.ReadWrite,
+                FileShare.ReadWrite);
 
-            if (sourceRead == 0)
-            {
-                break;
-            }
-
-            long sourcePointer = 0;
-            int elements = sourceRead;
+            using FileStream translationStream = new(
+                translationPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read);
 
             //
-            // Skip leading zero bytes.
+            // Must be outside the loop.
+            // The original implementation accumulated skipped
+            // zero bytes across block boundaries.
             //
+            long seekTo = 0;
+
             while (true)
             {
-                if (sourceBuffer[sourcePointer] != 0)
+                int sourceRead =
+                    sourceStream.Read(
+                        sourceBuffer,
+                        0,
+                        SourceBlockBytes);
+
+                if (sourceRead == 0)
                 {
                     break;
                 }
 
-                seekTo++;
-                elements--;
+                long sourcePointer = 0;
+                int elements = sourceRead;
+
+                //
+                // Skip leading zero bytes.
+                //
+                while (true)
+                {
+                    if (sourceBuffer[sourcePointer] != 0)
+                    {
+                        break;
+                    }
+
+                    seekTo++;
+                    elements--;
+
+                    if (elements == 0)
+                    {
+                        break;
+                    }
+
+                    sourcePointer++;
+                }
 
                 if (elements == 0)
                 {
-                    break;
-                }
+                    if (sourceRead < SourceBlockBytes)
+                    {
+                        break;
+                    }
 
-                sourcePointer++;
-            }
-
-            if (elements == 0)
-            {
-                if (sourceRead < SourceBlockBytes)
-                {
-                    break;
-                }
-
-                continue;
-            }
-
-            if (seekTo > 0)
-            {
-                translationStream.Seek(
-                    seekTo * 8 * sizeof(int),
-                    SeekOrigin.Current);
-            }
-
-            seekTo = 0;
-
-            long todo = elements * 8;
-
-            //
-            // Read directly into the Int32 buffer.
-            //
-            Span<byte> translationBytes =
-                MemoryMarshal.AsBytes(
-                    translationBuffer.AsSpan());
-
-            int requiredBytes =
-                (int)(todo * sizeof(int));
-
-            ReadUpTo(
-                translationStream,
-                translationBytes[..requiredBytes]);
-
-            //
-            // Preserve original behaviour exactly.
-            //
-            int read =
-                requiredBytes / sizeof(int);
-
-            elements =
-                Math.Min(
-                    read,
-                    elements);
-
-            //
-            // Process each source byte.
-            //
-            for (long i = 0; i < elements; i++)
-            {
-                byte sourceByte =
-                    sourceBuffer[sourcePointer++];
-
-                if (sourceByte == 0)
-                {
                     continue;
                 }
 
-                long translationOffset =
-                    i * 8;
+                if (seekTo > 0)
+                {
+                    translationStream.Seek(
+                        seekTo * 8 * sizeof(int),
+                        SeekOrigin.Current);
+                }
+
+                seekTo = 0;
+
+                long todo = elements * 8;
 
                 //
-                // Preserve original bit-processing logic.
+                // Read directly into the Int32 buffer.
                 //
-                for (int bit = 0; bit <= 7; bit++)
+                var translationBytes =
+                    MemoryMarshal.AsBytes(
+                        translationBuffer.AsSpan());
+
+                int requiredBytes =
+                    (int)(todo * sizeof(int));
+
+                ReadUpTo(
+                    translationStream,
+                    translationBytes[..requiredBytes]);
+
+                //
+                // Preserve original behaviour exactly.
+                //
+                int read =
+                    requiredBytes / sizeof(int);
+
+                elements =
+                    Math.Min(read, elements);
+
+                //
+                // Process each source byte.
+                //
+                for (long i = 0; i < elements; i++)
                 {
-                    if ((sourceByte & (1 << bit)) == 0)
+                    byte sourceByte =
+                        sourceBuffer[sourcePointer++];
+
+                    if (sourceByte == 0)
                     {
                         continue;
                     }
 
-                    int translatedUrn =
-                        translationBuffer[
-                            translationOffset + bit];
+                    long translationOffset = i * 8;
 
-                    if (translatedUrn < 0)
+                    //
+                    // Preserve original bit-processing logic.
+                    //
+                    for (int bit = 0; bit <= 7; bit++)
                     {
-                        throw new PaleyEngineException(
-                            "Translation buffer error");
+                        if ((sourceByte & (1 << bit)) == 0)
+                        {
+                            continue;
+                        }
+
+                        int translatedUrn =
+                            translationBuffer[
+                                translationOffset + bit];
+
+                        if (translatedUrn < 0)
+                        {
+                            throw new PaleyEngineException(
+                                "Translation buffer error");
+                        }
+
+                        long byteOffset =
+                            translatedUrn / 8;
+
+                        int bitOffset =
+                            translatedUrn % 8;
+
+                        if (byteOffset < objectBuffer.Length)
+                        {
+                            objectBuffer[byteOffset] |=
+                                (byte)(1 << bitOffset);
+                        }
                     }
+                }
 
-                    long byteOffset =
-                        translatedUrn / 8;
-
-                    int bitOffset =
-                        translatedUrn % 8;
-
-                    if (byteOffset < objectBuffer.Length)
-                    {
-                        objectBuffer[byteOffset] |=
-                            (byte)(1 << bitOffset);
-                    }
+                if (sourceRead < SourceBlockBytes)
+                {
+                    break;
                 }
             }
 
-            if (sourceRead < SourceBlockBytes)
-            {
-                break;
-            }
+            return objectBuffer;
         }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(
+                sourceBuffer,
+                clearArray: false);
 
-        return objectBuffer;
+            ArrayPool<int>.Shared.Return(
+                translationBuffer,
+                clearArray: false);
+        }
     }
 
     /// <summary>

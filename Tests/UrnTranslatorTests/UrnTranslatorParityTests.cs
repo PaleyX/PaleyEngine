@@ -1,5 +1,6 @@
 ﻿using PaleyEngine.Translations;
 using Tests.LegacyCode;
+using TranslationPool = Tests.LegacyCode.TranslationPool;
 
 namespace Tests.UrnTranslatorTests;
 

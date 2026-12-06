@@ -107,7 +107,7 @@ internal class PaleyDatabase
     {
         try
         {
-            string pathname = GetPath("values.lki");
+            var pathname = GetPath("values.lki");
 
             var document = XDocument.Load(pathname);
 
