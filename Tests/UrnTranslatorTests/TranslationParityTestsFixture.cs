@@ -20,14 +20,14 @@ internal sealed class TranslationParityTestsFixture : IDisposable
 
     public static TranslationParityTestsFixture CreateEmpty()
     {
-        byte[] source = new byte[1024];
+        var source = new byte[1024];
 
         return Create(source);
     }
 
     public static TranslationParityTestsFixture CreateAllBitsSet()
     {
-        byte[] source = new byte[1024];
+        var source = new byte[1024];
 
         Array.Fill(source, (byte)255);
 
@@ -39,7 +39,7 @@ internal sealed class TranslationParityTestsFixture : IDisposable
     {
         Random random = new(seed);
 
-        byte[] source = new byte[50_000];
+        var source = new byte[50_000];
 
         for (int i = 0; i < source.Length; i++)
         {
@@ -58,33 +58,27 @@ internal sealed class TranslationParityTestsFixture : IDisposable
     {
         Random random = new(seed);
 
-        byte[] source = new byte[sourceLength];
+        var source = new byte[sourceLength];
 
         random.NextBytes(source);
 
         return Create(source);
     }
 
-    public TranslationParityTestsFixture(
-        int seed)
+    public TranslationParityTestsFixture(int seed)
     {
         Random random = new(seed);
 
-        int sourceLength =
-            random.Next(1, 100_000);
+        var sourceLength = random.Next(1, 100_000);
 
-        byte[] source =
-            new byte[sourceLength];
+        var source = new byte[sourceLength];
 
         random.NextBytes(source);
 
         Length = sourceLength * 8L * 4L;
 
-        SourceFile =
-            Path.GetTempFileName();
-
-        TranslationFile =
-            Path.GetTempFileName();
+        SourceFile = Path.GetTempFileName();
+        TranslationFile = Path.GetTempFileName();
 
         File.WriteAllBytes(
             SourceFile,
@@ -96,20 +90,14 @@ internal sealed class TranslationParityTestsFixture : IDisposable
             random);
     }
 
-    private static TranslationParityTestsFixture Create(
-        byte[] source)
+    private static TranslationParityTestsFixture Create(byte[] source)
     {
         long length = source.Length * 8L * 4L;
 
-        string sourceFile =
-            Path.GetTempFileName();
+        var sourceFile = Path.GetTempFileName();
+        var translationFile = Path.GetTempFileName();
 
-        string translationFile =
-            Path.GetTempFileName();
-
-        File.WriteAllBytes(
-            sourceFile,
-            source);
+        File.WriteAllBytes(sourceFile, source);
 
         Random random = new(12345);
 
@@ -129,11 +117,8 @@ internal sealed class TranslationParityTestsFixture : IDisposable
         int entries,
         Random random)
     {
-        using FileStream stream =
-            new(path, FileMode.Create);
-
-        using BinaryWriter writer =
-            new(stream);
+        using FileStream stream = new(path, FileMode.Create);
+        using BinaryWriter writer = new(stream);
 
         for (int i = 0; i < entries; i++)
         {
@@ -143,7 +128,7 @@ internal sealed class TranslationParityTestsFixture : IDisposable
 
     public static TranslationParityTestsFixture CreateBoundaryCase(int length)
     {
-        byte[] source = new byte[length];
+        var source = new byte[length];
 
         // First set bit occurs at end byte
         source[length - 1] = 0b00000001;
@@ -157,16 +142,12 @@ internal sealed class TranslationParityTestsFixture : IDisposable
         {
             File.Delete(SourceFile);
         }
-        catch
-        {
-        }
+        catch { }
 
         try
         {
             File.Delete(TranslationFile);
         }
-        catch
-        {
-        }
+        catch { }
     }
 }

@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<Count lev="x" ver="y" date="x">
+  <generator>PaleyEngineRepl</generator>
+  <database>Customer</database>
+  <selection>
+    <attr id="Postcode area" op="=" lev="gort" t="0" l="0">
+      <value>HP</value>
+    </attr>
+  </selection>
+</Count>

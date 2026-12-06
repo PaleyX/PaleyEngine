@@ -9,9 +9,9 @@ internal static class Tools
 {
     internal static void ValidateXml(XDocument document, string schemaPath)
     {
-        Assembly a = Assembly.GetExecutingAssembly();
+        var a = Assembly.GetExecutingAssembly();
 
-        using Stream? stream = a.GetManifestResourceStream(schemaPath);
+        using var stream = a.GetManifestResourceStream(schemaPath);
         if (stream is null)
         {
             throw new PaleyEngineException($"Cannot find schema resource: {schemaPath}");
@@ -42,8 +42,8 @@ internal static class Tools
 
     internal static string GetPath(string directory, string filename)
     {
-        ArgumentNullException.ThrowIfNullOrEmpty(directory);
-        ArgumentNullException.ThrowIfNullOrEmpty(filename);
+        ArgumentException.ThrowIfNullOrEmpty(directory);
+        ArgumentException.ThrowIfNullOrEmpty(filename);
 
         var path = Path.Combine(directory, filename);
         if (!File.Exists(path))

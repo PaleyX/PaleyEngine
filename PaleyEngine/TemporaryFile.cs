@@ -4,9 +4,9 @@ internal class TemporaryFile : IDisposable
 {
     internal TemporaryFile()
     {
-        string path = Path.Combine(
-                Path.GetTempPath(),
-                $"{Guid.NewGuid():N}.tmp");
+        var path = Path.Combine(
+                    Path.GetTempPath(),
+                    $"{Guid.NewGuid():N}.tmp");
 
         // create it
         using FileStream _ = new(

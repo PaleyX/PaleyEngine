@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<Count lev="x" ver="y" date="x">
+  <generator>PaleyEngineRepl</generator>
+  <database>Customer</database>
+  <selection>
+    <attr id="Town" op="=" lev="gort" t="0" l="0">
+      <value>Leeds</value>
+    </attr>
+    <attr id="Gender" op="=" lev="gort" t="0" l="0">
+      <value>Female</value>
+    </attr>
+    <attr id="Age" op="=" lev="gort" t="0" l="0">
+      <value>40</value>
+      <value>41</value>
+      <value>42</value>
+      <value>43</value>
+      <value>44</value>
+      <value>45</value>
+      <value>46</value>
+      <value>47</value>
+      <value>48</value>
+      <value>49</value>
+      <value>50</value>
+      <value>51</value>
+      <value>52</value>
+      <value>53</value>
+      <value>54</value>
+      <value>55</value>
+      <value>56</value>
+      <value>57</value>
+      <value>58</value>
+      <value>59</value>
+      <value>60</value>
+
+    </attr>
+  </selection>
+</Count>

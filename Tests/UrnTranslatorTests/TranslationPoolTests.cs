@@ -7,11 +7,8 @@ public sealed class TranslationPoolTests
     [Fact]
     public void Instance_ReturnsSingleton()
     {
-        TranslationPool first =
-            TranslationPool.Instance;
-
-        TranslationPool second =
-            TranslationPool.Instance;
+        var first = TranslationPool.Instance;
+        var second = TranslationPool.Instance;
 
         Assert.Same(first, second);
     }
@@ -19,8 +16,7 @@ public sealed class TranslationPoolTests
     [Fact]
     public void CheckOut_ReturnsBufferOfRequestedSize()
     {
-        byte[] buffer =
-            TranslationPool.Instance.CheckOut(1024);
+        var buffer = TranslationPool.Instance.CheckOut(1024);
 
         Assert.Equal(1024, buffer.Length);
     }

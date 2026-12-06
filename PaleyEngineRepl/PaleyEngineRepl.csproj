@@ -8,17 +8,21 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="Samples\T100m\LeedsAndFemale.xml" />
     <None Remove="Samples\DbAsiaNorthAmerica.xml" />
     <None Remove="Samples\First.xml" />
+    <None Remove="Samples\T100m\Scratch.xml" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Samples\DbAsiaOrMeat.xml" />
-    <EmbeddedResource Include="Samples\DbAsiaAndMeat.xml" />
-    <EmbeddedResource Include="Samples\DbAsiaNorthAmerica.xml" />
-    <EmbeddedResource Include="Samples\DbEuropeOrNotMeat.xml" />
+    <EmbeddedResource Include="Samples\T100m\LeedsAndFemale.xml" />
+    <EmbeddedResource Include="Samples\T100m\Scratch.xml" />
+    <EmbeddedResource Include="Samples\T10k\DbAsiaOrMeat.xml" />
+    <EmbeddedResource Include="Samples\T10k\DbAsiaAndMeat.xml" />
+    <EmbeddedResource Include="Samples\T10k\DbAsiaNorthAmerica.xml" />
+    <EmbeddedResource Include="Samples\T10k\DbEuropeOrNotMeat.xml" />
     <EmbeddedResource Include="Samples\First.xml" />
-    <EmbeddedResource Include="Samples\DbAsia.xml" />
+    <EmbeddedResource Include="Samples\T10k\DbAsia.xml" />
   </ItemGroup>
 
   <ItemGroup>
