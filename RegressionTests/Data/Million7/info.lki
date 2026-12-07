@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Info>
+  <BitmapLength>10000</BitmapLength>
+  <BitmapVersion>1</BitmapVersion>
+  <DatabaseDescription>Customer Database</DatabaseDescription>
+  <DatabaseVersion>1</DatabaseVersion>
+  <DataFile>testbm.dat</DataFile>
+  <FileLength>125100</FileLength>
+  <FileSplit>20000</FileSplit>
+  <MaxPermUrn>1500010</MaxPermUrn>
+  <MaxTempUrn>1000007</MaxTempUrn>
+  <PermTemp>PermTemp.dat</PermTemp>
+  <TempPerm>TempPerm.dat</TempPerm>
+</Info>
