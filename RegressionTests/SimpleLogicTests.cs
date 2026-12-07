@@ -2,6 +2,9 @@
 
 namespace RegressionTests;
 
+/// <summary>
+/// Simple logic within and between attributes - no "Logic" elements
+/// </summary>
 public class SimpleLogicTests(DatabaseFixture fixture)
     : IClassFixture<DatabaseFixture>
 {
@@ -13,6 +16,7 @@ public class SimpleLogicTests(DatabaseFixture fixture)
     [MemberData(nameof(SimpleOrData))]
     public void SimpleOr_ReturnsExpectedCount(string attributeName, int expectedCount, string[] values)
     {
+        // one attribute - values are ORed together
         var document = GetSimpleOr(attributeName, values);
         var count = fixture.PaleyEngine.Count(document);
 
@@ -23,6 +27,7 @@ public class SimpleLogicTests(DatabaseFixture fixture)
     [MemberData(nameof(SimpleAndData))]
     public void SimpleAnd_ReturnsExpectedCount(int expectedCount, AttributeSelection[] selections)
     {
+        // multiple attributes - ANDed together
         var document = GetSimpleAnd(selections);
         var count = fixture.PaleyEngine.Count(document);
 
@@ -60,40 +65,20 @@ public class SimpleLogicTests(DatabaseFixture fixture)
     {
         Assert.NotEmpty(values);
 
-        return CreateDocument(
-            CreateAttributeElement(attributeName, values));
+        return Tools.CreateDocument(
+            Tools.CreateAttributeElement(attributeName, values));
     }
 
     private static XDocument GetSimpleAnd(params AttributeSelection[] selections)
     {
         Assert.NotEmpty(selections);
 
-        return CreateDocument(
+        return Tools.CreateDocument(
         [
             .. selections
-                .Select(s => CreateAttributeElement(
+                .Select(s => Tools.CreateAttributeElement(
                     s.AttributeName,
                     s.Values))
         ]);
     }
-
-    private static XDocument CreateDocument(params XElement[] selections) =>
-        new(
-            new XElement("Count",
-                new XAttribute("lev", "x"),
-                new XAttribute("ver", "y"),
-                new XAttribute("date", "x"),
-                new XElement("generator", "PaleyEngineRepl"),
-                new XElement("database", "Million7"),
-                new XElement("selection", [.. selections])));
-
-    private static XElement CreateAttributeElement(string attributeName, IEnumerable<string> values) =>
-        new(
-            "attr",
-            new XAttribute("id", attributeName),
-            new XAttribute("op", "="),
-            new XAttribute("lev", "gort"),
-            new XAttribute("t", "0"),
-            new XAttribute("l", "0"),
-            values.Select(v => new XElement("value", v)));
 }
