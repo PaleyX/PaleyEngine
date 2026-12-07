@@ -64,7 +64,7 @@ internal class Counter
         //TODO: count level
 
         //TODO: move this elsewhere - this is just for testing
-        DumpPerms(vectorStack);
+        //DumpPerms(vectorStack);
 
         //TODO: not required if no selection logic or level
         return vectorStack.GetTopTally();

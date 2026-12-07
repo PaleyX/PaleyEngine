@@ -25,4 +25,8 @@
     <Folder Include="Data\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\PaleyEngineRepl\PaleyEngineRepl.csproj" />
+  </ItemGroup>
+
 </Project>
