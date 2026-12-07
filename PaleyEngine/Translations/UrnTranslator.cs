@@ -76,8 +76,8 @@ internal static class UrnTranslator
             using FileStream sourceStream = new(
                 sourcePath,
                 FileMode.Open,
-                FileAccess.ReadWrite,
-                FileShare.ReadWrite);
+                FileAccess.Read,
+                FileShare.Read);
 
             using FileStream translationStream = new(
                 translationPath,
