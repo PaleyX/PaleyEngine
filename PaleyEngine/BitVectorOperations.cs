@@ -11,8 +11,7 @@ internal static class BitVectorOperations
     {
         long count = 0;
 
-        ReadOnlySpan<ulong> words =
-            MemoryMarshal.Cast<byte, ulong>(vector.AsSpan());
+        ReadOnlySpan<ulong> words = MemoryMarshal.Cast<byte, ulong>(vector.AsSpan());
 
         foreach(var word in words)
         {
@@ -54,28 +53,75 @@ internal static class BitVectorOperations
     {
         if (objectVector.Length != sourceVector.Length)
         {
-            throw new PaleyEngineException("Bit vectors must be the same length for NOT operation.");
+            throw new PaleyEngineException(
+                "Bit vectors must be the same length for NOT operation.");
         }
 
-        throw new NotImplementedException("NOT operation is not implemented yet.");
-        //NotVector256(objectVector, sourceVector);
+        NotVector256(objectVector, sourceVector);
+    }
+
+    private static void NotUlong(
+        Span<byte> destination,
+        ReadOnlySpan<byte> source)
+    {
+        var destWords = MemoryMarshal.Cast<byte, ulong>(destination);
+        var srcWords = MemoryMarshal.Cast<byte, ulong>(source);
+
+        for (int i = 0; i < destWords.Length; i++)
+        {
+            destWords[i] &= ~srcWords[i];
+        }
+
+        int remainderStart =
+            destWords.Length * sizeof(ulong);
+
+        for (int i = remainderStart; i < destination.Length; i++)
+        {
+            destination[i] &= (byte)~source[i];
+        }
+    }
+
+    private static void NotVector256(
+        Span<byte> destination,
+        ReadOnlySpan<byte> source)
+    {
+        if (!Avx2.IsSupported)
+        {
+            NotUlong(destination, source);
+            return;
+        }
+
+        ref byte destRef = ref MemoryMarshal.GetReference(destination);
+        ref byte srcRef = ref MemoryMarshal.GetReference(source);
+
+        int width = Vector256<byte>.Count;
+        int i = 0;
+
+        for (; i <= destination.Length - width; i += width)
+        {
+            var left = Vector256.LoadUnsafe(ref destRef, (nuint)i);
+            var right = Vector256.LoadUnsafe(ref srcRef, (nuint)i);
+
+            Avx2.AndNot(right, left).StoreUnsafe(ref destRef, (nuint)i);
+        }
+
+        for (; i < destination.Length; i++)
+        {
+            destination[i] &= (byte)~source[i];
+        }
     }
 
     private static void AndUlong(Span<byte> destination, ReadOnlySpan<byte> source)
     {
-        Span<ulong> destWords =
-            MemoryMarshal.Cast<byte, ulong>(destination);
-
-        ReadOnlySpan<ulong> srcWords =
-            MemoryMarshal.Cast<byte, ulong>(source);
+        var destWords = MemoryMarshal.Cast<byte, ulong>(destination);
+        var srcWords = MemoryMarshal.Cast<byte, ulong>(source);
 
         for (int i = 0; i < destWords.Length; i++)
         {
             destWords[i] &= srcWords[i];
         }
 
-        int remainderStart =
-            destWords.Length * sizeof(ulong);
+        var remainderStart = destWords.Length * sizeof(ulong);
 
         for (int i = remainderStart; i < destination.Length; i++)
         {
@@ -91,25 +137,18 @@ internal static class BitVectorOperations
             return;
         }
 
-        ref byte destRef =
-            ref MemoryMarshal.GetReference(destination);
-
-        ref byte srcRef =
-            ref MemoryMarshal.GetReference(source);
+        ref byte destRef = ref MemoryMarshal.GetReference(destination);
+        ref byte srcRef = ref MemoryMarshal.GetReference(source);
 
         int width = Vector256<byte>.Count;
         int i = 0;
 
         for (; i <= destination.Length - width; i += width)
         {
-            var left =
-                Vector256.LoadUnsafe(ref destRef, (nuint)i);
+            var left = Vector256.LoadUnsafe(ref destRef, (nuint)i);
+            var right = Vector256.LoadUnsafe(ref srcRef, (nuint)i);
 
-            var right =
-                Vector256.LoadUnsafe(ref srcRef, (nuint)i);
-
-            Avx2.And(left, right)
-                 .StoreUnsafe(ref destRef, (nuint)i);
+            Avx2.And(left, right).StoreUnsafe(ref destRef, (nuint)i);
         }
 
         for (; i < destination.Length; i++)
@@ -118,21 +157,17 @@ internal static class BitVectorOperations
         }
     }
 
-    public static void OrUlong(Span<byte> destination, ReadOnlySpan<byte> source)
+    private static void OrUlong(Span<byte> destination, ReadOnlySpan<byte> source)
     {
-        Span<ulong> destWords =
-            MemoryMarshal.Cast<byte, ulong>(destination);
-
-        ReadOnlySpan<ulong> srcWords =
-            MemoryMarshal.Cast<byte, ulong>(source);
+        var destWords = MemoryMarshal.Cast<byte, ulong>(destination);
+        var srcWords = MemoryMarshal.Cast<byte, ulong>(source);
 
         for (int i = 0; i < destWords.Length; i++)
         {
             destWords[i] |= srcWords[i];
         }
 
-        int remainderStart =
-            destWords.Length * sizeof(ulong);
+        int remainderStart = destWords.Length * sizeof(ulong);
 
         for (int i = remainderStart; i < destination.Length; i++)
         {
@@ -140,7 +175,7 @@ internal static class BitVectorOperations
         }
     }
 
-    public static void OrVector256(Span<byte> destination, ReadOnlySpan<byte> source)
+    private static void OrVector256(Span<byte> destination, ReadOnlySpan<byte> source)
     {
         if (!Avx2.IsSupported)
         {
@@ -148,25 +183,18 @@ internal static class BitVectorOperations
             return;
         }
 
-        ref byte destRef =
-            ref MemoryMarshal.GetReference(destination);
-
-        ref byte srcRef =
-            ref MemoryMarshal.GetReference(source);
+        ref byte destRef = ref MemoryMarshal.GetReference(destination);
+        ref byte srcRef = ref MemoryMarshal.GetReference(source);
 
         int width = Vector256<byte>.Count;
         int i = 0;
 
         for (; i <= destination.Length - width; i += width)
         {
-            var left =
-                Vector256.LoadUnsafe(ref destRef, (nuint)i);
+            var left = Vector256.LoadUnsafe(ref destRef, (nuint)i);
+            var right = Vector256.LoadUnsafe(ref srcRef, (nuint)i);
 
-            var right =
-                Vector256.LoadUnsafe(ref srcRef, (nuint)i);
-
-            Avx2.Or(left, right)
-                 .StoreUnsafe(ref destRef, (nuint)i);
+            Avx2.Or(left, right).StoreUnsafe(ref destRef, (nuint)i);
         }
 
         for (; i < destination.Length; i++)

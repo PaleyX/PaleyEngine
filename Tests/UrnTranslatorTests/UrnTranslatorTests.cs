@@ -19,15 +19,8 @@ public sealed class UrnTranslatorTests
                 fixture.TranslationFile,
                 256);
 
-        try
-        {
-            Assert.True(IsBitSet(result, 25));
-            Assert.Equal(1, CountBits(result));
-        }
-        finally
-        {
-            TranslationPool.Instance.CheckIn(result);
-        }
+        Assert.True(IsBitSet(result, 25));
+        Assert.Equal(1, CountBits(result));
     }
 
     [Fact]
@@ -43,18 +36,11 @@ public sealed class UrnTranslatorTests
                 fixture.TranslationFile,
                 512);
 
-        try
-        {
-            Assert.True(IsBitSet(result, 10));
-            Assert.True(IsBitSet(result, 20));
-            Assert.True(IsBitSet(result, 30));
+        Assert.True(IsBitSet(result, 10));
+        Assert.True(IsBitSet(result, 20));
+        Assert.True(IsBitSet(result, 30));
 
-            Assert.Equal(3, CountBits(result));
-        }
-        finally
-        {
-            TranslationPool.Instance.CheckIn(result);
-        }
+        Assert.Equal(3, CountBits(result));
     }
 
     [Fact]
@@ -64,20 +50,13 @@ public sealed class UrnTranslatorTests
             [0, 0, 0, 0],
             Enumerable.Range(0, 32).ToArray());
 
-        var result =
+        byte[] result =
             UrnTranslator.BinaryPermToTemp(
                 fixture.SourceFile,
                 fixture.TranslationFile,
                 256);
 
-        try
-        {
-            Assert.Equal(0, CountBits(result));
-        }
-        finally
-        {
-            TranslationPool.Instance.CheckIn(result);
-        }
+        Assert.Equal(0, CountBits(result));
     }
 
     [Fact]
@@ -93,14 +72,7 @@ public sealed class UrnTranslatorTests
                 fixture.TranslationFile,
                 256);
 
-        try
-        {
-            Assert.True(IsBitSet(result, 0));
-        }
-        finally
-        {
-            TranslationPool.Instance.CheckIn(result);
-        }
+        Assert.True(IsBitSet(result, 0));
     }
 
     [Fact]
@@ -118,15 +90,8 @@ public sealed class UrnTranslatorTests
                 fixture.TranslationFile,
                 (highestUrn + 1L) * 4);
 
-        try
-        {
-            Assert.True(IsBitSet(result, highestUrn));
-            Assert.Equal(1, CountBits(result));
-        }
-        finally
-        {
-            TranslationPool.Instance.CheckIn(result);
-        }
+        Assert.True(IsBitSet(result, highestUrn));
+        Assert.Equal(1, CountBits(result));
     }
 
     [Theory]
@@ -151,21 +116,14 @@ public sealed class UrnTranslatorTests
                 0,
                 translationCount).ToArray());
 
-        var result =
+        byte[] result =
             UrnTranslator.BinaryPermToTemp(
                 fixture.SourceFile,
                 fixture.TranslationFile,
                 translationCount * 4L);
 
-        try
-        {
-            Assert.Equal(1, CountBits(result));
-            Assert.True(IsBitSet(result, byteOffset * 8));
-        }
-        finally
-        {
-            TranslationPool.Instance.CheckIn(result);
-        }
+        Assert.Equal(1, CountBits(result));
+        Assert.True(IsBitSet(result, byteOffset * 8));
     }
 
     [Fact]
@@ -190,15 +148,8 @@ public sealed class UrnTranslatorTests
                 fixture.TranslationFile,
                 translationCount * 4L);
 
-        try
-        {
-            Assert.Equal(1, CountBits(result));
-            Assert.True(IsBitSet(result, 49_999 * 8));
-        }
-        finally
-        {
-            TranslationPool.Instance.CheckIn(result);
-        }
+        Assert.Equal(1, CountBits(result));
+        Assert.True(IsBitSet(result, 49_999 * 8));
     }
 
     [Fact]
@@ -236,16 +187,9 @@ public sealed class UrnTranslatorTests
                 fixture.TranslationFile,
                 source.Length * 8L * 4L);
 
-        try
-        {
-            Assert.Equal(
-                CountBits(source),
-                CountBits(result));
-        }
-        finally
-        {
-            TranslationPool.Instance.CheckIn(result);
-        }
+        Assert.Equal(
+            CountBits(source),
+            CountBits(result));
     }
 
     [Fact]
@@ -265,16 +209,9 @@ public sealed class UrnTranslatorTests
                     fixture.TranslationFile,
                     256);
 
-            try
-            {
-                Assert.Equal(
-                    BitOperations.PopCount(sourceByte),
-                    CountBits(result));
-            }
-            finally
-            {
-                TranslationPool.Instance.CheckIn(result);
-            }
+            Assert.Equal(
+                BitOperations.PopCount(sourceByte),
+                CountBits(result));
         }
     }
 
@@ -304,18 +241,11 @@ public sealed class UrnTranslatorTests
                     fixture.TranslationFile,
                     source.Length * 8L * 4L);
 
-            try
-            {
-                Assert.NotNull(result);
+            Assert.NotNull(result);
 
-                Assert.Equal(
-                    CountBits(source),
-                    CountBits(result));
-            }
-            finally
-            {
-                TranslationPool.Instance.CheckIn(result);
-            }
+            Assert.Equal(
+                CountBits(source),
+                CountBits(result));
         }
     }
 
@@ -333,7 +263,8 @@ public sealed class UrnTranslatorTests
 
     private static int CountBits(IEnumerable<byte> buffer)
     {
-        return buffer.Sum(value => BitOperations.PopCount(value));
+        return buffer.Sum(
+            value => BitOperations.PopCount(value));
     }
 
     private sealed class TranslationFixture : IDisposable

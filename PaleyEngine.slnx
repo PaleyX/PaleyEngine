@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="PaleyEngine/PaleyEngine.csproj" />
   <Project Path="PaleyEngineRepl/PaleyEngineRepl.csproj" />
+  <Project Path="RegressionTests/RegressionTests.csproj" Id="9b1f09e4-dbe4-469b-8ff0-8974d0ff1eca" />
   <Project Path="Tests/Tests.csproj" Id="97dbc6cf-d903-4cec-88da-70dd279af2c6" />
 </Solution>

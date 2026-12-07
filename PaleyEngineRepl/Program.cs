@@ -1,25 +1,36 @@
-﻿using PaleyEngine;
+﻿using System.Diagnostics;
+using PaleyEngine;
 using System.Reflection;
 using System.Xml.Linq;
 
 while (true)
 {
-    Console.Write("> ");
-    var command = Console.ReadLine();
-
-    if(string.IsNullOrWhiteSpace(command))
+    try
     {
-        continue;
-    }   
+        Console.Write("> ");
+        var command = Console.ReadLine();
 
-    switch (command.First())
+        if (string.IsNullOrWhiteSpace(command))
+        {
+            continue;
+        }
+
+        switch (command.First())
+        {
+            case '&':
+                RunCount(command[1..]);
+                break;
+            default:
+                Console.WriteLine($"Unknown command: {command}");
+                break;
+        }
+    }
+    catch (Exception e)
     {
-        case '&':
-            RunCount(command[1..]);
-            break;
-        default:
-            Console.WriteLine($"Unknown command: {command}");
-            break;
+        var color = Console.ForegroundColor;
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.WriteLine(e.Message);
+        Console.ForegroundColor = color;
     }
 }
 
@@ -27,7 +38,7 @@ static void RunCount(string command)
 {
     var a = Assembly.GetExecutingAssembly();
 
-    using var stream = a.GetManifestResourceStream($"PaleyEngineRepl.Samples.{command}.xml");
+    using var stream = a.GetManifestResourceStream($"PaleyEngineRepl.Samples.T100m.{command}.xml");
     if (stream is null)
     {
         throw new PaleyEngineException($"Cannot find schema resource: {command}");
@@ -36,9 +47,12 @@ static void RunCount(string command)
     var document = XDocument.Load(stream);
 
     var paleyEngine = new PaleyEngine.PaleyEngine();
-    //paleyEngine.OpenDatabase(@"C:\Users\jonat\source\repos\FreshCount - Original\DB\info.lki");
-    paleyEngine.OpenDatabase(@"C:\Databases\Test\lk\info.lki");
+    paleyEngine.OpenDatabase(@"C:\Databases\Test\lk100m\info.lki");
+    var sw = Stopwatch.StartNew();
 
     var count = paleyEngine.Count(document);
+    sw.Stop();
+    
     Console.WriteLine($"Count: {count:N0}");
+    Console.WriteLine($"Time: {sw.ElapsedMilliseconds}ms");
 }

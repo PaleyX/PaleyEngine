@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Attributes>
+  <Attribute id="0" name="Universe" group="" type="A" system="false" />
+  <Attribute id="1" name="Filter" group="" type="A" system="true" />
+  <Attribute id="2" name="Gender" group="" type="A" system="false" />
+  <Attribute id="3" name="Town" group="" type="A" system="false" />
+  <Attribute id="4" name="Age" group="" type="N" system="false" />
+  <Attribute id="5" name="Postcode area" group="" type="A" system="false" />
+  <Attribute id="6" name="Newspaper" group="" type="A" system="false" />
+</Attributes>

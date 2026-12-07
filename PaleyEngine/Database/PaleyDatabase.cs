@@ -68,8 +68,8 @@ internal class PaleyDatabase
 
     internal ValueEntry GetValue(string attributeName, string valueName)
     {
-        ArgumentNullException.ThrowIfNullOrEmpty(attributeName);
-        ArgumentNullException.ThrowIfNullOrEmpty(valueName);
+        ArgumentException.ThrowIfNullOrEmpty(attributeName);
+        ArgumentException.ThrowIfNullOrEmpty(valueName);
 
         if (!_attributes.TryGetValue(attributeName, out var attribute))
         {
@@ -107,7 +107,7 @@ internal class PaleyDatabase
     {
         try
         {
-            string pathname = GetPath("values.lki");
+            var pathname = GetPath("values.lki");
 
             var document = XDocument.Load(pathname);
 

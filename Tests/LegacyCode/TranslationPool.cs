@@ -1,4 +1,4 @@
-﻿namespace PaleyEngine.Translations;
+﻿namespace Tests.LegacyCode;
 
 /// <summary>
 /// The buffer pool for the large arrays used to return the translated URNs

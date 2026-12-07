@@ -1,7 +1,7 @@
 ﻿using PaleyEngine.Database;
+using PaleyEngine.Translations;
 using System.Diagnostics;
 using System.Xml.Linq;
-using PaleyEngine.Translations;
 
 namespace PaleyEngine;
 
@@ -64,7 +64,7 @@ internal class Counter
         //TODO: count level
 
         //TODO: move this elsewhere - this is just for testing
-        DumpPerms(vectorStack);
+        //DumpPerms(vectorStack);
 
         //TODO: not required if no selection logic or level
         return vectorStack.GetTopTally();
@@ -90,11 +90,16 @@ internal class Counter
                         vectorStack.Pop(logicType);
                     }
                     break;
+                case "logic":
+                    {
+                        ProcessLogicXml(element, logicType, vectorStack);
+                    }
+                    break;
             }
         }
     }
 
-    internal void ProcessAttributeXml(XElement attributeElement, VectorStack vectorStack)
+    private void ProcessAttributeXml(XElement attributeElement, VectorStack vectorStack)
     {
         ArgumentNullException.ThrowIfNull(attributeElement);
         ArgumentNullException.ThrowIfNull(vectorStack);
@@ -115,6 +120,34 @@ internal class Counter
         {
             throw new NotImplementedException($"Unsupported operator '{op}' in ProcessAttributeXML");
         }
+    }
+
+    private void ProcessLogicXml(XElement logicElement, LogicType logicType, VectorStack vectorStack)
+    {
+        Debug.Assert(logicElement.Name.LocalName == "logic");
+        Debug.Assert(vectorStack.Size > 0);
+        Debug.Assert(_database != null);
+
+        var type = logicElement.Attribute("type")!.Value.ToUpper();
+        var logicTypeThis = type switch
+        {
+            "OR" => LogicType.Or,
+            "AND" => LogicType.And,
+            "NOT" => LogicType.Not,
+            _ => throw new PaleyEngineException("Unknown logic type")
+        };
+
+        //ShowAudit(new FcData.AuditEventArgs(FcData.AuditType.LogicStart, type));
+
+        vectorStack.Push(logicTypeThis);
+        if (logicElement.Elements().Any())
+        {
+            ParseAndCount(logicElement.Elements(), logicTypeThis, vectorStack);
+        }
+
+        vectorStack.Pop(logicType);
+
+        //ShowAudit(new FcData.AuditEventArgs(FcData.AuditType.LogicEnd, type));
     }
 
     private void ProcessAttributeXmlSimple(IEnumerable<XElement> elements, string attribute, VectorStack vectorStack)

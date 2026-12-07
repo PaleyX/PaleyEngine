@@ -28,7 +28,9 @@ internal class AttributeEntry
     internal ValueEntry GetValue(string value)
     {
         if (_Values.TryGetValue(value, out ValueEntry? result))
+        {
             return result;
+        }
 
         throw new PaleyEngineException("Cannot find value: " + value);
     }
