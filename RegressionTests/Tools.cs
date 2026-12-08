@@ -1,4 +1,5 @@
 ﻿using System.Xml.Linq;
+using PaleyEngine;
 
 namespace RegressionTests;
 
@@ -23,4 +24,27 @@ internal static class Tools
             new XAttribute("t", "0"),
             new XAttribute("l", "0"),
             values.Select(v => new XElement("value", v)));
+
+    internal static XElement CreateLogicElement(LogicType logicType, params XElement[] children) =>
+        new(
+            "logic",
+            new XAttribute("type", logicType.ToString().ToUpperInvariant()),
+            new XAttribute("t", "0"),
+            new XAttribute("l", "0"),
+            new XAttribute("w", "100"),
+            new XAttribute("h", "100"),
+            new XAttribute("color", "Green"),
+            children);
+
+    internal static XElement And(params XElement[] children) =>
+        CreateLogicElement(LogicType.And, children);
+
+    internal static XElement Or(params XElement[] children) =>
+        CreateLogicElement(LogicType.Or, children);
+
+    internal static XElement Not(params XElement[] children) =>
+        CreateLogicElement(LogicType.Not, children);
+
+    internal static XElement Attr(string attributeName, params string[] values) =>
+        CreateAttributeElement(attributeName, values);
 }

@@ -8,10 +8,6 @@ namespace RegressionTests;
 public class SimpleLogicTests(DatabaseFixture fixture)
     : IClassFixture<DatabaseFixture>
 {
-    public sealed record AttributeSelection(
-        string AttributeName,
-        params string[] Values);
-
     [Theory]
     [MemberData(nameof(SimpleOrData))]
     public void SimpleOr_ReturnsExpectedCount(string attributeName, int expectedCount, string[] values)

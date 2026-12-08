@@ -36,7 +36,7 @@ internal class VectorStack
         {
             if(logicType != LogicType.Or)
             {
-                throw new PaleyEngineException("Unsupported logic type: " + logicType);
+                throw new PaleyEngineException($"Unsupported logic type: {logicType}");
             }
         }
 
