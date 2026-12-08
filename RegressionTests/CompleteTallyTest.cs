@@ -31,7 +31,7 @@ public class CompleteTallyTest(DatabaseFixture fixture) : IClassFixture<Database
     {
         var document = new XDocument(
             new XElement("Count", 
-                new XAttribute("lev", "x"), 
+                new XAttribute("lev", "individuals"), 
                 new XAttribute("ver", "y"), 
                 new XAttribute("date", "x"),
                     new XElement("generator", "PaleyEngineRepl"),

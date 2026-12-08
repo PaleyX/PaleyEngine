@@ -8,6 +8,18 @@ namespace RegressionTests;
 public class SimpleLogicTests(DatabaseFixture fixture)
     : IClassFixture<DatabaseFixture>
 {
+    private const int Universe = 1_000_007;
+
+    [Fact]
+    public void Universe_ReturnsExpectedCount()
+    {
+        var document = Tools.CreateDocument();
+
+        var count = fixture.PaleyEngine.Count(document);
+
+        Assert.Equal(Universe, count);
+    }
+
     [Theory]
     [MemberData(nameof(SimpleOrData))]
     public void SimpleOr_ReturnsExpectedCount(string attributeName, int expectedCount, string[] values)

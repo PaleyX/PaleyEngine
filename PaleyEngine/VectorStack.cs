@@ -78,6 +78,12 @@ internal class VectorStack
         return _stack.Peek();
     }
 
+    internal void ApplyLevel(BitVector vector)
+    {
+        Debug.Assert(Size >= 1);
+        GetTopVector().ApplyLevel(vector);
+    }
+
     internal long GetTopTally()
     {
         Debug.Assert(_stack.Count > 0);

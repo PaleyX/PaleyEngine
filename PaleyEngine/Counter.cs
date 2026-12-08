@@ -35,12 +35,12 @@ internal class Counter
         var selectionRoot = document.Root?.Element("selection");
         var splitsRoot = document.Root?.Element("splits");
 
-        SelectionTally = CountSelection(selectionRoot);
+        SelectionTally = CountSelection(selectionRoot, countLevel);
 
         return SelectionTally;
     }
 
-    private long CountSelection(XContainer selectionRoot)
+    private long CountSelection(XContainer selectionRoot, string countLevel)
     {
         var vectorStack = new VectorStack(_database);
 
@@ -61,13 +61,37 @@ internal class Counter
 
         Debug.Assert(vectorStack.Size == 1);
 
-        //TODO: count level
+        // Count Level
+        if (!string.IsNullOrWhiteSpace(countLevel))
+        {
+            ApplyCountLevel(countLevel, vectorStack);
+        }
 
         //TODO: move this elsewhere - this is just for testing
         //DumpPerms(vectorStack);
 
         //TODO: not required if no selection logic or level
         return vectorStack.GetTopTally();
+    }
+
+    private void ApplyCountLevel(string countLevel, VectorStack vectorStack)
+    {
+        Debug.Assert(!string.IsNullOrWhiteSpace(countLevel));
+
+        if (string.Compare(countLevel, "individual", StringComparison.OrdinalIgnoreCase) == 0
+            ||
+            string.Compare(countLevel, "individuals", StringComparison.OrdinalIgnoreCase) == 0)
+            return;
+
+        var value = _database.GetFilter(countLevel);
+        if (value == null)
+            throw new PaleyEngineException($"Unable to locate filter: {countLevel}");
+
+        var vector = new BitVector(_database.DataFile, _database.FileLength, _database.FileSplit, _database.BitmapLength);
+
+        vector.GetData(value);
+
+        vectorStack.ApplyLevel(vector);
     }
 
     private void ParseAndCount(IEnumerable<XElement> elements, LogicType logicType, VectorStack vectorStack)

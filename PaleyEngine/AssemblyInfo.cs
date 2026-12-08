@@ -2,4 +2,5 @@
 
 [assembly: InternalsVisibleTo("Tests")]
 [assembly: InternalsVisibleTo("RegressionTests")]
+[assembly: InternalsVisibleTo("Benchmarks")]
 

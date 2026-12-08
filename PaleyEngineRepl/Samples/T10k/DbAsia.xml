@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
-<Count lev="x" ver="y" date="x">
+<Count lev="individuals" ver="y" date="x">
 	<generator>PaleyEngineRepl</generator>
 	<database>gort</database>
 	<selection>
