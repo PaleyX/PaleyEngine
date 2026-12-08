@@ -138,9 +138,11 @@ public sealed class UrnTranslatorTests
 
         using TranslationFixture fixture = new(
             source,
-            Enumerable.Range(
-                0,
-                translationCount).ToArray());
+            [
+                .. Enumerable.Range(
+                    0,
+                    translationCount)
+            ]);
 
         byte[] result =
             UrnTranslator.BinaryPermToTemp(
@@ -177,9 +179,11 @@ public sealed class UrnTranslatorTests
 
         using TranslationFixture fixture = new(
             source,
-            Enumerable.Range(
-                0,
-                source.Length * 8).ToArray());
+            [
+                .. Enumerable.Range(
+                    0,
+                    source.Length * 8)
+            ]);
 
         byte[] result =
             UrnTranslator.BinaryPermToTemp(
@@ -197,11 +201,11 @@ public sealed class UrnTranslatorTests
     {
         for (int pattern = 0; pattern < 256; pattern++)
         {
-            byte sourceByte = (byte)pattern;
+            var sourceByte = (byte)pattern;
 
             using TranslationFixture fixture = new(
-                new[] { sourceByte },
-                Enumerable.Range(0, 8).ToArray());
+                [sourceByte],
+                [.. Enumerable.Range(0, 8)]);
 
             byte[] result =
                 UrnTranslator.BinaryPermToTemp(
@@ -222,7 +226,7 @@ public sealed class UrnTranslatorTests
         {
             Random random = new(seed);
 
-            byte[] source =
+            var source =
                 new byte[random.Next(
                     1,
                     50_000)];
@@ -231,11 +235,13 @@ public sealed class UrnTranslatorTests
 
             using TranslationFixture fixture = new(
                 source,
-                Enumerable.Range(
-                    0,
-                    source.Length * 8).ToArray());
+                [
+                    .. Enumerable.Range(
+                        0,
+                        source.Length * 8)
+                ]);
 
-            byte[] result =
+            var result =
                 UrnTranslator.BinaryPermToTemp(
                     fixture.SourceFile,
                     fixture.TranslationFile,

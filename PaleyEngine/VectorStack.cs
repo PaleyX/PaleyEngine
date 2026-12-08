@@ -36,7 +36,7 @@ internal class VectorStack
         {
             if(logicType != LogicType.Or)
             {
-                throw new PaleyEngineException("Unsupported logic type: " + logicType);
+                throw new PaleyEngineException($"Unsupported logic type: {logicType}");
             }
         }
 
@@ -76,6 +76,12 @@ internal class VectorStack
     {
         Debug.Assert(Size >= 1);
         return _stack.Peek();
+    }
+
+    internal void ApplyLevel(BitVector vector)
+    {
+        Debug.Assert(Size >= 1);
+        GetTopVector().ApplyLevel(vector);
     }
 
     internal long GetTopTally()

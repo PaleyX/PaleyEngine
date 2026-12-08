@@ -159,6 +159,106 @@ internal class BitVector
         BitVectorOperations.Not(_vector, vector._vector);
     }
 
+    //TODO: remove when the safe version is fully tested
+    internal unsafe void ApplyLevelUnsafe(BitVector vector)
+    {
+        Debug.Assert(vector != null);
+        Debug.Assert(vector != this);
+        Debug.Assert(_fileLength == vector.Length);
+
+        fixed (byte* pIBuff = vector._vector, pOBuff = _vector)
+        {
+            byte* pSrc = pIBuff;
+            byte* pObj = pOBuff;
+
+            bool got = false;
+            bool isnew = false;
+
+            for (long l = 0; l < _fileLength; l++)
+            {
+                byte c = *pObj;
+                byte m = *pSrc;
+
+                for (int j = 0; j <= 7; j++)
+                {
+                    if ((m & (1 << j)) > 0)
+                    {
+                        isnew = true;
+                        got = false;
+                    }
+
+                    if ((c & (1 << j)) > 0)
+                    {
+                        if (got)
+                        {
+                            c &= (byte)~(1 << j);
+                        }
+                        else
+                        {
+                            if (isnew)
+                            {
+                                got = true;
+                                isnew = false;
+                            }
+                        }
+                    }
+                }
+
+                *pObj = c;
+
+                pObj++;
+                pSrc++;
+            }
+        }
+    }
+
+    internal void ApplyLevel(BitVector vector)
+    {
+        Debug.Assert(vector != null);
+        Debug.Assert(vector != this);
+        Debug.Assert(_fileLength == vector.Length);
+
+        var source = vector._vector;
+        var target = _vector;
+
+        var levelStarted = false;
+        var levelMatched = false;
+
+        for (var i = 0; i < _fileLength; i++)
+        {
+            var c = target[i];
+            var m = source[i];
+
+            for (var bit = 0; bit < 8; bit++)
+            {
+                var mask = (byte)(1 << bit);
+
+                if ((m & mask) != 0)
+                {
+                    levelStarted = true;
+                    levelMatched = false;
+                }
+
+                if ((c & mask) == 0)
+                {
+                    continue;
+                }
+
+                if (levelMatched)
+                {
+                    c &= (byte)~mask;
+                }
+                else if (levelStarted)
+                {
+                    levelMatched = true;
+                    levelStarted = false;
+                }
+            }
+
+            target[i] = c;
+        }
+    }
+
     internal int Length
     {
         get
@@ -178,5 +278,24 @@ internal class BitVector
         Debug.Assert(_vector.Length == _fileLength);
         writer.Write(_vector);
         writer.Flush();
+    }
+
+    // helpers for tests - remove when the safe version is fully tested
+    internal byte[] GetBuffer()
+    {
+        return _vector;
+    }
+
+    internal BitVector Clone()
+    {
+        var clone = new BitVector(
+            _dataPath,
+            _fileLength,
+            _fileSplit,
+            _bitmapLength);
+
+        Array.Copy(_vector, clone._vector, _vector.Length);
+
+        return clone;
     }
 }

@@ -79,6 +79,16 @@ internal class PaleyDatabase
         return attribute.GetValue(valueName);
     }
 
+    internal ValueEntry? GetFilter(string filter)
+    {
+        // get attribute id
+        var attribute = _attributes.FirstOrDefault(a => string.Compare(a.Key, "Filter", true) == 0);
+        if (attribute.Value == null || attribute.Key == null)
+            return null;
+
+        return attribute.Value.Values.FirstOrDefault(v => string.Compare(v.Description, filter, true) == 0);
+    }
+
     private void LoadAttributes()
     {
         Debug.Assert(_attributes.Count == 0, "Attributes dictionary should be empty before loading attributes.");

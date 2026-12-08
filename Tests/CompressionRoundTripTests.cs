@@ -243,10 +243,7 @@ public sealed class CompressionRoundTripTests
         Assert.Equal(source, destination);
     }
 
-    private static int CompressIt(
-        byte[] pin,
-        byte[] pout,
-        int bitmapLength)
+    private static int CompressIt(byte[] pin, byte[] pout, int bitmapLength)
     {
         int sequence = 0;
 
