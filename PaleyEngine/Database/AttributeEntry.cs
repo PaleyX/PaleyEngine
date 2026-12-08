@@ -4,7 +4,7 @@ namespace PaleyEngine.Database;
 
 internal class AttributeEntry
 {
-    private readonly Dictionary<string, ValueEntry> _Values = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ValueEntry> _values = new(StringComparer.OrdinalIgnoreCase);
 
     internal AttributeEntry(XElement element)
     {
@@ -22,12 +22,12 @@ internal class AttributeEntry
 
     internal void AddValue(ValueEntry value)
     {
-        _Values.Add(value.Value, value);
+        _values.Add(value.Value, value);
     }
 
     internal ValueEntry GetValue(string value)
     {
-        if (_Values.TryGetValue(value, out ValueEntry? result))
+        if (_values.TryGetValue(value, out ValueEntry? result))
         {
             return result;
         }
@@ -39,7 +39,7 @@ internal class AttributeEntry
     {
         get
         {
-            foreach (var value in _Values)
+            foreach (var value in _values)
                 yield return value.Value;
         }
     }

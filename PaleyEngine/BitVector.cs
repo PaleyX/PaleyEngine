@@ -259,7 +259,6 @@ internal class BitVector
         }
     }
 
-
     internal int Length
     {
         get

@@ -36,7 +36,7 @@ internal static class Tools
             new XAttribute("l", "0"),
             values.Select(v => new XElement("value", v)));
 
-    internal static XElement CreateLogicElement(LogicType logicType, params XElement[] children) =>
+    private static XElement CreateLogicElement(LogicType logicType, params XElement[] children) =>
         new(
             "logic",
             new XAttribute("type", logicType.ToString().ToUpperInvariant()),
