@@ -1,5 +1,4 @@
 ﻿using PaleyEngine.Database;
-using PaleyEngine.Translations;
 using System.Diagnostics;
 using System.Xml.Linq;
 

@@ -98,13 +98,11 @@ public sealed class QueryResultTests(DatabaseFixture fixture)
             Tools.Attr("Newspaper", "5"));
 
         var results = await Task.WhenAll(
-        [
-            Task.Run(() => _engine.Execute(query1)),
-            Task.Run(() => _engine.Execute(query2)),
-            Task.Run(() => _engine.Execute(query3)),
-            Task.Run(() => _engine.Execute(query4)),
-            Task.Run(() => _engine.Execute(query5))
-        ]);
+            Task.Run(() => _engine.Execute(query1)), 
+            Task.Run(() => _engine.Execute(query2)), 
+            Task.Run(() => _engine.Execute(query3)), 
+            Task.Run(() => _engine.Execute(query4)), 
+            Task.Run(() => _engine.Execute(query5)));
 
         Assert.Equal(
             _engine.GetValueTally("Newspaper", "1"),

@@ -1,12 +1,11 @@
 ﻿using BenchmarkDotNet.Running;
 
-namespace Benchmarks
+namespace Benchmarks;
+
+internal class Program
 {
-    internal class Program
+    static void Main(string[] args)
     {
-        static void Main(string[] args)
-        {
-            BenchmarkRunner.Run<ApplyLevelBenchmarks>();
-        }
+        BenchmarkRunner.Run<ApplyLevelBenchmarks>();
     }
 }

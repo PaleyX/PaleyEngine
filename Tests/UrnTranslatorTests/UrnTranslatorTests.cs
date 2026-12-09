@@ -48,7 +48,7 @@ public sealed class UrnTranslatorTests
     {
         using TranslationFixture fixture = new(
             [0, 0, 0, 0],
-            Enumerable.Range(0, 32).ToArray());
+            [.. Enumerable.Range(0, 32)]);
 
         byte[] result =
             UrnTranslator.BinaryPermToTemp(

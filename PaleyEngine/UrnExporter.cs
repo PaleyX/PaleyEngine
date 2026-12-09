@@ -19,11 +19,9 @@ internal sealed class UrnExporter
         using TemporaryFile tempSource = new();
         using TemporaryFile tempObject = new();
 
-        result.BitVector.DumpVector(
-            tempSource.Pathname);
+        result.BitVector.DumpVector(tempSource.Pathname);
 
-        var length =
-            new FileInfo(_database.PermTemp).Length;
+        var length = new FileInfo(_database.PermTemp).Length;
 
         UrnTranslator.BinaryTempToPerm(
             tempSource.Pathname,
@@ -31,30 +29,13 @@ internal sealed class UrnExporter
             _database.TempPerm,
             length);
 
-        foreach (var urn in EnumerateUrns(
-                     tempObject.Pathname,
-                     result.SelectionCount))
+        foreach (var urn in EnumerateUrns(tempObject.Pathname, result.SelectionCount))
         {
             yield return urn;
         }
     }
 
-    internal void DumpUrns(
-        QueryResult result,
-        TextWriter writer)
-    {
-        ArgumentNullException.ThrowIfNull(result);
-        ArgumentNullException.ThrowIfNull(writer);
-
-        foreach (var urn in GetUrns(result))
-        {
-            writer.WriteLine(urn);
-        }
-    }
-
-    private static IEnumerable<long> EnumerateUrns(
-        string dumpedPath,
-        long expected)
+    private static IEnumerable<long> EnumerateUrns(string dumpedPath, long expected)
     {
         var currentTally = 0;
 
@@ -64,21 +45,19 @@ internal sealed class UrnExporter
             FileAccess.Read,
             FileShare.None);
 
-        using var reader =
-            new BinaryReader(stream);
+        using var reader = new BinaryReader(stream);
 
-        const int ToRead = 2048;
+        const int toRead = 2048;
 
         var urn = 0;
 
         for (; ; )
         {
-            var buffer =
-                reader.ReadBytes(ToRead);
+            var buffer = reader.ReadBytes(toRead);
 
-            for (var i = 0; i < buffer.Length; i++)
+            foreach (var t in buffer)
             {
-                var b = buffer[i];
+                var b = t;
                 var bit = 0;
 
                 while (b > 0)
@@ -97,7 +76,7 @@ internal sealed class UrnExporter
                 urn += 8;
             }
 
-            if (buffer.Length < ToRead)
+            if (buffer.Length < toRead)
             {
                 break;
             }
