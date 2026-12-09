@@ -158,60 +158,7 @@ internal class BitVector
 
         BitVectorOperations.Not(_vector, vector._vector);
     }
-
-    //TODO: remove when the safe version is fully tested
-    internal unsafe void ApplyLevelUnsafe(BitVector vector)
-    {
-        Debug.Assert(vector != null);
-        Debug.Assert(vector != this);
-        Debug.Assert(_fileLength == vector.Length);
-
-        fixed (byte* pIBuff = vector._vector, pOBuff = _vector)
-        {
-            byte* pSrc = pIBuff;
-            byte* pObj = pOBuff;
-
-            bool got = false;
-            bool isnew = false;
-
-            for (long l = 0; l < _fileLength; l++)
-            {
-                byte c = *pObj;
-                byte m = *pSrc;
-
-                for (int j = 0; j <= 7; j++)
-                {
-                    if ((m & (1 << j)) > 0)
-                    {
-                        isnew = true;
-                        got = false;
-                    }
-
-                    if ((c & (1 << j)) > 0)
-                    {
-                        if (got)
-                        {
-                            c &= (byte)~(1 << j);
-                        }
-                        else
-                        {
-                            if (isnew)
-                            {
-                                got = true;
-                                isnew = false;
-                            }
-                        }
-                    }
-                }
-
-                *pObj = c;
-
-                pObj++;
-                pSrc++;
-            }
-        }
-    }
-
+    
     //
     // Performance Notes
     // -----------------

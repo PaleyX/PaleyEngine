@@ -1,8 +1,19 @@
 ﻿using BenchmarkDotNet.Attributes;
+using LegacyCode;
 using PaleyEngine;
 
 namespace Benchmarks;
 
+// Benchmarked against the original unsafe implementation.
+// Performance differences were small and inconsistent across
+// vector sizes, so the safe implementation was retained.
+//
+// The safe implementation has been validated against the original
+// unsafe implementation using extensive randomized and edge-case tests.
+// The unsafe version is retained in the LegacyCode project solely for
+// benchmarking and historical reference.
+//
+[SimpleJob(invocationCount: 100, iterationCount: 20)]
 [MemoryDiagnoser]
 public class ApplyLevelBenchmarks
 {
@@ -58,7 +69,10 @@ public class ApplyLevelBenchmarks
     [Benchmark(Baseline = true)]
     public long LegacyUnsafe()
     {
-        _unsafeResult.ApplyLevelUnsafe(_level);
+        LegacyAlgorithms.ApplyLevelUnsafe(
+            _unsafeResult.GetBuffer(),
+            _level.GetBuffer(),
+            _unsafeResult.Length);
 
         return _unsafeResult.Tally();
     }
