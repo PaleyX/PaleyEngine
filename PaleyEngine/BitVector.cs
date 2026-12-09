@@ -212,6 +212,49 @@ internal class BitVector
         }
     }
 
+    //
+    // Performance Notes
+    // -----------------
+    //
+    // Several alternative implementations of ApplyLevel were benchmarked
+    // using BenchmarkDotNet during the PaleyEngine safe-code rewrite.
+    //
+    // Implementations tested:
+    //
+    // 1. ApplyLevelUnsafe
+    //    Original unsafe implementation operating directly on byte buffers.
+    //
+    // 2. ApplyLevel (current implementation)
+    //    Safe implementation operating on byte arrays.
+    //
+    // 3. ApplyLevelNew
+    //    Experimental implementation using MemoryMarshal.Cast<byte, ulong>()
+    //    to process the vector as 64-bit words, with a generic helper used
+    //    for both ulong and byte tail processing.
+    //
+    // 4. ApplyLevelSpecialised
+    //    Similar to ApplyLevelNew but using dedicated ulong and byte helpers
+    //    rather than generic math.
+    //
+    // Results:
+    //
+    // - The current safe implementation was consistently competitive with the
+    //   unsafe implementation.
+    // - The generic ulong implementation produced mixed results and showed
+    //   significant benchmark variability on larger datasets.
+    // - The specialised ulong implementation was faster in some large-vector
+    //   benchmarks, but the gains were relatively modest compared to the
+    //   additional complexity and maintenance cost.
+    // - No alternative implementation demonstrated a sufficiently large or
+    //   consistent performance improvement to justify replacing the simple
+    //   safe implementation.
+    //
+    // Decision:
+    //
+    // The current safe implementation was retained because it provides the
+    // best balance of readability, maintainability, correctness and
+    // performance. 
+    //
     internal void ApplyLevel(BitVector vector)
     {
         Debug.Assert(vector != null);
@@ -280,7 +323,7 @@ internal class BitVector
         writer.Flush();
     }
 
-    // helpers for tests - remove when the safe version is fully tested
+    // --- BEGIN: helpers for tests - remove when the safe version is fully tested
     internal byte[] GetBuffer()
     {
         return _vector;
@@ -298,4 +341,5 @@ internal class BitVector
 
         return clone;
     }
+    //--- END
 }
