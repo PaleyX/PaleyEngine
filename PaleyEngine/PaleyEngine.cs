@@ -3,31 +3,61 @@ using System.Xml.Linq;
 
 namespace PaleyEngine;
 
-public class PaleyEngine
+/// <summary>
+/// Provides access to a PaleyEngine database and executes queries
+/// against it.
+///
+/// A query returns a <see cref="QueryResult"/> which encapsulates
+/// the resulting selection and any associated statistics.
+///
+/// The engine does not retain query state. Each call to Execute
+/// produces an independent result.
+/// </summary>
+public sealed class PaleyEngine
 {
-    private PaleyDatabase? _database;
+    private readonly PaleyDatabase _database;
 
-    public void OpenDatabase(string path)
+    /// <summary>
+    /// Opens a PaleyEngine database.
+    ///
+    /// Database metadata is loaded during construction and retained
+    /// for the lifetime of the engine instance.
+    /// </summary>
+    /// <param name="databasePath">
+    /// Path to the database definition file.
+    /// </param>
+    public PaleyEngine(string databasePath)
     {
-        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(databasePath);
 
-        if (!File.Exists(path))
+        if (!File.Exists(databasePath))
         {
-            throw new FileNotFoundException($"The database file '{path}' does not exist.");
+            throw new FileNotFoundException(
+                $"The database file '{databasePath}' does not exist.");
         }
 
-        _database = new PaleyDatabase(path);
+        _database = new PaleyDatabase(databasePath);
     }
 
-    public long Count(XDocument document)
+    /// <summary>
+    /// Executes a query and returns the resulting selection.
+    ///
+    /// The returned <see cref="QueryResult"/> contains both the bitmap
+    /// representing the selection and any statistics generated during
+    /// query execution.
+    /// </summary>
+    /// <param name="document">
+    /// Query document conforming to the PaleyEngine count schema.
+    /// </param>
+    /// <returns>
+    /// The query result.
+    /// </returns>
+    public QueryResult Execute(XDocument document)
     {
-        if (_database is null)
-        {
-            throw new PaleyEngineException("Database is not opened. Please call OpenDatabase() first.");
-        }
+        ArgumentNullException.ThrowIfNull(document);
 
         var counter = new Counter(_database);
-            
-        return counter.Count(document);
+
+        return counter.Execute(document);
     }
 }

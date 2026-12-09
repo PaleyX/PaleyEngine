@@ -15,9 +15,9 @@ public class SimpleLogicTests(DatabaseFixture fixture)
     {
         var document = Tools.CreateDocument();
 
-        var count = fixture.PaleyEngine.Count(document);
+        var result = fixture.PaleyEngine.Execute(document);
 
-        Assert.Equal(Universe, count);
+        Assert.Equal(Universe, result.SelectionCount);
     }
 
     [Theory]
@@ -26,9 +26,9 @@ public class SimpleLogicTests(DatabaseFixture fixture)
     {
         // one attribute - values are ORed together
         var document = GetSimpleOr(attributeName, values);
-        var count = fixture.PaleyEngine.Count(document);
+        var result = fixture.PaleyEngine.Execute(document);
 
-        Assert.Equal(expectedCount, count);
+        Assert.Equal(expectedCount, result.SelectionCount);
     }
 
     [Theory]
@@ -37,9 +37,9 @@ public class SimpleLogicTests(DatabaseFixture fixture)
     {
         // multiple attributes - ANDed together
         var document = GetSimpleAnd(selections);
-        var count = fixture.PaleyEngine.Count(document);
+        var result = fixture.PaleyEngine.Execute(document);
 
-        Assert.Equal(expectedCount, count);
+        Assert.Equal(expectedCount, result.SelectionCount);
     }
 
     public static TheoryData<string, int, string[]> SimpleOrData =>

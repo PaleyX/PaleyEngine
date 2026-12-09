@@ -14,9 +14,9 @@ public class ApplyLevelTests(DatabaseFixture fixture)
     {
         var document = Tools.CreateDocument("One per household");
 
-        var count = fixture.PaleyEngine.Count(document);
+        var result = fixture.PaleyEngine.Execute(document);
 
-        Assert.Equal(425916, count);
+        Assert.Equal(425916, result.SelectionCount);
     }
     
     // SELECT COUNT(DISTINCT HouseholdId)
@@ -29,9 +29,9 @@ public class ApplyLevelTests(DatabaseFixture fixture)
             "One per household",
             Tools.Attr("Newspaper", "1"));
 
-        var count = fixture.PaleyEngine.Count(document);
+        var result = fixture.PaleyEngine.Execute(document);
 
-        Assert.Equal(77130, count);
+        Assert.Equal(77130, result.SelectionCount);
     }
 
     // SELECT COUNT(DISTINCT HouseholdId)
@@ -46,8 +46,8 @@ public class ApplyLevelTests(DatabaseFixture fixture)
                 Tools.Attr("Newspaper", "1"),
                 Tools.Attr("Gender", "Female")));
 
-        var count = fixture.PaleyEngine.Count(document);
+        var result = fixture.PaleyEngine.Execute(document);
 
-        Assert.Equal(328372, count);
+        Assert.Equal(328372, result.SelectionCount);
     }
 }

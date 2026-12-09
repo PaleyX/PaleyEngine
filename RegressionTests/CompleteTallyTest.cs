@@ -20,9 +20,9 @@ public class CompleteTallyTest(DatabaseFixture fixture) : IClassFixture<Database
                 var tally = Convert.ToInt32(value.Attribute("tally")?.Value);
 
                 var countDocument = GetCountDocument(description, value.Attribute("value").Value);
-                var count = fixture.PaleyEngine.Count(countDocument);
+                var result = fixture.PaleyEngine.Execute(countDocument);
 
-                Assert.Equal(tally, count);
+                Assert.Equal(tally, result.SelectionCount);
             }
         }
     }

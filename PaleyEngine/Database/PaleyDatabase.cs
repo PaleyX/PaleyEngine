@@ -3,6 +3,14 @@ using System.Xml.Linq;
 
 namespace PaleyEngine.Database;
 
+/// <summary>
+/// Represents the loaded database definition, including metadata,
+/// attributes, values and file locations required for query
+/// execution.
+///
+/// This type is an internal implementation detail and is not
+/// exposed through the public API.
+/// </summary>
 internal class PaleyDatabase
 {
     private readonly Dictionary<string, AttributeEntry> _attributes 

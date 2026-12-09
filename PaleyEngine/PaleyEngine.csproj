@@ -7,11 +7,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <!--- TODO: Remove this once the code has no unsafe blocks -->
-  <PropertyGroup>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-  </PropertyGroup>
-
   <ItemGroup>
     <None Remove="Xml\CountSchema.xsd" />
     <None Remove="Xml\InfoSchema.xsd" />

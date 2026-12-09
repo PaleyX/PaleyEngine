@@ -3,7 +3,16 @@ using System.Diagnostics;
 
 namespace PaleyEngine;
 
-internal class BitVector
+/// <summary>
+/// Internal bitmap representation used by the query engine.
+///
+/// Each bit represents a record within the database. Query
+/// operations are performed by combining bitmaps using logical
+/// operations and optional level processing.
+///
+/// This type is intentionally not exposed through the public API.
+/// </summary>
+internal sealed class BitVector
 {
     private readonly string _dataPath;
     private readonly int _fileLength;

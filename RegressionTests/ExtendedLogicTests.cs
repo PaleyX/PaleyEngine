@@ -13,9 +13,9 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
                 Tools.Attr("Newspaper", "2", "5"),
                 Tools.Attr("Town", "London", "Leeds")));
 
-        var count = fixture.PaleyEngine.Count(document);
+        var result = fixture.PaleyEngine.Execute(document);
 
-        Assert.Equal(499299, count);
+        Assert.Equal(499299, result.SelectionCount);
     }
 
     [Fact]
@@ -26,9 +26,9 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
                 Tools.Attr("Newspaper", "2", "3", "4"),
                 Tools.Attr("Town", "Bradford", "Leeds")));
 
-        var count = fixture.PaleyEngine.Count(document);
+        var result = fixture.PaleyEngine.Execute(document);
 
-        Assert.Equal(7141, count);
+        Assert.Equal(7141, result.SelectionCount);
     }
 
     /*
@@ -60,9 +60,9 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
                 Tools.Attr("Newspaper", "2", "3", "4"),
                 Tools.Attr("Town", "Bradford", "Leeds")));
 
-        var count = fixture.PaleyEngine.Count(document);
+        var result = fixture.PaleyEngine.Execute(document);
 
-        Assert.Equal(772209, count);
+        Assert.Equal(772209, result.SelectionCount);
     }
 
     // Effectively NOT(A, B) is NOT( A OR B )
@@ -73,18 +73,18 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
             Tools.Not(
                 Tools.Attr("Newspaper", "2", "3", "4"),
                 Tools.Attr("Town", "Bradford", "Leeds")));
-        var count1 = fixture.PaleyEngine.Count(document1);
+        var result1 = fixture.PaleyEngine.Execute(document1);
 
         var document2 = Tools.CreateDocument(
             Tools.Not(
                 Tools.Or(
                     Tools.Attr("Newspaper", "2", "3", "4"),
                     Tools.Attr("Town", "Bradford", "Leeds"))));
-        var count2 = fixture.PaleyEngine.Count(document2);
+        var result2 = fixture.PaleyEngine.Execute(document2);
 
-        Assert.Equal(772209, count1);
-        Assert.Equal(772209, count2);
-        Assert.Equal(count1, count2);
+        Assert.Equal(772209, result1.SelectionCount);
+        Assert.Equal(772209, result2.SelectionCount);
+        Assert.Equal(result1.SelectionCount, result2.SelectionCount);
     }
 
     // A ∪ ~A = Universe
@@ -101,10 +101,10 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
                 Tools.Attr("Newspaper", "2", "3", "4"),
                 Tools.Attr("Town", "Bradford", "Leeds")));
 
-        var orCount = fixture.PaleyEngine.Count(orDocument);
-        var notCount = fixture.PaleyEngine.Count(notDocument);
+        var orResult = fixture.PaleyEngine.Execute(orDocument);
+        var notResult = fixture.PaleyEngine.Execute(notDocument);
 
-        Assert.Equal(Universe, orCount + notCount);
+        Assert.Equal(Universe, orResult.SelectionCount + notResult.SelectionCount);
     }
 
     [Fact]
@@ -119,8 +119,8 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
 
         Assert.Equal(
             Universe,
-            fixture.PaleyEngine.Count(document1)
-            + fixture.PaleyEngine.Count(document2));
+            fixture.PaleyEngine.Execute(document1).SelectionCount
+            + fixture.PaleyEngine.Execute(document2).SelectionCount);
     }
 
     // NOT(NOT(A)) = A
@@ -136,8 +136,8 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
                     Tools.Attr("Newspaper", "2", "3", "4"))));
 
         Assert.Equal(
-            fixture.PaleyEngine.Count(document1),
-            fixture.PaleyEngine.Count(document2));
+            fixture.PaleyEngine.Execute(document1).SelectionCount,
+            fixture.PaleyEngine.Execute(document2).SelectionCount);
     }
 
     // A OR A = A
@@ -153,8 +153,8 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
                 Tools.Attr("Newspaper", "2", "3", "4")));
 
         Assert.Equal(
-            fixture.PaleyEngine.Count(document1),
-            fixture.PaleyEngine.Count(document2));
+            fixture.PaleyEngine.Execute(document1).SelectionCount,
+            fixture.PaleyEngine.Execute(document2).SelectionCount);
     }
 
     // A AND A = A
@@ -170,8 +170,8 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
                 Tools.Attr("Newspaper", "2", "3", "4")));
 
         Assert.Equal(
-            fixture.PaleyEngine.Count(document1),
-            fixture.PaleyEngine.Count(document2));
+            fixture.PaleyEngine.Execute(document1).SelectionCount,
+            fixture.PaleyEngine.Execute(document2).SelectionCount);
     }
 
     // NOT(A OR B)
@@ -195,8 +195,8 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
                     Tools.Attr("Town", "Bradford", "Leeds"))));
 
         Assert.Equal(
-            fixture.PaleyEngine.Count(document1),
-            fixture.PaleyEngine.Count(document2));
+            fixture.PaleyEngine.Execute(document1).SelectionCount,
+            fixture.PaleyEngine.Execute(document2).SelectionCount);
     }
 
     [Fact]
@@ -216,8 +216,8 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
                     Tools.Attr("Town", "Bradford", "Leeds"))));
 
         Assert.Equal(
-            fixture.PaleyEngine.Count(document1),
-            fixture.PaleyEngine.Count(document2));
+            fixture.PaleyEngine.Execute(document1).SelectionCount,
+            fixture.PaleyEngine.Execute(document2).SelectionCount);
     }
 
     // A OR B = B OR A
@@ -235,8 +235,8 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
                 Tools.Attr("Newspaper", "2", "3", "4")));
 
         Assert.Equal(
-            fixture.PaleyEngine.Count(document1),
-            fixture.PaleyEngine.Count(document2));
+            fixture.PaleyEngine.Execute(document1).SelectionCount,
+            fixture.PaleyEngine.Execute(document2).SelectionCount);
     }
 
     [Fact]
@@ -247,7 +247,7 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
                 Tools.Attr("Town", "Leeds"),
                 Tools.Attr("Town", "London")));
 
-        Assert.Equal(0, fixture.PaleyEngine.Count(document));
+        Assert.Equal(0, fixture.PaleyEngine.Execute(document).SelectionCount);
     }
 
     /*
@@ -316,8 +316,8 @@ public class ExtendedLogicTests(DatabaseFixture fixture)
                         Tools.Attr("Town", "London"),
                         Tools.Attr("Newspaper", "1")))));
 
-        var count = fixture.PaleyEngine.Count(document);
-        Assert.Equal(2637, count);
+        var result = fixture.PaleyEngine.Execute(document);
+        Assert.Equal(2637, result.SelectionCount);
     }
 }
 

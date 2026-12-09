@@ -46,13 +46,23 @@ static void RunCount(string command)
 
     var document = XDocument.Load(stream);
 
-    var paleyEngine = new PaleyEngine.PaleyEngine();
-    paleyEngine.OpenDatabase(@"C:\Databases\Test\lk100m\info.lki");
-    var sw = Stopwatch.StartNew();
+    //
+    var engine =
+        new PaleyEngine.PaleyEngine(@"C:\Databases\Test\lk100m\info.lki");
 
-    var count = paleyEngine.Count(document);
-    sw.Stop();
-    
-    Console.WriteLine($"Count: {count:N0}");
-    Console.WriteLine($"Time: {sw.ElapsedMilliseconds}ms");
+    var result =
+        engine.Execute(document);
+
+    //
+
+    //var paleyEngine = new PaleyEngine.PaleyEngine();
+    //paleyEngine.OpenDatabase(@"C:\Databases\Test\lk100m\info.lki");
+    //var sw = Stopwatch.StartNew();
+
+    //var count = paleyEngine.Count(document);
+    //sw.Stop();
+
+    Console.WriteLine($"Universe: {result.UniverseCount:N0}");
+    Console.WriteLine($"Selection: {result.SelectionCount:N0}");
+    //Console.WriteLine($"Time: {sw.ElapsedMilliseconds}ms");
 }
