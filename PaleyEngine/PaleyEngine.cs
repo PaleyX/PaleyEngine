@@ -60,4 +60,11 @@ public sealed class PaleyEngine
 
         return counter.Execute(document);
     }
+
+    public long GetValueTally(string attributeName, string valueId)
+    {
+        var value =  _database.GetValue(attributeName, valueId);
+
+        return value.Tally;
+    }
 }
