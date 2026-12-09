@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics;
 using PaleyEngine;
 
-namespace Tests.LegacyCode;
+namespace LegacyCode;
 
 //this is the old version - only used now in tests to
 //check the new version works the same. So it can be 

@@ -158,60 +158,50 @@ internal class BitVector
 
         BitVectorOperations.Not(_vector, vector._vector);
     }
-
-    //TODO: remove when the safe version is fully tested
-    internal unsafe void ApplyLevelUnsafe(BitVector vector)
-    {
-        Debug.Assert(vector != null);
-        Debug.Assert(vector != this);
-        Debug.Assert(_fileLength == vector.Length);
-
-        fixed (byte* pIBuff = vector._vector, pOBuff = _vector)
-        {
-            byte* pSrc = pIBuff;
-            byte* pObj = pOBuff;
-
-            bool got = false;
-            bool isnew = false;
-
-            for (long l = 0; l < _fileLength; l++)
-            {
-                byte c = *pObj;
-                byte m = *pSrc;
-
-                for (int j = 0; j <= 7; j++)
-                {
-                    if ((m & (1 << j)) > 0)
-                    {
-                        isnew = true;
-                        got = false;
-                    }
-
-                    if ((c & (1 << j)) > 0)
-                    {
-                        if (got)
-                        {
-                            c &= (byte)~(1 << j);
-                        }
-                        else
-                        {
-                            if (isnew)
-                            {
-                                got = true;
-                                isnew = false;
-                            }
-                        }
-                    }
-                }
-
-                *pObj = c;
-
-                pObj++;
-                pSrc++;
-            }
-        }
-    }
-
+    
+    //
+    // Performance Notes
+    // -----------------
+    //
+    // Several alternative implementations of ApplyLevel were benchmarked
+    // using BenchmarkDotNet during the PaleyEngine safe-code rewrite.
+    //
+    // Implementations tested:
+    //
+    // 1. ApplyLevelUnsafe
+    //    Original unsafe implementation operating directly on byte buffers.
+    //
+    // 2. ApplyLevel (current implementation)
+    //    Safe implementation operating on byte arrays.
+    //
+    // 3. ApplyLevelNew
+    //    Experimental implementation using MemoryMarshal.Cast<byte, ulong>()
+    //    to process the vector as 64-bit words, with a generic helper used
+    //    for both ulong and byte tail processing.
+    //
+    // 4. ApplyLevelSpecialised
+    //    Similar to ApplyLevelNew but using dedicated ulong and byte helpers
+    //    rather than generic math.
+    //
+    // Results:
+    //
+    // - The current safe implementation was consistently competitive with the
+    //   unsafe implementation.
+    // - The generic ulong implementation produced mixed results and showed
+    //   significant benchmark variability on larger datasets.
+    // - The specialised ulong implementation was faster in some large-vector
+    //   benchmarks, but the gains were relatively modest compared to the
+    //   additional complexity and maintenance cost.
+    // - No alternative implementation demonstrated a sufficiently large or
+    //   consistent performance improvement to justify replacing the simple
+    //   safe implementation.
+    //
+    // Decision:
+    //
+    // The current safe implementation was retained because it provides the
+    // best balance of readability, maintainability, correctness and
+    // performance. 
+    //
     internal void ApplyLevel(BitVector vector)
     {
         Debug.Assert(vector != null);
@@ -280,7 +270,7 @@ internal class BitVector
         writer.Flush();
     }
 
-    // helpers for tests - remove when the safe version is fully tested
+    // --- BEGIN: helpers for tests - remove when the safe version is fully tested
     internal byte[] GetBuffer()
     {
         return _vector;
@@ -298,4 +288,5 @@ internal class BitVector
 
         return clone;
     }
+    //--- END
 }
