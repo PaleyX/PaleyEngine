@@ -1,0 +1,47 @@
+﻿@page "/"
+
+<PageTitle>PaleyEngine</PageTitle>
+
+<h3>ListKnife Web</h3>
+
+<div class="page-layout">
+
+    <div class="query-canvas">
+        <LogicBox Type="AND"
+                  Left="100"
+                  Top="100"
+                  Width="300"
+                  Height="200" />
+    </div>
+
+    <div class="status-bar">
+        Universe: 0
+        <br />
+        Selection: 0
+    </div>
+
+</div>
+
+
+<style>
+.page-layout {
+    display: flex;
+    flex-direction: column;
+    /* height: calc(100vh - 100px); */
+    height: calc(100vh - 150px);
+}
+
+.query-canvas {
+    flex: 1;
+    position: relative;
+    border: 2px solid #808080;
+/*     border: 5px solid red; */
+    background: #f8f8f8;
+    overflow: auto;
+}
+
+.status-bar {
+    padding: 10px;
+    border-top: 1px solid #ccc;
+    background: white;
+}</style>
