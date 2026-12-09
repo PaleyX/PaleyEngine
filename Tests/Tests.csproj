@@ -18,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\LegacyCode\LegacyCode.csproj" />
     <ProjectReference Include="..\PaleyEngine\PaleyEngine.csproj" />
   </ItemGroup>
 
