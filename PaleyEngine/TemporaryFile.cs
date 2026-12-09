@@ -1,6 +1,6 @@
 ﻿namespace PaleyEngine;
 
-internal class TemporaryFile : IDisposable
+internal sealed class TemporaryFile : IDisposable
 {
     internal TemporaryFile()
     {

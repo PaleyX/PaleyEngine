@@ -1,7 +1,10 @@
-﻿using System.Diagnostics;
-using PaleyEngine;
+﻿using PaleyEngine;
 using System.Reflection;
 using System.Xml.Linq;
+
+var engine = new PaleyEngine.PaleyEngine(@"C:\Databases\Test\lk100m\info.lki");
+
+QueryResult? result = null;
 
 while (true)
 {
@@ -20,6 +23,9 @@ while (true)
             case '&':
                 RunCount(command[1..]);
                 break;
+            case '>':
+                DumpUrns();
+                break;
             default:
                 Console.WriteLine($"Unknown command: {command}");
                 break;
@@ -34,7 +40,7 @@ while (true)
     }
 }
 
-static void RunCount(string command)
+void RunCount(string command)
 {
     var a = Assembly.GetExecutingAssembly();
 
@@ -46,23 +52,26 @@ static void RunCount(string command)
 
     var document = XDocument.Load(stream);
 
-    //
-    var engine =
-        new PaleyEngine.PaleyEngine(@"C:\Databases\Test\lk100m\info.lki");
-
-    var result =
-        engine.Execute(document);
-
-    //
-
-    //var paleyEngine = new PaleyEngine.PaleyEngine();
-    //paleyEngine.OpenDatabase(@"C:\Databases\Test\lk100m\info.lki");
-    //var sw = Stopwatch.StartNew();
-
-    //var count = paleyEngine.Count(document);
-    //sw.Stop();
+    result = engine.Execute(document);
 
     Console.WriteLine($"Universe: {result.UniverseCount:N0}");
     Console.WriteLine($"Selection: {result.SelectionCount:N0}");
-    //Console.WriteLine($"Time: {sw.ElapsedMilliseconds}ms");
+}
+
+void DumpUrns()
+{
+    if (result is null)
+    {
+        Console.WriteLine("No query result available.");
+        return;
+    }
+
+    var count = 0;
+
+    foreach (var urn in engine.GetUrns(result))
+    {
+        //Console.WriteLine(urn);
+        count++;
+    }
+    Console.WriteLine($"Total URNs: {count:N0}");
 }

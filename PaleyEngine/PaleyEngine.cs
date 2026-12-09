@@ -60,4 +60,36 @@ public sealed class PaleyEngine
 
         return counter.Execute(document);
     }
+
+    /// <summary>
+    /// Enumerates the permanent URNs belonging to a selection.
+    ///
+    /// The returned sequence contains one URN for each record represented
+    /// by the query result's bitmap.
+    /// </summary>
+    /// <param name="result">
+    /// The query result whose selection is to be enumerated.
+    /// </param>
+    /// <returns>
+    /// A lazy sequence of permanent URNs.
+    /// </returns>
+    public IEnumerable<long> GetUrns(QueryResult result)
+    {
+        var exporter = new UrnExporter(_database);
+
+        return exporter.GetUrns(result);
+    }
+
+    /// <summary>
+    /// Returns the tally held in the metadata for the Attribute/Value pair
+    /// </summary>
+    /// <param name="attributeName"></param>
+    /// <param name="valueId"></param>
+    /// <returns></returns>
+    public long GetValueTally(string attributeName, string valueId)
+    {
+        var value =  _database.GetValue(attributeName, valueId);
+
+        return value.Tally;
+    }
 }

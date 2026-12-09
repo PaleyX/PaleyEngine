@@ -1,0 +1,50 @@
+﻿<div class="logic-box"
+     style="@Style">
+    <div class="logic-title">
+        @Type
+    </div>
+</div>
+
+@code
+{
+    [Parameter]
+    public string Type { get; set; } = "AND";
+
+    [Parameter]
+    public int Left { get; set; }
+
+    [Parameter]
+    public int Top { get; set; }
+
+    [Parameter]
+    public int Width { get; set; } = 250;
+
+    [Parameter]
+    public int Height { get; set; } = 150;
+
+    private string Style =>
+        $"left:{Left}px;" +
+        $"top:{Top}px;" +
+        $"width:{Width}px;" +
+        $"height:{Height}px;";
+}
+
+<style>
+    .logic-box {
+        position: absolute;
+        left: 100px;
+        top: 100px;
+        width: 250px;
+        height: 150px;
+        border: 2px solid navy;
+        background-color: white;
+    }
+
+    .logic-title {
+        background-color: navy;
+        color: white;
+        padding: 4px;
+        font-weight: bold;
+        user-select: none;
+    }
+</style>

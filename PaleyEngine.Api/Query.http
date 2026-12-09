@@ -1,0 +1,15 @@
+# For more info on HTTP files go to https://aka.ms/vs/httpfile
+
+POST https://localhost:7205/query
+Content-Type: application/xml
+
+<?xml version="1.0"?>
+<Count date="x" ver="y" lev="individuals">
+    <generator>PaleyEngineRepl</generator>
+    <database>Million7</database>
+    <selection>
+        <attr lev="" l="0" t="0" op="=" id="Newspaper">
+             <value>1</value>
+        </attr>
+    </selection>
+</Count>
