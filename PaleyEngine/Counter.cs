@@ -5,7 +5,14 @@ using System.Xml.Linq;
 
 namespace PaleyEngine;
 
-internal class Counter
+/// <summary>
+/// Executes query logic against a database and produces the
+/// corresponding selection bitmap.
+///
+/// The resulting bitmap and associated statistics are returned
+/// as a <see cref="QueryResult"/>.
+/// </summary>
+internal sealed class Counter
 {
     private readonly PaleyDatabase _database;
 
@@ -14,64 +21,57 @@ internal class Counter
         _database = database;
     }
 
-    internal long UniverseTally { get; set; }
-    internal long SelectionTally { get; set; }
-
-    internal long Count(XDocument document)
+    internal QueryResult Execute(XDocument document)
     {
-        if (_database is null)
-        {
-            throw new PaleyEngineException("Database is not opened. Please call OpenDatabase() first.");
-        }
+        Tools.ValidateXml(
+            document,
+            "PaleyEngine.Xml.CountSchema.xsd");
 
-        // Validate the XML document against the schema
-        Tools.ValidateXml(document, "PaleyEngine.Xml.CountSchema.xsd");
+        var countLevel =
+            document.Root?.Attribute("lev")?.Value;
 
+        var selectionRoot =
+            document.Root?.Element("selection");
 
-        var countLevel = document.Root?.Attribute("lev")!.Value;
-
-        // sections
-        var databaseRoot = document.Root?.Element("database");
-        var selectionRoot = document.Root?.Element("selection");
-        var splitsRoot = document.Root?.Element("splits");
-
-        SelectionTally = CountSelection(selectionRoot, countLevel);
-
-        return SelectionTally;
-    }
-
-    private long CountSelection(XContainer selectionRoot, string countLevel)
-    {
         var vectorStack = new VectorStack(_database);
 
-        // initial And
         vectorStack.Push(LogicType.And);
 
-        UniverseTally = vectorStack.GetTopTally();
+        var universeCount =
+            vectorStack.GetTopTally();
 
-        var elements = selectionRoot.Elements();
+        var elements =
+            selectionRoot?.Elements();
 
-        if (elements.Any())
+        if (elements?.Any() == true)
         {
-            // must have universe
             Debug.Assert(vectorStack.Size == 1);
 
-            ParseAndCount(elements, LogicType.And, vectorStack);
+            ParseAndCount(
+                elements,
+                LogicType.And,
+                vectorStack);
         }
 
         Debug.Assert(vectorStack.Size == 1);
 
-        // Count Level
         if (!string.IsNullOrWhiteSpace(countLevel))
         {
-            ApplyCountLevel(countLevel, vectorStack);
+            ApplyCountLevel(
+                countLevel,
+                vectorStack);
         }
 
-        //TODO: move this elsewhere - this is just for testing
-        //DumpPerms(vectorStack);
+        var resultVector =
+            vectorStack.GetTopVector();
 
-        //TODO: not required if no selection logic or level
-        return vectorStack.GetTopTally();
+        var selectionCount =
+            resultVector.Tally();
+
+        return new QueryResult(
+            resultVector,
+            universeCount,
+            selectionCount);
     }
 
     private void ApplyCountLevel(string countLevel, VectorStack vectorStack)

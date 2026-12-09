@@ -17,8 +17,8 @@ public class DatabaseFixture : IDisposable
         Assert.NotNull(Values.Root);
         Assert.Equal(6758, Values.Root.Elements().Count());
         
-        PaleyEngine = new PaleyEngine.PaleyEngine();
-        PaleyEngine.OpenDatabase(@"..\..\..\Data\Million7\info.lki");
+        PaleyEngine = new PaleyEngine.PaleyEngine(@"..\..\..\Data\Million7\info.lki");
+        //PaleyEngine.OpenDatabase(@"..\..\..\Data\Million7\info.lki");
     }
 
     public PaleyEngine.PaleyEngine PaleyEngine { get; }
