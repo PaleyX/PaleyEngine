@@ -33,7 +33,14 @@
     <div class="resize-thumb thumb-top-left"></div>
     <div class="resize-thumb thumb-top-right"></div>
     <div class="resize-thumb thumb-bottom-left"></div>
-    <div class="resize-thumb thumb-bottom-right"></div>
+    <div class="resize-thumb thumb-bottom-right"
+         @ref="_bottomRightThumb"
+         @onmousedown="OnResizeMouseDown"
+         @onmousemove="OnResizeMouseMove"
+         @onmouseup="OnResizeMouseUp"
+         @onpointerdown="OnResizePointerDown"
+         @onpointerup="OnResizePointerUp">
+    </div>
 </div>
 
 @code
@@ -59,6 +66,13 @@
     public EventCallback<MouseMoveInfo> MoveEnded { get; set; }
 
     [Parameter]
+    public EventCallback<MouseResizeInfo> ResizeStarted { get; set; }
+    [Parameter]
+    public EventCallback<MouseResizeInfo> ResizeMoved { get; set; }
+    [Parameter]
+    public EventCallback<MouseResizeInfo> ResizeEnded { get; set; }
+
+    [Parameter]
     public int ZIndex { get; set; }
 
     [Parameter]
@@ -80,6 +94,8 @@
     public bool IsSelected { get; set; }
 
     private ElementReference _titleBar;
+
+    private ElementReference _bottomRightThumb;
 
     private async Task OnPointerDown(PointerEventArgs e)
     {
@@ -164,7 +180,24 @@
             });
     }
 
-   private string TitleStyle =>
+    private async Task OnResizePointerDown(PointerEventArgs e)
+    {
+        await JS.InvokeVoidAsync(
+            "logicBoxCapture.capture",
+            _bottomRightThumb,
+            e.PointerId);
+    }
+
+    private async Task OnResizePointerUp(PointerEventArgs e)
+    {
+        await JS.InvokeVoidAsync(
+            "logicBoxCapture.release",
+            _bottomRightThumb,
+            e.PointerId);
+    }
+
+
+    private string TitleStyle =>
         Type switch
         {
             "AND" => "background-color: darkgreen;",
@@ -172,6 +205,42 @@
             "NOT" => "background-color: darkred;",
             _     => "background-color: gray;"
         };
+
+    private async Task OnResizeMouseDown(MouseEventArgs e)
+    {
+        await ResizeStarted.InvokeAsync(
+            new MouseResizeInfo
+            {
+                Id = Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY,
+                Direction = ResizeDirection.BottomRight
+            });
+    }
+
+    private async Task OnResizeMouseMove(MouseEventArgs e)
+    {
+        await ResizeMoved.InvokeAsync(
+            new MouseResizeInfo
+            {
+                Id = Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY,
+                Direction = ResizeDirection.BottomRight
+            });
+    }
+
+    private async Task OnResizeMouseUp(MouseEventArgs e)
+    {
+        await ResizeEnded.InvokeAsync(
+            new MouseResizeInfo
+            {
+                Id = Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY,
+                Direction = ResizeDirection.BottomRight
+            });
+    }
 
     private async Task OnClick()
     {

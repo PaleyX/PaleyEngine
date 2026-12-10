@@ -78,7 +78,10 @@
                 DragEnded="EndDrag"
                 MoveStarted="BeginMove"
                 MoveMoved="UpdateMove"
-                MoveEnded="EndMove"/>
+                MoveEnded="EndMove"
+                ResizeStarted="BeginResize"
+                ResizeMoved="UpdateResize"
+                ResizeEnded="EndResize"/>
         }
 
     </div>
@@ -136,6 +139,7 @@
     private Guid? SelectedId;
     private Guid? DraggingId;
     private Guid? MovingId;
+    private Guid? ResizingId;
 
     private double DragStartX;
     private double DragStartY;
@@ -148,6 +152,12 @@
 
     private int MoveStartLeft;
     private int MoveStartTop;
+
+    private double ResizeStartX;
+    private double ResizeStartY;
+
+    private int ResizeStartWidth;
+    private int ResizeStartHeight;
 
     private readonly List<LogicNode> Nodes =
     [
@@ -311,5 +321,49 @@
         StatusMessage = $"End move {info.Id.ToString()[..8]}";
 
         MovingId = null;
+    }
+
+    private void BeginResize(MouseResizeInfo info)
+    {
+        SelectNode(info.Id);
+
+        ResizingId = info.Id;
+
+        ResizeStartX = info.ClientX;
+        ResizeStartY = info.ClientY;
+
+        var node = Nodes.First(n => n.Id == info.Id);
+
+        ResizeStartWidth = node.Width;
+        ResizeStartHeight = node.Height;
+
+        StatusMessage = $"Begin resize {info.Id.ToString()[..8]}";
+    }
+
+    private void UpdateResize(MouseResizeInfo info)
+    {
+        if (ResizingId != info.Id)
+        {
+            return;
+        }
+
+        var node =
+            Nodes.First(n => n.Id == info.Id);
+
+        var deltaX = info.ClientX - ResizeStartX;
+        var deltaY = info.ClientY - ResizeStartY;
+
+        node.Width = Math.Max(100, ResizeStartWidth + (int)deltaX);
+        node.Height = Math.Max(80, ResizeStartHeight + (int)deltaY);
+
+        StatusMessage = $"w={node.Width} h={node.Height}";
+    }
+
+
+    private void EndResize(MouseResizeInfo info)
+    {
+        ResizingId = null;
+
+        StatusMessage = $"End resize {info.Id.ToString()[..8]}";
     }
 }
