@@ -269,17 +269,21 @@
 
     private void BeginMove(MouseMoveInfo info)
     {
+        SelectNode(info.Id);
+
         MovingId = info.Id;
 
         MoveStartX = info.ClientX;
         MoveStartY = info.ClientY;
 
-        var node = Nodes.First(n => n.Id == info.Id);
+        var node =
+            Nodes.First(n => n.Id == info.Id);
 
         MoveStartLeft = node.Left;
         MoveStartTop = node.Top;
 
-        StatusMessage = $"Begin move {info.Id.ToString()[..8]}";
+        StatusMessage =
+            $"Begin move {info.Id.ToString()[..8]}";
     }
 
     private void UpdateMove(MouseMoveInfo info)

@@ -1,13 +1,16 @@
-﻿@using Microsoft.AspNetCore.Components.Web
+﻿@inject IJSRuntime JS
+
+@using Microsoft.AspNetCore.Components.Web
 @using PaleyEngine.Blazor.Models
 
 <div class="logic-box" style="@Style" @onclick="OnClick">
 
     <div class="logic-title"
+         @ref="_titleBar"
          style="@TitleStyle"
          @onmousedown="OnMoveMouseDown"
-         @onmouseup="OnMoveMouseUp"
-         @onmousemove="OnMoveMouseMove">
+         @onmousemove="OnMoveMouseMove"
+         @onmouseup="OnMoveMouseUp">
 
         <div class="drag-handle"
              @onmousedown="OnDragMouseDown"
@@ -74,6 +77,8 @@
     [Parameter]
     public bool IsSelected { get; set; }
 
+    private ElementReference _titleBar;
+
     private async Task OnDragMouseDown(MouseEventArgs e)
     {
         await DragStarted.InvokeAsync(
@@ -133,8 +138,8 @@
                 ClientY = e.ClientY
             });
     }
-    
-    private string TitleStyle =>
+
+   private string TitleStyle =>
         Type switch
         {
             "AND" => "background-color: darkgreen;",
