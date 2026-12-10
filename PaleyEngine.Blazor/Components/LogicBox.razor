@@ -1,6 +1,10 @@
-﻿<div class="logic-box" style="@Style">
+﻿<div class="logic-box" style="@Style" @onclick="OnClick">
     <div class="logic-title">
         @Type (@ShortId)
+    </div>
+
+    <div class="logic-content">
+        @Width × @Height
     </div>
 </div>
 
@@ -24,28 +28,43 @@
     [Parameter]
     public int Height { get; set; } = 150;
 
+    [Parameter]
+    public EventCallback<Guid> Clicked { get; set; }
+
+    [Parameter]
+    public bool IsSelected { get; set; }
+
+    private async Task OnClick()
+    {
+        await Clicked.InvokeAsync(Id);
+    }
+
     private string ShortId => Id.ToString()[..8];
 
     private string Style =>
         $"left:{Left}px;" +
         $"top:{Top}px;" +
         $"width:{Width}px;" +
-        $"height:{Height}px;";
+        $"height:{Height}px;" +
+        $"border:{(IsSelected ? "4px solid red" : "2px solid navy")};";
 }
 
 <style>
     .logic-box {
         position: absolute;
-        border: 2px solid navy;
         background-color: white;
     }
 
     .logic-title {
         background-color: navy;
         color: white;
-        padding: 4px;
+        padding: 6px;
         font-weight: bold;
         user-select: none;
+        cursor: move;
     }
 
+    .logic-content {
+        padding: 8px;
+    }
 </style>
