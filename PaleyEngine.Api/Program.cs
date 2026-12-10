@@ -17,10 +17,19 @@ public class Program
 
         builder.Services.AddSingleton(provider =>
         {
-            var databasePath =
+            var environment =
+                provider.GetRequiredService<IHostEnvironment>();
+
+            var configuredPath =
                 builder.Configuration["PaleyEngine:DatabasePath"]
                 ?? throw new InvalidOperationException(
                     "PaleyEngine database path is not configured.");
+
+            var databasePath =
+                Path.GetFullPath(
+                    Path.Combine(
+                        environment.ContentRootPath,
+                        configuredPath));
 
             return new PaleyEngine(databasePath);
         });
