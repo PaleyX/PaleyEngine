@@ -1,0 +1,92 @@
+﻿@page "/querytest"
+
+@using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Services
+
+@inject QueryService QueryService
+
+<PageTitle>Query Test</PageTitle>
+
+<h3>PaleyEngine Query Test</h3>
+
+<textarea
+    @bind="Xml"
+    style="width:100%; height:300px">
+</textarea>
+
+<br />
+<br />
+
+<button @onclick="ExecuteQuery"
+        disabled="@IsExecuting">
+
+    @(IsExecuting
+        ? "Executing..."
+        : "Execute Query")
+
+</button>
+
+@if (Result is not null)
+{
+    <hr />
+
+    <p>
+        Universe:
+        @Result.UniverseCount
+    </p>
+
+    <p>
+        Selection:
+        @Result.SelectionCount
+    </p>
+}
+
+@if (!string.IsNullOrWhiteSpace(Error))
+{
+    <div class="alert alert-danger">
+        @Error
+    </div>
+}
+
+@code
+{
+    private string Xml =
+        """
+        <?xml version="1.0"?>
+        <Count date="x" ver="y" lev="individuals">
+            <generator>PaleyEngineRepl</generator>
+            <database>Million7</database>
+            <selection>
+                <attr lev="" l="0" t="0" op="=" id="Newspaper">
+                     <value>1</value>
+                </attr>
+            </selection>
+        </Count>
+        """;
+
+    private QueryResultDto? Result;
+    private string? Error;
+    private bool IsExecuting;
+
+    private async Task ExecuteQuery()
+    {
+        try
+        {
+            IsExecuting = true;
+
+            Error = null;
+
+            Result =
+                await QueryService.ExecuteAsync(Xml);
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+        finally
+        {
+            IsExecuting = false;
+        }
+    }
+
+}

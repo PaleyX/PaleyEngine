@@ -1,5 +1,4 @@
 using System.Xml.Linq;
-using PaleyEngine.Api;
 
 namespace PaleyEngine.Api;
 
@@ -17,10 +16,19 @@ public class Program
 
         builder.Services.AddSingleton(provider =>
         {
-            var databasePath =
+            var environment =
+                provider.GetRequiredService<IHostEnvironment>();
+
+            var configuredPath =
                 builder.Configuration["PaleyEngine:DatabasePath"]
                 ?? throw new InvalidOperationException(
                     "PaleyEngine database path is not configured.");
+
+            var databasePath =
+                Path.GetFullPath(
+                    Path.Combine(
+                        environment.ContentRootPath,
+                        configuredPath));
 
             return new PaleyEngine(databasePath);
         });
@@ -47,13 +55,22 @@ public class Program
 
         app.MapPost(
             "/query",
-            async (HttpRequest request, PaleyEngine engine) =>
+            async (HttpRequest request, 
+                   PaleyEngine engine,
+                   ILogger<Program> logger) =>
             {
                 try
                 {
                     var document = await ReadQueryAsync(request);
 
+                    logger.LogInformation("Query received");
+
                     var result = engine.Execute(document);
+
+                    logger.LogInformation(
+                        "Query executed. Universe={UniverseCount} Selection={SelectionCount}",
+                        result.UniverseCount,
+                        result.SelectionCount);
 
                     return Results.Ok(
                         new
@@ -64,6 +81,8 @@ public class Program
                 }
                 catch (Exception ex)
                 {
+                    logger.LogError(ex, "Query execution failed");
+
                     return Results.BadRequest(
                         new
                         {
@@ -75,7 +94,7 @@ public class Program
         app.Run();
     }
 
-    static async Task<XDocument> ReadQueryAsync(HttpRequest request)
+    private static async Task<XDocument> ReadQueryAsync(HttpRequest request)
     {
         using var reader = new StreamReader(request.Body);
 

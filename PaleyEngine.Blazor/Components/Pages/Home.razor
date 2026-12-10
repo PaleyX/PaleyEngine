@@ -1,23 +1,85 @@
-﻿@page "/"
+﻿@using PaleyEngine.Blazor.Models
+
+@page "/"
 
 <PageTitle>PaleyEngine</PageTitle>
 
-<h3>ListKnife Web</h3>
+<div class="toolbar">
+
+    <button @onclick='() => AddNode("AND")'>
+        AND
+    </button>
+
+    <button @onclick='() => AddNode("OR")'>
+        OR
+    </button>
+
+    <button @onclick='() => AddNode("NOT")'>
+        NOT
+    </button>
+
+    <button @onclick="MoveLeft">
+        ←
+    </button>
+
+    <button @onclick="MoveRight">
+        →
+    </button>
+
+    <button @onclick="MoveUp">
+        ↑
+    </button>
+
+    <button @onclick="MoveDown">
+        ↓
+    </button>
+    
+    <button @onclick="DeleteSelected">
+        Delete
+    </button>
+    
+    <button @onclick="GrowWidth">
+        W+
+    </button>
+
+    <button @onclick="ShrinkWidth">
+        W-
+    </button>
+
+    <button @onclick="GrowHeight">
+        H+
+    </button>
+
+    <button @onclick="ShrinkHeight">
+        H-
+    </button>
+
+
+</div>
 
 <div class="page-layout">
 
     <div class="query-canvas">
-        <LogicBox Type="AND"
-                  Left="100"
-                  Top="100"
-                  Width="300"
-                  Height="200" />
+
+        @foreach (var node in Nodes)
+        {
+            <LogicBox
+                Id="@node.Id"
+                Type="@node.Type"
+                Left="@node.Left"
+                Top="@node.Top"
+                Width="@node.Width"
+                Height="@node.Height"
+                ZIndex="@node.ZIndex"
+                IsSelected="@(SelectedId == node.Id)"
+                Clicked="SelectNode" />
+        }
+
     </div>
 
     <div class="status-bar">
-        Universe: 0
-        <br />
-        Selection: 0
+        Selected:
+        @(SelectedId?.ToString()[..8] ?? "None")
     </div>
 
 </div>
@@ -44,4 +106,102 @@
     padding: 10px;
     border-top: 1px solid #ccc;
     background: white;
-}</style>
+}
+</style>
+
+@code
+{
+    private Guid? SelectedId;
+
+    private readonly List<LogicNode> Nodes =
+    [
+        new LogicNode
+        {
+            Type = "AND",
+            Left = 100,
+            Top = 100,
+            Width = 300,
+            Height = 200
+        }
+    ];
+
+    private void AddNode(string type)
+    {
+        Nodes.Add(
+            new LogicNode
+            {
+                Type = type,
+                Left = 50 + (Nodes.Count * 20),
+                Top = 50 + (Nodes.Count * 20),
+                Width = 300,
+                Height = 200
+            });
+    }
+
+    private void MoveLeft()
+    {
+        SelectedNode?.Left -= 10;
+    }
+
+    private void MoveRight()
+    {
+        SelectedNode?.Left += 10;
+    }
+
+    private void MoveUp()
+    {
+        SelectedNode?.Top -= 10;
+    }
+
+    private void MoveDown()
+    {
+        SelectedNode?.Top += 10;
+    }
+
+    private void GrowWidth()
+    {
+        SelectedNode?.Width += 20;
+    }
+
+    private void ShrinkWidth()
+    {
+        SelectedNode?.Width = Math.Max(100,
+            SelectedNode.Width - 20);
+    }
+
+    private void GrowHeight()
+    {
+        SelectedNode?.Height += 20;
+    }
+
+    private void ShrinkHeight()
+    {
+        SelectedNode?.Height = Math.Max(60,
+            SelectedNode.Height - 20);
+    }
+
+    private void SelectNode(Guid id)
+    {
+        SelectedId = id;
+
+        var node = Nodes.First(n => n.Id == id);
+
+        node.ZIndex = Nodes.Max(n => n.ZIndex) + 1;
+    }
+
+    private void DeleteSelected()
+    {
+        if (SelectedNode is null)
+        {
+            return;
+        }
+
+        Nodes.Remove(SelectedNode);
+
+        SelectedId = null;
+    }
+
+    private LogicNode? SelectedNode =>
+        Nodes.FirstOrDefault(
+            n => n.Id == SelectedId);
+}

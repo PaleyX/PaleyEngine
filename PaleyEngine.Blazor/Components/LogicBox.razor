@@ -1,14 +1,35 @@
-﻿<div class="logic-box"
-     style="@Style">
-    <div class="logic-title">
-        @Type
+﻿<div class="logic-box" style="@Style" @onclick="OnClick">
+
+    <div class="logic-title" style="@TitleStyle">
+
+        <div class="drag-handle"></div>
+
+        <div class="logic-title-text">
+            @Type (@ShortId)
+        </div>
+
     </div>
+
+    <div class="logic-content">
+        @Width × @Height
+    </div>
+
+    <div class="resize-thumb thumb-top-left"></div>
+    <div class="resize-thumb thumb-top-right"></div>
+    <div class="resize-thumb thumb-bottom-left"></div>
+    <div class="resize-thumb thumb-bottom-right"></div>
 </div>
 
 @code
 {
     [Parameter]
+    public Guid Id { get; set; }
+
+    [Parameter]
     public string Type { get; set; } = "AND";
+
+    [Parameter]
+    public int ZIndex { get; set; }
 
     [Parameter]
     public int Left { get; set; }
@@ -22,29 +43,111 @@
     [Parameter]
     public int Height { get; set; } = 150;
 
+    [Parameter]
+    public EventCallback<Guid> Clicked { get; set; }
+
+    [Parameter]
+    public bool IsSelected { get; set; }
+
+    private string TitleStyle =>
+        Type switch
+        {
+            "AND" => "background-color: darkgreen;",
+            "OR"  => "background-color: darkblue;",
+            "NOT" => "background-color: darkred;",
+            _     => "background-color: gray;"
+        };
+
+    private async Task OnClick()
+    {
+        await Clicked.InvokeAsync(Id);
+    }
+
+    private string ShortId => Id.ToString()[..8];
+
     private string Style =>
         $"left:{Left}px;" +
         $"top:{Top}px;" +
         $"width:{Width}px;" +
-        $"height:{Height}px;";
+        $"height:{Height}px;" +
+        $"z-index:{ZIndex};" +
+        $"border:{(IsSelected ? "4px solid orange" : "2px solid navy")};";
 }
 
 <style>
     .logic-box {
         position: absolute;
-        left: 100px;
-        top: 100px;
-        width: 250px;
-        height: 150px;
-        border: 2px solid navy;
         background-color: white;
+        overflow: hidden;
     }
 
     .logic-title {
-        background-color: navy;
+        display: flex;
+        align-items: center;
         color: white;
-        padding: 4px;
+        padding: 4px 8px;
         font-weight: bold;
         user-select: none;
+    }
+
+    .logic-title-text {
+        flex: 1;
+    }
+
+    .logic-content {
+        padding: 8px;
+    }
+
+    .drag-handle {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background-color: gainsboro;
+        margin-right: 8px;
+        cursor: move;
+    }
+
+    .resize-thumb {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    }
+
+    .logic-box:hover .resize-thumb {
+        opacity: .7;
+    }
+
+    .thumb-top-left {
+        top: 0;
+        left: 0;
+        clip-path: polygon(0 0, 100% 0, 0 100%);
+        background: silver;
+        cursor: nwse-resize;
+    }
+
+    .thumb-top-right {
+        top: 0;
+        right: 0;
+        clip-path: polygon(0 0, 100% 0, 100% 100%);
+        background: silver;
+        cursor: nesw-resize;
+    }
+
+    .thumb-bottom-left {
+        bottom: 0;
+        left: 0;
+        clip-path: polygon(0 0, 0 100%, 100% 100%);
+        background: silver;
+        cursor: nesw-resize;
+    }
+
+    .thumb-bottom-right {
+        right: 0;
+        bottom: 0;
+        clip-path: polygon(100% 0, 0 100%, 100% 100%);
+        background: silver;
+        cursor: nwse-resize;
     }
 </style>

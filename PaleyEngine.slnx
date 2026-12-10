@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="Benchmarks/Benchmarks.csproj" Id="4b16579e-e97f-49a5-bb7f-4d85206e8e39" />
   <Project Path="LegacyCode/LegacyCode.csproj" Id="2dde1ef2-6e12-44c9-90ac-3670a93cd3bf" />
+  <Project Path="PaleyEngine.Api.Tests/PaleyEngine.Api.Tests.csproj" Id="9ae1e256-8f0a-4e85-9e78-0e27b816d67a" />
   <Project Path="PaleyEngine.Api/PaleyEngine.Api.csproj" Id="25561f57-5724-4a99-9190-a658dfe23763" />
   <Project Path="PaleyEngine.AppHost/PaleyEngine.AppHost.AppHost/PaleyEngine.AppHost.AppHost.csproj" Id="6d6fc51b-fb07-4b2c-b829-904d83670caf" />
   <Project Path="PaleyEngine.AppHost/PaleyEngine.AppHost.ServiceDefaults/PaleyEngine.AppHost.ServiceDefaults.csproj" />
