@@ -47,13 +47,22 @@ public class Program
 
         app.MapPost(
             "/query",
-            async (HttpRequest request, PaleyEngine engine) =>
+            async (HttpRequest request, 
+                   PaleyEngine engine,
+                   ILogger<Program> logger) =>
             {
                 try
                 {
                     var document = await ReadQueryAsync(request);
 
+                    logger.LogInformation("Query received");
+
                     var result = engine.Execute(document);
+
+                    logger.LogInformation(
+                        "Query executed. Universe={UniverseCount} Selection={SelectionCount}",
+                        result.UniverseCount,
+                        result.SelectionCount);
 
                     return Results.Ok(
                         new
@@ -64,6 +73,8 @@ public class Program
                 }
                 catch (Exception ex)
                 {
+                    logger.LogError(ex, "Query execution failed");
+
                     return Results.BadRequest(
                         new
                         {

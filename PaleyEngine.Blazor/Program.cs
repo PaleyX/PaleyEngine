@@ -1,4 +1,5 @@
 using PaleyEngine.Blazor.Components;
+using PaleyEngine.Blazor.Services;
 
 namespace PaleyEngine.Blazor;
 
@@ -7,6 +8,13 @@ public class Program
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+
+        builder.Services.AddHttpClient<QueryService>(
+            client =>
+            {
+                client.BaseAddress =
+                    new Uri("https://localhost:7205");
+            });
 
         // Add services to the container.
         builder.Services.AddRazorComponents()
