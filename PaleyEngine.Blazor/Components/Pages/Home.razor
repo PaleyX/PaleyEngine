@@ -160,6 +160,9 @@
     private int ResizeStartWidth;
     private int ResizeStartHeight;
 
+    private int ResizeStartLeft;
+    private int ResizeStartTop;
+
     private readonly List<LogicNode> Nodes =
     [
         new LogicNode
@@ -353,6 +356,9 @@
 
         var node = Nodes.First(n => n.Id == info.Id);
 
+        ResizeStartLeft = node.Left;
+        ResizeStartTop = node.Top;
+
         ResizeStartWidth = node.Width;
         ResizeStartHeight = node.Height;
 
@@ -369,13 +375,84 @@
         var node =
             Nodes.First(n => n.Id == info.Id);
 
-        var deltaX = info.ClientX - ResizeStartX;
-        var deltaY = info.ClientY - ResizeStartY;
+        var deltaX =
+            info.ClientX - ResizeStartX;
 
-        node.Width = Math.Max(100, ResizeStartWidth + (int)deltaX);
-        node.Height = Math.Max(80, ResizeStartHeight + (int)deltaY);
+        var deltaY =
+            info.ClientY - ResizeStartY;
 
-        StatusMessage = $"w={node.Width} h={node.Height}";
+        switch (info.Direction)
+        {
+            case ResizeDirection.BottomRight:
+
+                node.Width =
+                    Math.Max(
+                        100,
+                        ResizeStartWidth + (int)deltaX);
+
+                node.Height =
+                    Math.Max(
+                        80,
+                        ResizeStartHeight + (int)deltaY);
+
+                break;
+
+            case ResizeDirection.BottomLeft:
+
+                node.Left =
+                    ResizeStartLeft + (int)deltaX;
+
+                node.Width =
+                    Math.Max(
+                        100,
+                        ResizeStartWidth - (int)deltaX);
+
+                node.Height =
+                    Math.Max(
+                        80,
+                        ResizeStartHeight + (int)deltaY);
+
+                break;
+
+            case ResizeDirection.TopRight:
+
+                node.Width =
+                    Math.Max(
+                        100,
+                        ResizeStartWidth + (int)deltaX);
+
+                node.Top =
+                    ResizeStartTop + (int)deltaY;
+
+                node.Height =
+                    Math.Max(
+                        80,
+                        ResizeStartHeight - (int)deltaY);
+
+                break;
+
+            case ResizeDirection.TopLeft:
+
+                node.Left =
+                    ResizeStartLeft + (int)deltaX;
+
+                node.Width =
+                    Math.Max(
+                        100,
+                        ResizeStartWidth - (int)deltaX);
+
+                node.Top = ResizeStartTop + (int)deltaY;
+
+                node.Height =
+                    Math.Max(
+                        80,
+                        ResizeStartHeight - (int)deltaY);
+
+                break;
+        }
+
+        StatusMessage =
+            $"w={node.Width} h={node.Height}";
     }
 
 

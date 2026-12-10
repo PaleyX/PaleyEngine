@@ -38,16 +38,40 @@
         @Width × @Height
     </div>
 
-    <div class="resize-thumb thumb-top-left"></div>
-    <div class="resize-thumb thumb-top-right"></div>
-    <div class="resize-thumb thumb-bottom-left"></div>
+    <div class="resize-thumb thumb-top-left"
+         @ref="_topLeftThumb"
+         @onmousedown="e => OnResizeMouseDown(e, ResizeDirection.TopLeft)"
+         @onmousemove="e => OnResizeMouseMove(e, ResizeDirection.TopLeft)"
+         @onmouseup="e => OnResizeMouseUp(e, ResizeDirection.TopLeft)"
+         @onpointerdown="e => OnResizePointerDown(e, _topLeftThumb)"
+         @onpointerup="e => OnResizePointerUp(e, _topLeftThumb)">
+    </div>
+
+    <div class="resize-thumb thumb-top-right"
+         @ref="_topRightThumb"
+         @onmousedown="e => OnResizeMouseDown(e, ResizeDirection.TopRight)"
+         @onmousemove="e => OnResizeMouseMove(e, ResizeDirection.TopRight)"
+         @onmouseup="e => OnResizeMouseUp(e, ResizeDirection.TopRight)"
+         @onpointerdown="e => OnResizePointerDown(e, _topRightThumb)"
+         @onpointerup="e => OnResizePointerUp(e, _topRightThumb)">
+    </div>
+
+    <div class="resize-thumb thumb-bottom-left"
+         @ref="_bottomLeftThumb"
+         @onmousedown="e => OnResizeMouseDown(e, ResizeDirection.BottomLeft)"
+         @onmousemove="e => OnResizeMouseMove(e, ResizeDirection.BottomLeft)"
+         @onmouseup="e => OnResizeMouseUp(e, ResizeDirection.BottomLeft)"
+         @onpointerdown="e => OnResizePointerDown(e, _bottomLeftThumb)"
+         @onpointerup="e => OnResizePointerUp(e, _bottomLeftThumb)">
+    </div>
+
     <div class="resize-thumb thumb-bottom-right"
          @ref="_bottomRightThumb"
-         @onmousedown="OnResizeMouseDown"
-         @onmousemove="OnResizeMouseMove"
-         @onmouseup="OnResizeMouseUp"
-         @onpointerdown="OnResizePointerDown"
-         @onpointerup="OnResizePointerUp">
+         @onmousedown="e => OnResizeMouseDown(e, ResizeDirection.BottomRight)"
+         @onmousemove="e => OnResizeMouseMove(e, ResizeDirection.BottomRight)"
+         @onmouseup="e => OnResizeMouseUp(e, ResizeDirection.BottomRight)"
+         @onpointerdown="e => OnResizePointerDown(e, _bottomRightThumb)"
+         @onpointerup="e => OnResizePointerUp(e, _bottomRightThumb)">
     </div>
 </div>
 
@@ -106,27 +130,33 @@
     private ElementReference _titleBar;
 
     private ElementReference _bottomRightThumb;
+    private ElementReference _topLeftThumb;
+    private ElementReference _topRightThumb;
+    private ElementReference _bottomLeftThumb;
 
-    private async Task OnPointerDown(PointerEventArgs e)
+    private async Task OnResizePointerDown(
+        PointerEventArgs e,
+        ElementReference thumb)
     {
         await JS.InvokeVoidAsync(
             "logicBoxCapture.capture",
-            _titleBar,
+            thumb,
             e.PointerId);
     }
 
-    private async Task OnPointerUp(PointerEventArgs e)
+    private async Task OnResizePointerUp(
+        PointerEventArgs e,
+        ElementReference thumb)
     {
         try
         {
             await JS.InvokeVoidAsync(
                 "logicBoxCapture.release",
-                _titleBar,
+                thumb,
                 e.PointerId);
         }
         catch
         {
-            // Ignore release failures.
         }
     }
 
@@ -190,23 +220,6 @@
             });
     }
 
-    private async Task OnResizePointerDown(PointerEventArgs e)
-    {
-        await JS.InvokeVoidAsync(
-            "logicBoxCapture.capture",
-            _bottomRightThumb,
-            e.PointerId);
-    }
-
-    private async Task OnResizePointerUp(PointerEventArgs e)
-    {
-        await JS.InvokeVoidAsync(
-            "logicBoxCapture.release",
-            _bottomRightThumb,
-            e.PointerId);
-    }
-
-
     private string TitleStyle =>
         Type switch
         {
@@ -216,7 +229,31 @@
             _     => "background-color: gray;"
         };
 
-    private async Task OnResizeMouseDown(MouseEventArgs e)
+    private async Task OnPointerDown(PointerEventArgs e)
+    {
+        await JS.InvokeVoidAsync(
+            "logicBoxCapture.capture",
+            _titleBar,
+            e.PointerId);
+    }
+
+    private async Task OnPointerUp(PointerEventArgs e)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.release",
+                _titleBar,
+                e.PointerId);
+        }
+        catch
+        {
+        }
+    }
+
+    private async Task OnResizeMouseDown(
+        MouseEventArgs e,
+        ResizeDirection direction)
     {
         await ResizeStarted.InvokeAsync(
             new MouseResizeInfo
@@ -224,11 +261,13 @@
                 Id = Id,
                 ClientX = e.ClientX,
                 ClientY = e.ClientY,
-                Direction = ResizeDirection.BottomRight
+                Direction = direction
             });
     }
 
-    private async Task OnResizeMouseMove(MouseEventArgs e)
+    private async Task OnResizeMouseMove(
+        MouseEventArgs e,
+        ResizeDirection direction)
     {
         await ResizeMoved.InvokeAsync(
             new MouseResizeInfo
@@ -236,11 +275,13 @@
                 Id = Id,
                 ClientX = e.ClientX,
                 ClientY = e.ClientY,
-                Direction = ResizeDirection.BottomRight
+                Direction = direction
             });
     }
 
-    private async Task OnResizeMouseUp(MouseEventArgs e)
+    private async Task OnResizeMouseUp(
+        MouseEventArgs e,
+        ResizeDirection direction)
     {
         await ResizeEnded.InvokeAsync(
             new MouseResizeInfo
@@ -248,10 +289,11 @@
                 Id = Id,
                 ClientX = e.ClientX,
                 ClientY = e.ClientY,
-                Direction = ResizeDirection.BottomRight
+                Direction = direction
             });
     }
-
+    //-----
+    
     private async Task OnClick()
     {
         await Clicked.InvokeAsync(Id);
