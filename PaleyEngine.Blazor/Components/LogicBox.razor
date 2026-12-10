@@ -91,10 +91,17 @@
 
     private async Task OnPointerUp(PointerEventArgs e)
     {
-        await JS.InvokeVoidAsync(
-            "logicBoxCapture.release",
-            _titleBar,
-            e.PointerId);
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.release",
+                _titleBar,
+                e.PointerId);
+        }
+        catch
+        {
+            // Ignore release failures.
+        }
     }
 
     private async Task OnDragMouseDown(MouseEventArgs e)
