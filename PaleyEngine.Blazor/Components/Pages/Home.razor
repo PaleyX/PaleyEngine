@@ -6,8 +6,16 @@
 
 <div class="toolbar">
 
-    <button @onclick="AddAnd">
+    <button @onclick='() => AddNode("AND")'>
         AND
+    </button>
+
+    <button @onclick='() => AddNode("OR")'>
+        OR
+    </button>
+
+    <button @onclick='() => AddNode("NOT")'>
+        NOT
     </button>
 
     <button @onclick="MoveLeft">
@@ -62,6 +70,7 @@
                 Top="@node.Top"
                 Width="@node.Width"
                 Height="@node.Height"
+                ZIndex="@node.ZIndex"
                 IsSelected="@(SelectedId == node.Id)"
                 Clicked="SelectNode" />
         }
@@ -116,12 +125,12 @@
         }
     ];
 
-    private void AddAnd()
+    private void AddNode(string type)
     {
         Nodes.Add(
             new LogicNode
             {
-                Type = "AND",
+                Type = type,
                 Left = 50 + (Nodes.Count * 20),
                 Top = 50 + (Nodes.Count * 20),
                 Width = 300,
@@ -174,6 +183,10 @@
     private void SelectNode(Guid id)
     {
         SelectedId = id;
+
+        var node = Nodes.First(n => n.Id == id);
+
+        node.ZIndex = Nodes.Max(n => n.ZIndex) + 1;
     }
 
     private void DeleteSelected()
