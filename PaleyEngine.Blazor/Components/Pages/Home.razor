@@ -81,7 +81,8 @@
                 MoveEnded="EndMove"
                 ResizeStarted="BeginResize"
                 ResizeMoved="UpdateResize"
-                ResizeEnded="EndResize"/>
+                ResizeEnded="EndResize"
+                CloseRequested="DeleteNode" />
         }
 
     </div>
@@ -247,6 +248,24 @@
         Nodes.Remove(SelectedNode);
 
         SelectedId = null;
+    }
+
+    private void DeleteNode(Guid id)
+    {
+        var node =
+            Nodes.FirstOrDefault(n => n.Id == id);
+
+        if (node is null)
+        {
+            return;
+        }
+
+        Nodes.Remove(node);
+
+        if (SelectedId == id)
+        {
+            SelectedId = null;
+        }
     }
 
     private LogicNode? SelectedNode =>

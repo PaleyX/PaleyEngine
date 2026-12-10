@@ -23,6 +23,14 @@
         <div class="logic-title-text">
             @Type (@ShortId)
         </div>
+        
+        <button class="close-button"
+                @onclick="OnClose"
+                @onclick:stopPropagation="true"
+                @onmousedown:stopPropagation="true"
+                @onpointerdown:stopPropagation="true">
+            ×
+        </button>
 
     </div>
 
@@ -71,6 +79,8 @@
     public EventCallback<MouseResizeInfo> ResizeMoved { get; set; }
     [Parameter]
     public EventCallback<MouseResizeInfo> ResizeEnded { get; set; }
+    [Parameter]
+    public EventCallback<Guid> CloseRequested { get; set; }
 
     [Parameter]
     public int ZIndex { get; set; }
@@ -247,6 +257,13 @@
         await Clicked.InvokeAsync(Id);
     }
 
+    private async Task OnClose()
+    {
+        Console.WriteLine($"Close {ShortId}");
+
+        await CloseRequested.InvokeAsync(Id);
+    }
+
     private string ShortId => Id.ToString()[..8];
 
     private string Style =>
@@ -334,4 +351,18 @@
         background: silver;
         cursor: nwse-resize;
     }
+
+    .close-button {
+        background: transparent;
+        border: none;
+        color: white;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        padding: 0 4px;
+    }
+
+        .close-button:active {
+            color: salmon;
+        }
 </style>
