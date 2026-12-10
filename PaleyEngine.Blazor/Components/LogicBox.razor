@@ -1,8 +1,19 @@
-﻿<div class="logic-box" style="@Style" @onclick="OnClick">
+﻿@using Microsoft.AspNetCore.Components.Web
+@using PaleyEngine.Blazor.Models
 
-    <div class="logic-title" style="@TitleStyle">
+<div class="logic-box" style="@Style" @onclick="OnClick">
 
-        <div class="drag-handle"></div>
+    <div class="logic-title"
+         style="@TitleStyle"
+         @onmousedown="OnMoveMouseDown"
+         @onmouseup="OnMoveMouseUp"
+         @onmousemove="OnMoveMouseMove">
+
+        <div class="drag-handle"
+             @onmousedown="OnDragMouseDown"
+             @onmouseup="OnDragMouseUp"
+             @onmousemove="OnDragMouseMove">
+        </div>
 
         <div class="logic-title-text">
             @Type (@ShortId)
@@ -29,6 +40,20 @@
     public string Type { get; set; } = "AND";
 
     [Parameter]
+    public EventCallback<MouseDragInfo> DragStarted { get; set; }
+    [Parameter]
+    public EventCallback<MouseDragInfo> DragMoved { get; set; }
+    [Parameter]
+    public EventCallback<Guid> DragEnded { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseMoveInfo> MoveStarted { get; set; }
+    [Parameter]
+    public EventCallback<MouseMoveInfo> MoveMoved { get; set; }
+    [Parameter]
+    public EventCallback<MouseMoveInfo> MoveEnded { get; set; }
+
+    [Parameter]
     public int ZIndex { get; set; }
 
     [Parameter]
@@ -49,6 +74,66 @@
     [Parameter]
     public bool IsSelected { get; set; }
 
+    private async Task OnDragMouseDown(MouseEventArgs e)
+    {
+        await DragStarted.InvokeAsync(
+            new MouseDragInfo
+            {
+                Id = Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY
+            });
+    }
+
+    private async Task OnDragMouseMove(MouseEventArgs e)
+    {
+        await DragMoved.InvokeAsync(
+            new MouseDragInfo
+            {
+                Id = Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY
+            });
+    }
+
+    private async Task OnDragMouseUp()
+    {
+        await DragEnded.InvokeAsync(Id);
+    }
+
+    private async Task OnMoveMouseDown(MouseEventArgs e)
+    {
+        await MoveStarted.InvokeAsync(
+            new MouseMoveInfo
+            {
+                Id = Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY
+            });
+    }
+
+    private async Task OnMoveMouseMove(MouseEventArgs e)
+    {
+        await MoveMoved.InvokeAsync(
+            new MouseMoveInfo
+            {
+                Id = Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY
+            });
+    }
+
+    private async Task OnMoveMouseUp(MouseEventArgs e)
+    {
+        await MoveEnded.InvokeAsync(
+            new MouseMoveInfo
+            {
+                Id = Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY
+            });
+    }
+    
     private string TitleStyle =>
         Type switch
         {

@@ -72,14 +72,36 @@
                 Height="@node.Height"
                 ZIndex="@node.ZIndex"
                 IsSelected="@(SelectedId == node.Id)"
-                Clicked="SelectNode" />
+                Clicked="SelectNode"
+                DragStarted="BeginDrag"
+                DragMoved="UpdateDrag"
+                DragEnded="EndDrag"
+                MoveStarted="BeginMove"
+                MoveMoved="UpdateMove"
+                MoveEnded="EndMove"/>
         }
 
     </div>
 
     <div class="status-bar">
-        Selected:
-        @(SelectedId?.ToString()[..8] ?? "None")
+        <div>
+            Selected:
+            @(SelectedId?.ToString()[..8] ?? "None")
+
+            &nbsp;&nbsp;&nbsp;
+
+            Dragging:
+            @(DraggingId?.ToString()[..8] ?? "None")
+
+            &nbsp;&nbsp;&nbsp;
+
+            Moving:
+            @(MovingId?.ToString()[..8] ?? "None")
+        </div>
+
+        <div>
+            @StatusMessage
+        </div>
     </div>
 
 </div>
@@ -112,6 +134,20 @@
 @code
 {
     private Guid? SelectedId;
+    private Guid? DraggingId;
+    private Guid? MovingId;
+
+    private double DragStartX;
+    private double DragStartY;
+
+    private int DragStartLeft;
+    private int DragStartTop;
+
+    private double MoveStartX;
+    private double MoveStartY;
+
+    private int MoveStartLeft;
+    private int MoveStartTop;
 
     private readonly List<LogicNode> Nodes =
     [
@@ -137,6 +173,8 @@
                 Height = 200
             });
     }
+
+    private string StatusMessage = "Ready";
 
     private void MoveLeft()
     {
@@ -204,4 +242,70 @@
     private LogicNode? SelectedNode =>
         Nodes.FirstOrDefault(
             n => n.Id == SelectedId);
+
+    private void BeginDrag(MouseDragInfo info)
+    {
+        DraggingId = info.Id;
+
+        StatusMessage = $"Begin drag {info.Id.ToString()[..8]} at ({info.ClientX}, {info.ClientY})";
+    }
+
+    private void UpdateDrag(MouseDragInfo info)
+    {
+        if (DraggingId != info.Id)
+        {
+            return;
+        }
+
+        StatusMessage = $"Dragging {info.Id.ToString()[..8]} at ({info.ClientX}, {info.ClientY})";
+    }
+
+    private void EndDrag(Guid id)
+    {
+        StatusMessage = $"End drag {id.ToString()[..8]}";
+
+        DraggingId = null;
+    }
+
+    private void BeginMove(MouseMoveInfo info)
+    {
+        MovingId = info.Id;
+
+        MoveStartX = info.ClientX;
+        MoveStartY = info.ClientY;
+
+        var node = Nodes.First(n => n.Id == info.Id);
+
+        MoveStartLeft = node.Left;
+        MoveStartTop = node.Top;
+
+        StatusMessage = $"Begin move {info.Id.ToString()[..8]}";
+    }
+
+    private void UpdateMove(MouseMoveInfo info)
+    {
+        if (MovingId != info.Id)
+        {
+            return;
+        }
+
+        var node = Nodes.First(n => n.Id == info.Id);
+
+        var deltaX = info.ClientX - MoveStartX;
+        var deltaY = info.ClientY - MoveStartY;
+
+        node.Left = MoveStartLeft + (int)deltaX;
+
+        node.Top = MoveStartTop + (int)deltaY;
+
+        StatusMessage = $"x={node.Left} y={node.Top}";
+    }
+
+
+    private void EndMove(MouseMoveInfo info)
+    {
+        StatusMessage = $"End move {info.Id.ToString()[..8]}";
+
+        MovingId = null;
+    }
 }
