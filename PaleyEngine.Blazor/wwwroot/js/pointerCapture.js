@@ -1,4 +1,4 @@
-﻿window.pointerCapture = {
+﻿window.logicBoxCapture = {
 
     capture(element, pointerId) {
         element.setPointerCapture(pointerId);
@@ -8,4 +8,3 @@
         element.releasePointerCapture(pointerId);
     }
 };
-

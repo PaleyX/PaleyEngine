@@ -10,7 +10,9 @@
          style="@TitleStyle"
          @onmousedown="OnMoveMouseDown"
          @onmousemove="OnMoveMouseMove"
-         @onmouseup="OnMoveMouseUp">
+         @onmouseup="OnMoveMouseUp"
+         @onpointerdown="OnPointerDown"
+         @onpointerup="OnPointerUp">
 
         <div class="drag-handle"
              @onmousedown="OnDragMouseDown"
@@ -78,6 +80,22 @@
     public bool IsSelected { get; set; }
 
     private ElementReference _titleBar;
+
+    private async Task OnPointerDown(PointerEventArgs e)
+    {
+        await JS.InvokeVoidAsync(
+            "logicBoxCapture.capture",
+            _titleBar,
+            e.PointerId);
+    }
+
+    private async Task OnPointerUp(PointerEventArgs e)
+    {
+        await JS.InvokeVoidAsync(
+            "logicBoxCapture.release",
+            _titleBar,
+            e.PointerId);
+    }
 
     private async Task OnDragMouseDown(MouseEventArgs e)
     {
