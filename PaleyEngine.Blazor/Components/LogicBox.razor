@@ -1,12 +1,14 @@
-﻿<div class="logic-box"
-     style="@Style">
+﻿<div class="logic-box" style="@Style">
     <div class="logic-title">
-        @Type
+        @Type (@ShortId)
     </div>
 </div>
 
 @code
 {
+    [Parameter]
+    public Guid Id { get; set; }
+
     [Parameter]
     public string Type { get; set; } = "AND";
 
@@ -21,6 +23,8 @@
 
     [Parameter]
     public int Height { get; set; } = 150;
+
+    private string ShortId => Id.ToString()[..8];
 
     private string Style =>
         $"left:{Left}px;" +

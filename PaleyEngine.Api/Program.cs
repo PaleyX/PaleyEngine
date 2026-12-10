@@ -1,5 +1,4 @@
 using System.Xml.Linq;
-using PaleyEngine.Api;
 
 namespace PaleyEngine.Api;
 
@@ -95,7 +94,7 @@ public class Program
         app.Run();
     }
 
-    static async Task<XDocument> ReadQueryAsync(HttpRequest request)
+    private static async Task<XDocument> ReadQueryAsync(HttpRequest request)
     {
         using var reader = new StreamReader(request.Body);
 

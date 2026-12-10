@@ -1,9 +1,7 @@
 ﻿using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
-using PaleyEngine.Api.Tests.Models;
 
 namespace PaleyEngine.Api.Tests;
 
