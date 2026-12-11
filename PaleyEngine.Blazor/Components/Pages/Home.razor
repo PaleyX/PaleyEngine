@@ -17,44 +17,11 @@
     <button @onclick='() => AddNode("NOT")'>
         NOT
     </button>
-
-    <button @onclick="MoveLeft">
-        ←
-    </button>
-
-    <button @onclick="MoveRight">
-        →
-    </button>
-
-    <button @onclick="MoveUp">
-        ↑
-    </button>
-
-    <button @onclick="MoveDown">
-        ↓
-    </button>
     
     <button @onclick="DeleteSelected">
         Delete
     </button>
     
-    <button @onclick="GrowWidth">
-        W+
-    </button>
-
-    <button @onclick="ShrinkWidth">
-        W-
-    </button>
-
-    <button @onclick="GrowHeight">
-        H+
-    </button>
-
-    <button @onclick="ShrinkHeight">
-        H-
-    </button>
-
-
 </div>
 
 <div class="page-layout">
@@ -174,48 +141,6 @@
     }
 
     private string StatusMessage = "Ready";
-
-    private void MoveLeft()
-    {
-        SelectedNode?.Left -= 10;
-    }
-
-    private void MoveRight()
-    {
-        SelectedNode?.Left += 10;
-    }
-
-    private void MoveUp()
-    {
-        SelectedNode?.Top -= 10;
-    }
-
-    private void MoveDown()
-    {
-        SelectedNode?.Top += 10;
-    }
-
-    private void GrowWidth()
-    {
-        SelectedNode?.Width += 20;
-    }
-
-    private void ShrinkWidth()
-    {
-        SelectedNode?.Width = Math.Max(100,
-            SelectedNode.Width - 20);
-    }
-
-    private void GrowHeight()
-    {
-        SelectedNode?.Height += 20;
-    }
-
-    private void ShrinkHeight()
-    {
-        SelectedNode?.Height = Math.Max(60,
-            SelectedNode.Height - 20);
-    }
 
     private void SelectNode(Guid id)
     {
