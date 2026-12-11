@@ -72,6 +72,7 @@
                 Height="@node.Height"
                 ZIndex="@node.ZIndex"
                 IsSelected="@(SelectedId == node.Id)"
+                IsDragging="@(DraggingId == node.Id)"
                 Clicked="SelectNode"
                 DragStarted="BeginDrag"
                 DragMoved="UpdateDrag"
@@ -294,9 +295,9 @@
 
     private void EndDrag(Guid id)
     {
-        StatusMessage = $"End drag {id.ToString()[..8]}";
-
         DraggingId = null;
+
+        StatusMessage = "*** END DRAG ***";
     }
 
     private void BeginMove(MouseMoveInfo info)
