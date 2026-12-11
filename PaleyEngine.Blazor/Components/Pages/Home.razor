@@ -59,33 +59,21 @@
 
 <div class="page-layout">
 
-    <div class="query-canvas">
-
-        @foreach (var node in Nodes)
-        {
-            <LogicBox
-                Id="@node.Id"
-                Type="@node.Type"
-                Left="@node.Left"
-                Top="@node.Top"
-                Width="@node.Width"
-                Height="@node.Height"
-                ZIndex="@node.ZIndex"
-                IsSelected="@(SelectedId == node.Id)"
-                Clicked="SelectNode"
-                DragStarted="BeginDrag"
-                DragMoved="UpdateDrag"
-                DragEnded="EndDrag"
-                MoveStarted="BeginMove"
-                MoveMoved="UpdateMove"
-                MoveEnded="EndMove"
-                ResizeStarted="BeginResize"
-                ResizeMoved="UpdateResize"
-                ResizeEnded="EndResize"
-                CloseRequested="DeleteNode" />
-        }
-
-    </div>
+    <LogicCanvas
+        Nodes="Nodes"
+        SelectedId="SelectedId"
+        DraggingId="DraggingId"
+        Clicked="SelectNode"
+        DragStarted="BeginDrag"
+        DragMoved="UpdateDrag"
+        DragEnded="EndDrag"
+        MoveStarted="BeginMove"
+        MoveMoved="UpdateMove"
+        MoveEnded="EndMove"
+        ResizeStarted="BeginResize"
+        ResizeMoved="UpdateResize"
+        ResizeEnded="EndResize"
+        CloseRequested="DeleteNode" />
 
     <div class="status-bar">
         <div>
@@ -117,15 +105,6 @@
     flex-direction: column;
     /* height: calc(100vh - 100px); */
     height: calc(100vh - 150px);
-}
-
-.query-canvas {
-    flex: 1;
-    position: relative;
-    border: 2px solid #808080;
-/*     border: 5px solid red; */
-    background: #f8f8f8;
-    overflow: auto;
 }
 
 .status-bar {
@@ -294,9 +273,9 @@
 
     private void EndDrag(Guid id)
     {
-        StatusMessage = $"End drag {id.ToString()[..8]}";
-
         DraggingId = null;
+
+        StatusMessage = "*** END DRAG ***";
     }
 
     private void BeginMove(MouseMoveInfo info)
@@ -330,9 +309,13 @@
         var deltaX = info.ClientX - MoveStartX;
         var deltaY = info.ClientY - MoveStartY;
 
-        node.Left = MoveStartLeft + (int)deltaX;
+        node.Left = Math.Max(
+            0,
+            MoveStartLeft + (int)deltaX);
 
-        node.Top = MoveStartTop + (int)deltaY;
+        node.Top = Math.Max(
+            0,
+            MoveStartTop + (int)deltaY);
 
         StatusMessage = $"x={node.Left} y={node.Top}";
     }
@@ -372,14 +355,10 @@
             return;
         }
 
-        var node =
-            Nodes.First(n => n.Id == info.Id);
+        var node = Nodes.First(n => n.Id == info.Id);
 
-        var deltaX =
-            info.ClientX - ResizeStartX;
-
-        var deltaY =
-            info.ClientY - ResizeStartY;
+        var deltaX = info.ClientX - ResizeStartX;
+        var deltaY = info.ClientY - ResizeStartY;
 
         switch (info.Direction)
         {
@@ -399,13 +378,15 @@
 
             case ResizeDirection.BottomLeft:
 
-                node.Left =
-                    ResizeStartLeft + (int)deltaX;
+                var newWidth = ResizeStartWidth - (int)deltaX;
+                var newLeft = ResizeStartLeft + (int)deltaX;
 
-                node.Width =
-                    Math.Max(
-                        100,
-                        ResizeStartWidth - (int)deltaX);
+                if (newWidth >= 100 &&
+                    newLeft >= 0)
+                {
+                    node.Left = newLeft;
+                    node.Width = newWidth;
+                }
 
                 node.Height =
                     Math.Max(
@@ -421,38 +402,44 @@
                         100,
                         ResizeStartWidth + (int)deltaX);
 
-                node.Top =
-                    ResizeStartTop + (int)deltaY;
+                var topRightHeight = ResizeStartHeight - (int)deltaY;
 
-                node.Height =
-                    Math.Max(
-                        80,
-                        ResizeStartHeight - (int)deltaY);
+                var topRightTop = ResizeStartTop + (int)deltaY;
+
+                if (topRightHeight >= 80 &&
+                    topRightTop >= 0)
+                {
+                    node.Top = topRightTop;
+                    node.Height = topRightHeight;
+                }
 
                 break;
 
             case ResizeDirection.TopLeft:
 
-                node.Left =
-                    ResizeStartLeft + (int)deltaX;
+                var topLeftWidth = ResizeStartWidth - (int)deltaX;
+                var topLeftLeft = ResizeStartLeft + (int)deltaX;
 
-                node.Width =
-                    Math.Max(
-                        100,
-                        ResizeStartWidth - (int)deltaX);
+                if (topLeftWidth >= 100 &&
+                    topLeftLeft >= 0)
+                {
+                    node.Left = topLeftLeft;
+                    node.Width = topLeftWidth;
+                }
 
-                node.Top = ResizeStartTop + (int)deltaY;
+                var topLeftHeight = ResizeStartHeight - (int)deltaY;
+                var topLeftTop = ResizeStartTop + (int)deltaY;
 
-                node.Height =
-                    Math.Max(
-                        80,
-                        ResizeStartHeight - (int)deltaY);
+                if (topLeftHeight >= 80 && topLeftTop >= 0)
+                {
+                    node.Top = topLeftTop;
+                    node.Height = topLeftHeight;
+                }
 
                 break;
         }
 
-        StatusMessage =
-            $"w={node.Width} h={node.Height}";
+        StatusMessage = $"w={node.Width} h={node.Height}";
     }
 
 
