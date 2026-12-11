@@ -59,34 +59,21 @@
 
 <div class="page-layout">
 
-    <div class="query-canvas">
-
-        @foreach (var node in Nodes)
-        {
-            <LogicBox
-                Id="@node.Id"
-                Type="@node.Type"
-                Left="@node.Left"
-                Top="@node.Top"
-                Width="@node.Width"
-                Height="@node.Height"
-                ZIndex="@node.ZIndex"
-                IsSelected="@(SelectedId == node.Id)"
-                IsDragging="@(DraggingId == node.Id)"
-                Clicked="SelectNode"
-                DragStarted="BeginDrag"
-                DragMoved="UpdateDrag"
-                DragEnded="EndDrag"
-                MoveStarted="BeginMove"
-                MoveMoved="UpdateMove"
-                MoveEnded="EndMove"
-                ResizeStarted="BeginResize"
-                ResizeMoved="UpdateResize"
-                ResizeEnded="EndResize"
-                CloseRequested="DeleteNode" />
-        }
-
-    </div>
+    <LogicCanvas
+        Nodes="Nodes"
+        SelectedId="SelectedId"
+        DraggingId="DraggingId"
+        Clicked="SelectNode"
+        DragStarted="BeginDrag"
+        DragMoved="UpdateDrag"
+        DragEnded="EndDrag"
+        MoveStarted="BeginMove"
+        MoveMoved="UpdateMove"
+        MoveEnded="EndMove"
+        ResizeStarted="BeginResize"
+        ResizeMoved="UpdateResize"
+        ResizeEnded="EndResize"
+        CloseRequested="DeleteNode" />
 
     <div class="status-bar">
         <div>
@@ -118,15 +105,6 @@
     flex-direction: column;
     /* height: calc(100vh - 100px); */
     height: calc(100vh - 150px);
-}
-
-.query-canvas {
-    flex: 1;
-    position: relative;
-    border: 2px solid #808080;
-/*     border: 5px solid red; */
-    background: #f8f8f8;
-    overflow: auto;
 }
 
 .status-bar {

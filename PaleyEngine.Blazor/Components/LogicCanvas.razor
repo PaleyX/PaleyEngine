@@ -1,0 +1,85 @@
+﻿@using PaleyEngine.Blazor.Models
+
+<div class="query-canvas">
+
+    @foreach (var node in Nodes)
+    {
+        <LogicBox Id="@node.Id"
+                  Type="@node.Type"
+                  Left="@node.Left"
+                  Top="@node.Top"
+                  Width="@node.Width"
+                  Height="@node.Height"
+                  ZIndex="@node.ZIndex"
+                  IsSelected="@(SelectedId == node.Id)"
+                  IsDragging="@(DraggingId == node.Id)"
+                  Clicked="Clicked"
+                  DragStarted="DragStarted"
+                  DragMoved="DragMoved"
+                  DragEnded="DragEnded"
+                  MoveStarted="MoveStarted"
+                  MoveMoved="MoveMoved"
+                  MoveEnded="MoveEnded"
+                  ResizeStarted="ResizeStarted"
+                  ResizeMoved="ResizeMoved"
+                  ResizeEnded="ResizeEnded"
+                  CloseRequested="CloseRequested" />
+    }
+
+</div>
+
+<style>
+    .query-canvas {
+        flex: 1;
+        position: relative;
+        border: 2px solid #808080;
+        background: #f8f8f8;
+        overflow: auto;
+    }
+</style>
+
+@code
+{
+    [Parameter]
+    public IEnumerable<LogicNode> Nodes { get; set; }
+        = Enumerable.Empty<LogicNode>();
+
+    [Parameter]
+    public Guid? SelectedId { get; set; }
+
+    [Parameter]
+    public Guid? DraggingId { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> Clicked { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseDragInfo> DragStarted { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseDragInfo> DragMoved { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> DragEnded { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseMoveInfo> MoveStarted { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseMoveInfo> MoveMoved { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseMoveInfo> MoveEnded { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseResizeInfo> ResizeStarted { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseResizeInfo> ResizeMoved { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseResizeInfo> ResizeEnded { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> CloseRequested { get; set; }
+}
