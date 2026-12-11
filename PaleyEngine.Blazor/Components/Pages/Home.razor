@@ -90,6 +90,10 @@
     private Guid? MovingId;
     private Guid? ResizingId;
     private Guid? DropTargetId;
+    private Guid? LastDropTargetId;
+
+    private double LastDragX;
+    private double LastDragY;
 
     private double DragStartX;
     private double DragStartY;
@@ -199,6 +203,9 @@
             return;
         }
 
+        LastDragX = info.ClientX;
+        LastDragY = info.ClientY;
+
         DropTargetId = null;
 
         foreach (var canvas in CanvasBounds.Values)
@@ -230,10 +237,32 @@
 
     private void EndDrag(Guid id)
     {
+        LastDropTargetId = DropTargetId;
+
         DraggingId = null;
         DropTargetId = null;
 
-        StatusMessage = "*** END DRAG ***";
+        if (LastDropTargetId is null)
+        {
+            StatusMessage = "Dropped on nothing";
+            return;
+        }
+
+        var target =
+            Nodes.FirstOrDefault(
+                n => n.Id == LastDropTargetId);
+
+        var targetCanvas =
+            CanvasBounds[LastDropTargetId.Value];
+
+        var relativeX = LastDragX - targetCanvas.Left;
+        var relativeY = LastDragY - targetCanvas.Top;
+
+        //StatusMessage = $"Dropped on {target?.Type}";
+        StatusMessage =
+            $"Dropped on {target?.Type} " +
+            $"x={relativeX:0} " +
+            $"y={relativeY:0}";
     }
 
     private void BeginMove(MouseMoveInfo info)
