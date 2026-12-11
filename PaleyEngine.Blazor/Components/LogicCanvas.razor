@@ -13,6 +13,7 @@
                   ZIndex="@node.ZIndex"
                   IsSelected="@(SelectedId == node.Id)"
                   IsDragging="@(DraggingId == node.Id)"
+                  IsDropTarget="@(DropTargetId == node.Id)"
                   Clicked="Clicked"
                   DragStarted="DragStarted"
                   DragMoved="DragMoved"
@@ -49,6 +50,9 @@
 
     [Parameter]
     public Guid? DraggingId { get; set; }
+
+    [Parameter]
+    public Guid? DropTargetId { get; set; }
 
     [Parameter]
     public EventCallback<Guid> Clicked { get; set; }
