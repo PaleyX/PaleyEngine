@@ -24,7 +24,8 @@
                   ResizeStarted="ResizeStarted"
                   ResizeMoved="ResizeMoved"
                   ResizeEnded="ResizeEnded"
-                  CloseRequested="CloseRequested" />
+                  CloseRequested="CloseRequested"
+                  CanvasBoundsChanged="CanvasBoundsChanged" />
     }
 
 </div>
@@ -86,4 +87,8 @@
 
     [Parameter]
     public EventCallback<Guid> CloseRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<CanvasHitTestInfo>
+        CanvasBoundsChanged { get; set; }
 }

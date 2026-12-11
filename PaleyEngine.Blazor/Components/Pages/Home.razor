@@ -74,7 +74,8 @@
         ResizeStarted="BeginResize"
         ResizeMoved="UpdateResize"
         ResizeEnded="EndResize"
-        CloseRequested="DeleteNode" />
+        CloseRequested="DeleteNode"
+        CanvasBoundsChanged="UpdateCanvasBounds" />
 
     <div class="status-bar">
         <div>
@@ -143,6 +144,9 @@
 
     private int ResizeStartLeft;
     private int ResizeStartTop;
+
+    private readonly Dictionary<Guid, CanvasHitTestInfo>
+        CanvasBounds = [];
 
     private readonly List<LogicNode> Nodes =
     [
@@ -260,11 +264,6 @@
     {
         DraggingId = info.Id;
 
-        DropTargetId =
-            Nodes
-                .FirstOrDefault(n => n.Id != info.Id)
-                ?.Id;
-
         StatusMessage = $"Begin drag {info.Id.ToString()[..8]}";
     }
 
@@ -275,7 +274,33 @@
             return;
         }
 
-        StatusMessage = $"Dragging {info.Id.ToString()[..8]} at ({info.ClientX}, {info.ClientY})";
+        DropTargetId = null;
+
+        foreach (var canvas in CanvasBounds.Values)
+        {
+            if (canvas.Id == info.Id)
+            {
+                continue;
+            }
+
+            var withinX =
+                info.ClientX >= canvas.Left &&
+                info.ClientX <= canvas.Left + canvas.Width;
+
+            var withinY =
+                info.ClientY >= canvas.Top &&
+                info.ClientY <= canvas.Top + canvas.Height;
+
+            if (withinX && withinY)
+            {
+                DropTargetId = canvas.Id;
+                break;
+            }
+        }
+
+        StatusMessage =
+            $"Mouse ({info.ClientX},{info.ClientY}) " +
+            $"Target: {DropTargetId?.ToString()[..8] ?? "None"}";
     }
 
     private void EndDrag(Guid id)
@@ -456,5 +481,11 @@
         ResizingId = null;
 
         StatusMessage = $"End resize {info.Id.ToString()[..8]}";
+    }
+
+    private void UpdateCanvasBounds(
+        CanvasHitTestInfo info)
+    {
+        CanvasBounds[info.Id] = info;
     }
 }

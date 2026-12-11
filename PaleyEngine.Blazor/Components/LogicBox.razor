@@ -40,7 +40,8 @@
 
     </div>
 
-    <div class="@(IsDropTarget
+    <div @ref="_contentArea"
+         class="@(IsDropTarget
                     ? "logic-content drop-target"
                     : "logic-content")">
         @Width × @Height
@@ -139,8 +140,13 @@
     [Parameter]
     public bool IsDropTarget { get; set; }
 
+    [Parameter]
+    public EventCallback<CanvasHitTestInfo>
+        CanvasBoundsChanged { get; set; }
+
     private ElementReference _titleBar;
     private ElementReference _dragHandle;
+    private ElementReference _contentArea;
 
     private ElementReference _bottomRightThumb;
     private ElementReference _topLeftThumb;
@@ -329,7 +335,18 @@
                 Direction = direction
             });
     }
-    //-----
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var rect =
+            await JS.InvokeAsync<CanvasHitTestInfo>(
+                "logicCanvasGeometry.getBounds",
+                _contentArea);
+
+        rect.Id = Id;
+
+        await CanvasBoundsChanged.InvokeAsync(rect);
+    }
     
     private async Task OnClick()
     {
@@ -351,6 +368,9 @@
         $"width:{Width}px;" +
         $"height:{Height}px;" +
         $"z-index:{ZIndex};" +
+        (IsDragging
+            ? "opacity:0.8;"
+            : "") +
         BorderStyle;
 
     private string BorderStyle =>
