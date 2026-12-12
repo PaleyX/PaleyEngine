@@ -2,7 +2,7 @@
 
 <div class="query-canvas">
 
-    @foreach (var node in Nodes)
+    @foreach (var node in Canvas.LogicNodes)
     {
         <LogicBox Id="@node.Id"
                   Type="@node.Type"
@@ -43,8 +43,7 @@
 @code
 {
     [Parameter]
-    public IEnumerable<LogicNode> Nodes { get; set; }
-        = Enumerable.Empty<LogicNode>();
+    public DesignCanvas Canvas { get; set; } = null!;
 
     [Parameter]
     public Guid? SelectedId { get; set; }
