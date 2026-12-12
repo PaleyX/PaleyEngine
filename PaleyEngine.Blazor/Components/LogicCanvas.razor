@@ -6,7 +6,7 @@
     @foreach (var node in Canvas.LogicNodes)
     {
         <LogicBox Id="@node.Id"
-                  Type="@node.Type"
+                  NodeType="@node.Type"
                   Canvas="@node.Canvas"
                   Designer="Designer"
                   Left="@node.Left"
@@ -14,9 +14,6 @@
                   Width="@node.Width"
                   Height="@node.Height"
                   ZIndex="@node.ZIndex"
-                  IsSelected="@(Designer.SelectedId == node.Id)"
-                  IsDragging="@(Designer.DraggingId == node.Id)"
-                  IsDropTarget="@(Designer.DropTargetId == node.Id)"
                   Clicked="Clicked"
                   DragStarted="DragStarted"
                   DragMoved="DragMoved"

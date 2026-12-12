@@ -28,7 +28,7 @@
         </div>
 
         <div class="logic-title-text">
-            @Type (@ShortId)
+            @($"{NodeType} ({ShortId})")
         </div>
         
         <button class="close-button"
@@ -42,38 +42,12 @@
     </div>
 
     <div @ref="_contentArea"
-         class="@(IsDropTarget
+         class="@(DropTarget
                     ? "logic-content drop-target"
                     : "logic-content")">
 
         <div class="nested-canvas-placeholder">
 
-            Canvas Nodes:
-            @Canvas.LogicNodes.Count
-
-            @if (Canvas.LogicNodes.Any())
-            {
-                var child = Canvas.LogicNodes[0];
-
-                <div style="
-        position:absolute;
-        left:@(child.Left)px;
-        top:@(child.Top)px;
-        width:@(child.Width)px;
-        height:@(child.Height)px;
-        border:1px solid silver;
-        background:white;
-        overflow:hidden;">
-
-                    <div style="
-            background:lightsteelblue;
-            padding:4px;
-            font-weight:bold;">
-                        @child.Type
-                    </div>
-
-                </div>
-            }
 
 
         </div>
@@ -119,65 +93,38 @@
 
 @code
 {
-    [Parameter]
-    public Guid Id { get; set; }
+    [Parameter] public Guid Id { get; set; }
 
-    [Parameter]
-    public string Type { get; set; } = "AND";
+    [Parameter] public string NodeType { get; set; } = "AND";
 
-    [Parameter]
-    public EventCallback<MouseDragInfo> DragStarted { get; set; }
-    [Parameter]
-    public EventCallback<MouseDragInfo> DragMoved { get; set; }
-    [Parameter]
-    public EventCallback<Guid> DragEnded { get; set; }
+    [Parameter] public EventCallback<MouseDragInfo> DragStarted { get; set; }
+    [Parameter] public EventCallback<MouseDragInfo> DragMoved { get; set; }
+    [Parameter] public EventCallback<Guid> DragEnded { get; set; }
 
-    [Parameter]
-    public EventCallback<MouseMoveInfo> MoveStarted { get; set; }
-    [Parameter]
-    public EventCallback<MouseMoveInfo> MoveMoved { get; set; }
-    [Parameter]
-    public EventCallback<MouseMoveInfo> MoveEnded { get; set; }
+    [Parameter] public EventCallback<MouseMoveInfo> MoveStarted { get; set; }
+    [Parameter] public EventCallback<MouseMoveInfo> MoveMoved { get; set; }
+    [Parameter] public EventCallback<MouseMoveInfo> MoveEnded { get; set; }
 
-    [Parameter]
-    public EventCallback<MouseResizeInfo> ResizeStarted { get; set; }
-    [Parameter]
-    public EventCallback<MouseResizeInfo> ResizeMoved { get; set; }
-    [Parameter]
-    public EventCallback<MouseResizeInfo> ResizeEnded { get; set; }
-    [Parameter]
-    public EventCallback<Guid> CloseRequested { get; set; }
+    [Parameter] public EventCallback<MouseResizeInfo> ResizeStarted { get; set; }
+    [Parameter] public EventCallback<MouseResizeInfo> ResizeMoved { get; set; }
+    [Parameter] public EventCallback<MouseResizeInfo> ResizeEnded { get; set; }
+    [Parameter] public EventCallback<Guid> CloseRequested { get; set; }
 
-    [Parameter]
-    public int ZIndex { get; set; }
+    [Parameter] public int ZIndex { get; set; }
 
-    [Parameter]
-    public int Left { get; set; }
+    [Parameter] public int Left { get; set; }
 
-    [Parameter]
-    public int Top { get; set; }
+    [Parameter] public int Top { get; set; }
 
-    [Parameter]
-    public int Width { get; set; } = 250;
+    [Parameter] public int Width { get; set; } = 250;
 
-    [Parameter]
-    public int Height { get; set; } = 150;
+    [Parameter] public int Height { get; set; } = 150;
 
-    [Parameter]
-    public DesignCanvas Canvas { get; set; } = null!;
+    [Parameter] public DesignCanvas Canvas { get; set; } = null!;
 
-    [Parameter]
-    public DesignerState Designer { get; set; } = null!;
+    [Parameter] public DesignerState Designer { get; set; } = null!;
 
-    [Parameter]
-    public EventCallback<Guid> Clicked { get; set; }
-
-    [Parameter]
-    public bool IsSelected { get; set; }
-    [Parameter]
-    public bool IsDragging { get; set; }
-    [Parameter]
-    public bool IsDropTarget { get; set; }
+    [Parameter] public EventCallback<Guid> Clicked { get; set; }
 
     [Parameter]
     public EventCallback<CanvasHitTestInfo>
@@ -191,6 +138,16 @@
     private ElementReference _topLeftThumb;
     private ElementReference _topRightThumb;
     private ElementReference _bottomLeftThumb;
+
+    private bool Selected =>
+        Designer.SelectedId == Id;
+
+    private bool Dragging =>
+        Designer.DraggingId == Id;
+
+    private bool DropTarget =>
+        Designer.DropTargetId == Id;
+
 
     private async Task OnResizePointerDown(
         PointerEventArgs e,
@@ -303,12 +260,12 @@
     }
 
     private string TitleStyle =>
-        Type switch
+        NodeType switch
         {
             "AND" => "background-color: darkgreen;",
-            "OR"  => "background-color: darkblue;",
+            "OR" => "background-color: darkblue;",
             "NOT" => "background-color: darkred;",
-            _     => "background-color: gray;"
+            _ => "background-color: gray;"
         };
 
     private async Task OnPointerDown(PointerEventArgs e)
@@ -374,7 +331,7 @@
                 Direction = direction
             });
     }
-    
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender)
@@ -391,7 +348,7 @@
 
         await CanvasBoundsChanged.InvokeAsync(rect);
     }
-    
+
     private async Task OnClick()
     {
         await Clicked.InvokeAsync(Id);
@@ -412,17 +369,18 @@
         $"width:{Width}px;" +
         $"height:{Height}px;" +
         $"z-index:{ZIndex};" +
-        (IsDragging
+        (Dragging
             ? "opacity:0.8;"
             : "") +
         BorderStyle;
 
     private string BorderStyle =>
-        IsDragging
+        Dragging
             ? "border:4px dashed gold;"
-            : IsSelected
+            : Selected
                 ? "border:4px solid orange;"
-                : "border:2px solid navy;";}
+                : "border:2px solid navy;";
+}
 
 <style>
     .logic-box {
