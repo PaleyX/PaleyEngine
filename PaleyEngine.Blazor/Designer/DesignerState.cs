@@ -7,4 +7,6 @@ public sealed class DesignerState
     public Guid? DraggingId { get; set; }
 
     public Guid? DropTargetId { get; set; }
+
+    public long BoundsVersion { get; set; }
 }

@@ -168,6 +168,8 @@
     private ElementReference _topRightThumb;
     private ElementReference _bottomLeftThumb;
 
+    private long _lastBoundsVersion;
+
     private bool Selected =>
         Designer.SelectedId == Id;
 
@@ -201,6 +203,7 @@
         }
         catch
         {
+            // Ignore
         }
     }
 
@@ -225,6 +228,7 @@
         }
         catch
         {
+            // Ignore
         }
     }
 
@@ -316,6 +320,7 @@
         }
         catch
         {
+            // Ignore
         }
     }
 
@@ -363,10 +368,14 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (!firstRender &&
+            _lastBoundsVersion == Designer.BoundsVersion)
         {
             return;
         }
+
+        _lastBoundsVersion =
+            Designer.BoundsVersion;
 
         var rect =
             await JS.InvokeAsync<CanvasHitTestInfo>(
