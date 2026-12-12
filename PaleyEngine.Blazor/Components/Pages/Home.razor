@@ -1,4 +1,5 @@
-﻿@using PaleyEngine.Blazor.Models
+﻿@using PaleyEngine.Blazor.Designer
+@using PaleyEngine.Blazor.Models
 
 @page "/"
 
@@ -85,12 +86,35 @@
 
 @code
 {
-    private Guid? SelectedId;
-    private Guid? DraggingId;
+    //private Guid? SelectedId;
+    //private Guid? DraggingId;
     private Guid? MovingId;
     private Guid? ResizingId;
-    private Guid? DropTargetId;
+    //private Guid? DropTargetId;
     private Guid? LastDropTargetId;
+
+    private readonly DesignerState Designer = new();
+
+    // Temporary compatibility layer.
+    // Remove when components consume Designer directly.
+    private Guid? SelectedId
+    {
+        get => Designer.SelectedId;
+        set => Designer.SelectedId = value;
+    }
+
+    private Guid? DraggingId
+    {
+        get => Designer.DraggingId;
+        set => Designer.DraggingId = value;
+    }
+
+    private Guid? DropTargetId
+    {
+        get => Designer.DropTargetId;
+        set => Designer.DropTargetId = value;
+    }
+    // Temporary compatibility layer - end
 
     private double LastDragX;
     private double LastDragY;
