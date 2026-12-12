@@ -119,17 +119,9 @@
     private readonly Dictionary<Guid, CanvasHitTestInfo>
         CanvasBounds = [];
 
-    private readonly List<LogicNode> Nodes =
-    [
-        new LogicNode
-        {
-            Type = "AND",
-            Left = 100,
-            Top = 100,
-            Width = 300,
-            Height = 200
-        }
-    ];
+    private readonly DesignCanvas RootCanvas = new();
+
+    private List<LogicNode> Nodes => RootCanvas.LogicNodes;
 
     private void AddNode(string type)
     {
