@@ -343,6 +343,11 @@
     
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!firstRender)
+        {
+            return;
+        }
+
         var rect =
             await JS.InvokeAsync<CanvasHitTestInfo>(
                 "logicCanvasGeometry.getBounds",
