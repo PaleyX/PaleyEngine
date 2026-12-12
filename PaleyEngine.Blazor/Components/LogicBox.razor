@@ -4,7 +4,10 @@
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 
-<div class="logic-box" style="@Style" @onclick="OnClick">
+<div class="logic-box"
+     style="@Style"
+     @onclick="OnClick"
+     @onclick:stopPropagation="true">
 
     <div class="logic-title"
          @ref="_titleBar"
@@ -47,7 +50,33 @@
                     : "logic-content")">
 
         <div class="nested-canvas-placeholder">
+            @if (Canvas.LogicNodes.Any())
+            {
+                var child = Canvas.LogicNodes[0];
 
+                <LogicBox
+                    Id="@child.Id"
+                    NodeType="@child.Type"
+                    Canvas="@child.Canvas"
+                    Designer="Designer"
+                    Left="@child.Left"
+                    Top="@child.Top"
+                    Width="@child.Width"
+                    Height="@child.Height"
+                    ZIndex="@child.ZIndex"
+                    Clicked="Clicked"
+                    DragStarted="DragStarted"
+                    DragMoved="DragMoved"
+                    DragEnded="DragEnded"
+                    MoveStarted="MoveStarted"
+                    MoveMoved="MoveMoved"
+                    MoveEnded="MoveEnded"
+                    ResizeStarted="ResizeStarted"
+                    ResizeMoved="ResizeMoved"
+                    ResizeEnded="ResizeEnded"
+                    CloseRequested="CloseRequested"
+                    CanvasBoundsChanged="CanvasBoundsChanged" />
+            }
 
 
         </div>
