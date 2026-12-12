@@ -1,6 +1,7 @@
 ﻿@inject IJSRuntime JS
 
 @using Microsoft.AspNetCore.Components.Web
+@using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 
 <div class="logic-box" style="@Style" @onclick="OnClick">
@@ -49,6 +50,31 @@
 
             Canvas Nodes:
             @Canvas.LogicNodes.Count
+
+            @if (Canvas.LogicNodes.Any())
+            {
+                var child = Canvas.LogicNodes[0];
+
+                <div style="
+        position:absolute;
+        left:@(child.Left)px;
+        top:@(child.Top)px;
+        width:@(child.Width)px;
+        height:@(child.Height)px;
+        border:1px solid silver;
+        background:white;
+        overflow:hidden;">
+
+                    <div style="
+            background:lightsteelblue;
+            padding:4px;
+            font-weight:bold;">
+                        @child.Type
+                    </div>
+
+                </div>
+            }
+
 
         </div>
 
@@ -139,6 +165,9 @@
 
     [Parameter]
     public DesignCanvas Canvas { get; set; } = null!;
+
+    [Parameter]
+    public DesignerState Designer { get; set; } = null!;
 
     [Parameter]
     public EventCallback<Guid> Clicked { get; set; }
