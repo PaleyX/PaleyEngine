@@ -1,20 +1,19 @@
-﻿@using PaleyEngine.Blazor.Models
+﻿@using PaleyEngine.Blazor.Designer
+@using PaleyEngine.Blazor.Models
 
 <div class="query-canvas">
 
     @foreach (var node in Canvas.LogicNodes)
     {
         <LogicBox Id="@node.Id"
-                  Type="@node.Type"
+                  NodeType="@node.Type"
                   Canvas="@node.Canvas"
+                  Designer="Designer"
                   Left="@node.Left"
                   Top="@node.Top"
                   Width="@node.Width"
                   Height="@node.Height"
                   ZIndex="@node.ZIndex"
-                  IsSelected="@(SelectedId == node.Id)"
-                  IsDragging="@(DraggingId == node.Id)"
-                  IsDropTarget="@(DropTargetId == node.Id)"
                   Clicked="Clicked"
                   DragStarted="DragStarted"
                   DragMoved="DragMoved"
@@ -45,6 +44,9 @@
 {
     [Parameter]
     public DesignCanvas Canvas { get; set; } = null!;
+
+    [Parameter]
+    public DesignerState Designer { get; set; } = null!;
 
     [Parameter]
     public Guid? SelectedId { get; set; }

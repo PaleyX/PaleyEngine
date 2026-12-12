@@ -1,4 +1,5 @@
-﻿@using PaleyEngine.Blazor.Models
+﻿@using PaleyEngine.Blazor.Designer
+@using PaleyEngine.Blazor.Models
 
 @page "/"
 
@@ -28,6 +29,7 @@
 
     <LogicCanvas
         Canvas="RootCanvas"
+        Designer="Designer"
         SelectedId="SelectedId"
         DropTargetId="DropTargetId"
         DraggingId="DraggingId"
@@ -85,12 +87,35 @@
 
 @code
 {
-    private Guid? SelectedId;
-    private Guid? DraggingId;
+    //private Guid? SelectedId;
+    //private Guid? DraggingId;
     private Guid? MovingId;
     private Guid? ResizingId;
-    private Guid? DropTargetId;
+    //private Guid? DropTargetId;
     private Guid? LastDropTargetId;
+
+    private readonly DesignerState Designer = new();
+
+    // Temporary compatibility layer.
+    // Remove when components consume Designer directly.
+    private Guid? SelectedId
+    {
+        get => Designer.SelectedId;
+        set => Designer.SelectedId = value;
+    }
+
+    private Guid? DraggingId
+    {
+        get => Designer.DraggingId;
+        set => Designer.DraggingId = value;
+    }
+
+    private Guid? DropTargetId
+    {
+        get => Designer.DropTargetId;
+        set => Designer.DropTargetId = value;
+    }
+    // Temporary compatibility layer - end
 
     private double LastDragX;
     private double LastDragY;
@@ -125,7 +150,7 @@
 
     private void AddNode(string type)
     {
-        Nodes.Add(
+        var node =
             new LogicNode
             {
                 Type = type,
@@ -133,7 +158,19 @@
                 Top = 50 + (Nodes.Count * 20),
                 Width = 300,
                 Height = 200
+            };
+
+        node.Canvas.LogicNodes.Add(
+            new LogicNode
+            {
+                Type = "OR",
+                Left = 20,
+                Top = 20,
+                Width = 180,
+                Height = 100
             });
+
+        Nodes.Add(node);
     }
 
     private string StatusMessage = "Ready";
@@ -142,7 +179,12 @@
     {
         SelectedId = id;
 
-        var node = Nodes.First(n => n.Id == id);
+        var node = FindNode(id);
+
+        if (node is null)
+        {
+            return;
+        }
 
         node.ZIndex = Nodes.Max(n => n.ZIndex) + 1;
     }
@@ -154,21 +196,37 @@
             return;
         }
 
-        Nodes.Remove(SelectedNode);
+        var collection =
+            FindNodeCollection(
+                SelectedNode.Id);
+
+        if (collection is null)
+        {
+            return;
+        }
+
+        collection.Remove(SelectedNode);
 
         SelectedId = null;
     }
 
     private void DeleteNode(Guid id)
     {
-        var node =
-            Nodes.FirstOrDefault(n => n.Id == id);
+        var node = FindNode(id);
 
         if (node is null)
         {
             return;
         }
 
+        var collection = FindNodeCollection(id);
+
+        if (collection is null)
+        {
+            return;
+        }
+
+        collection.Remove(node);
         Nodes.Remove(node);
 
         if (SelectedId == id)
@@ -178,8 +236,73 @@
     }
 
     private LogicNode? SelectedNode =>
-        Nodes.FirstOrDefault(
-            n => n.Id == SelectedId);
+        SelectedId is null
+            ? null
+            : FindNode(SelectedId.Value);
+
+    private LogicNode? FindNode(Guid id)
+    {
+        return FindNode(
+            RootCanvas.LogicNodes,
+            id);
+    }
+
+    private LogicNode? FindNode(
+        IEnumerable<LogicNode> nodes,
+        Guid id)
+    {
+        foreach (var node in nodes)
+        {
+            if (node.Id == id)
+            {
+                return node;
+            }
+
+            var child =
+                FindNode(
+                    node.Canvas.LogicNodes,
+                    id);
+
+            if (child is not null)
+            {
+                return child;
+            }
+        }
+
+        return null;
+    }
+
+    private List<LogicNode>? FindNodeCollection(Guid id)
+    {
+        return FindNodeCollection(
+            RootCanvas.LogicNodes,
+            id);
+    }
+
+    private List<LogicNode>? FindNodeCollection(
+        List<LogicNode> nodes,
+        Guid id)
+    {
+        foreach (var node in nodes)
+        {
+            if (node.Id == id)
+            {
+                return nodes;
+            }
+
+            var childCollection =
+                FindNodeCollection(
+                    node.Canvas.LogicNodes,
+                    id);
+
+            if (childCollection is not null)
+            {
+                return childCollection;
+            }
+        }
+
+        return null;
+    }
 
     private void BeginDrag(MouseDragInfo info)
     {
@@ -266,8 +389,11 @@
         MoveStartX = info.ClientX;
         MoveStartY = info.ClientY;
 
-        var node =
-            Nodes.First(n => n.Id == info.Id);
+        var node = FindNode(info.Id);
+        if (node is null)
+        {
+            return;
+        }
 
         MoveStartLeft = node.Left;
         MoveStartTop = node.Top;
@@ -283,7 +409,11 @@
             return;
         }
 
-        var node = Nodes.First(n => n.Id == info.Id);
+        var node = FindNode(info.Id);
+        if (node is null)
+        {
+            return;
+        }
 
         var deltaX = info.ClientX - MoveStartX;
         var deltaY = info.ClientY - MoveStartY;
@@ -316,7 +446,12 @@
         ResizeStartX = info.ClientX;
         ResizeStartY = info.ClientY;
 
-        var node = Nodes.First(n => n.Id == info.Id);
+        var node = FindNode(info.Id);
+
+        if (node is null)
+        {
+            return;
+        }
 
         ResizeStartLeft = node.Left;
         ResizeStartTop = node.Top;
@@ -334,7 +469,12 @@
             return;
         }
 
-        var node = Nodes.First(n => n.Id == info.Id);
+        var node = FindNode(info.Id);
+
+        if (node is null)
+        {
+            return;
+        }
 
         var deltaX = info.ClientX - ResizeStartX;
         var deltaY = info.ClientY - ResizeStartY;
