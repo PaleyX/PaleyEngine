@@ -163,15 +163,15 @@
                 Height = 200
             };
 
-        node.Canvas.LogicNodes.Add(
-            new LogicNode
-            {
-                Type = "OR",
-                Left = 20,
-                Top = 20,
-                Width = 180,
-                Height = 100
-            });
+        // node.Canvas.LogicNodes.Add(
+        //     new LogicNode
+        //     {
+        //         Type = "OR",
+        //         Left = 20,
+        //         Top = 20,
+        //         Width = 180,
+        //         Height = 100
+        //     });
 
         Nodes.Add(node);
 
@@ -311,6 +311,59 @@
         return null;
     }
 
+    private LogicNode? FindParentNode(Guid childId)
+    {
+        return FindParentNode(
+            RootCanvas.LogicNodes,
+            childId);
+    }
+
+    private LogicNode? FindParentNode(
+        IEnumerable<LogicNode> nodes,
+        Guid childId)
+    {
+        foreach (var node in nodes)
+        {
+            if (node.Canvas.LogicNodes.Any(
+                    n => n.Id == childId))
+            {
+                return node;
+            }
+
+            var parent =
+                FindParentNode(
+                    node.Canvas.LogicNodes,
+                    childId);
+
+            if (parent is not null)
+            {
+                return parent;
+            }
+        }
+
+        return null;
+    }
+
+    private bool IsDescendant(
+        LogicNode ancestor,
+        Guid nodeId)
+    {
+        foreach (var child in ancestor.Canvas.LogicNodes)
+        {
+            if (child.Id == nodeId)
+            {
+                return true;
+            }
+
+            if (IsDescendant(child, nodeId))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private void BeginDrag(MouseDragInfo info)
     {
         DraggingId = info.Id;
@@ -370,21 +423,67 @@
             return;
         }
 
-        var target =
-            Nodes.FirstOrDefault(
-                n => n.Id == LastDropTargetId);
+        var draggedNode =
+            FindNode(id);
+
+        if (draggedNode is null)
+        {
+            return;
+        }
+
+        var targetNode =
+            FindNode(LastDropTargetId.Value);
+
+        if (targetNode is null)
+        {
+            return;
+        }
+
+        if (targetNode.Id == draggedNode.Id)
+        {
+            StatusMessage = "Cannot drop onto itself";
+            return;
+        }
+
+        if (IsDescendant(draggedNode, targetNode.Id))
+        {
+            StatusMessage =
+                "Cannot drop onto descendant";
+            return;
+        }
+
+        var sourceCollection =
+            FindNodeCollection(id);
+
+        if (sourceCollection is null)
+        {
+            return;
+        }
 
         var targetCanvas =
-            CanvasBounds[LastDropTargetId.Value];
+            CanvasBounds[targetNode.Id];
 
-        var relativeX = LastDragX - targetCanvas.Left;
-        var relativeY = LastDragY - targetCanvas.Top;
+        var relativeX =
+            (int)(LastDragX - targetCanvas.Left);
 
-        //StatusMessage = $"Dropped on {target?.Type}";
+        var relativeY =
+            (int)(LastDragY - targetCanvas.Top);
+
+        sourceCollection.Remove(draggedNode);
+
+        draggedNode.Left =
+            Math.Max(0, relativeX);
+
+        draggedNode.Top =
+            Math.Max(0, relativeY);
+
+        targetNode.Canvas.LogicNodes.Add(
+            draggedNode);
+
+        RefreshBounds();
+
         StatusMessage =
-            $"Dropped on {target?.Type} " +
-            $"x={relativeX:0} " +
-            $"y={relativeY:0}";
+            $"Dropped on {targetNode.Type}";
     }
 
     private void BeginMove(MouseMoveInfo info)
