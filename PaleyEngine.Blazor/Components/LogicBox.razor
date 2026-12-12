@@ -44,7 +44,9 @@
          class="@(IsDropTarget
                     ? "logic-content drop-target"
                     : "logic-content")">
-        @Width × @Height
+
+        Child Canvas
+
     </div>
 
     <div class="resize-thumb thumb-top-left"
@@ -129,6 +131,9 @@
 
     [Parameter]
     public int Height { get; set; } = 150;
+
+    [Parameter]
+    public DesignCanvas Canvas { get; set; } = null!;
 
     [Parameter]
     public EventCallback<Guid> Clicked { get; set; }
