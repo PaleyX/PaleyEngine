@@ -1,7 +1,12 @@
-﻿@using PaleyEngine.Blazor.Designer
+﻿@inject IJSRuntime JS
+
+@using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 
-<div class="query-canvas">
+<div class="@(IsDropTarget
+                ? "query-canvas drop-target"
+                : "query-canvas")"
+                @ref="_canvas">
 
     @foreach (var node in Canvas.LogicNodes)
     {
@@ -29,16 +34,6 @@
     }
 
 </div>
-
-<style>
-    .query-canvas {
-        flex: 1;
-        position: relative;
-        border: 2px solid #808080;
-        background: #f8f8f8;
-        overflow: auto;
-    }
-</style>
 
 @code
 {
@@ -93,4 +88,53 @@
     [Parameter]
     public EventCallback<CanvasHitTestInfo>
         CanvasBoundsChanged { get; set; }
+
+    [Parameter]
+    public Guid OwnerNodeId { get; set; }
+
+    private bool IsDropTarget =>
+        Designer.DropTargetId == OwnerNodeId;
+
+    private ElementReference _canvas;
+
+    private long _lastBoundsVersion;
+
+    protected override async Task OnAfterRenderAsync(
+        bool firstRender)
+    {
+        if (!firstRender &&
+            _lastBoundsVersion == Designer.BoundsVersion)
+        {
+            return;
+        }
+
+        _lastBoundsVersion =
+            Designer.BoundsVersion;
+
+        var rect =
+            await JS.InvokeAsync<CanvasHitTestInfo>(
+                "logicCanvasGeometry.getBounds",
+                _canvas);
+
+        rect.Id = OwnerNodeId;
+
+        await CanvasBoundsChanged
+            .InvokeAsync(rect);
+    }
+
 }
+
+<style>
+    .query-canvas {
+        flex: 1;
+        position: relative;
+        border: 2px solid #808080;
+        background: #f8f8f8;
+        overflow: auto;
+    }
+
+        .query-canvas.drop-target {
+            border: 3px solid limegreen;
+            background: #e8ffe8;
+        }
+</style>

@@ -30,6 +30,7 @@
     <LogicCanvas
         Canvas="RootCanvas"
         Designer="Designer"
+        OwnerNodeId="Guid.Empty"
         SelectedId="SelectedId"
         DropTargetId="DropTargetId"
         DraggingId="DraggingId"
@@ -405,6 +406,12 @@
             }
         }
 
+        if (DropTargetId is null &&
+            DraggingId is not null)
+        {
+            DropTargetId = Guid.Empty;
+        }
+
         StatusMessage =
             $"Mouse ({info.ClientX},{info.ClientY}) " +
             $"Target: {DropTargetId?.ToString()[..8] ?? "None"}";
@@ -431,25 +438,34 @@
             return;
         }
 
-        var targetNode =
-            FindNode(LastDropTargetId.Value);
+        LogicNode? targetNode = null;
 
-        if (targetNode is null)
+        if (LastDropTargetId != Guid.Empty)
         {
-            return;
-        }
+            targetNode =
+                FindNode(
+                    LastDropTargetId.Value);
 
-        if (targetNode.Id == draggedNode.Id)
-        {
-            StatusMessage = "Cannot drop onto itself";
-            return;
-        }
+            if (targetNode is null)
+            {
+                return;
+            }
 
-        if (IsDescendant(draggedNode, targetNode.Id))
-        {
-            StatusMessage =
-                "Cannot drop onto descendant";
-            return;
+            if (targetNode.Id == draggedNode.Id)
+            {
+                StatusMessage =
+                    "Cannot drop onto itself";
+                return;
+            }
+
+            if (IsDescendant(
+                    draggedNode,
+                    targetNode.Id))
+            {
+                StatusMessage =
+                    "Cannot drop onto descendant";
+                return;
+            }
         }
 
         var sourceCollection =
@@ -460,8 +476,18 @@
             return;
         }
 
-        var targetCanvas =
-            CanvasBounds[targetNode.Id];
+        CanvasHitTestInfo targetCanvas;
+
+        if (targetNode is null)
+        {
+            targetCanvas =
+                CanvasBounds[Guid.Empty];
+        }
+        else
+        {
+            targetCanvas =
+                CanvasBounds[targetNode.Id];
+        }
 
         var relativeX =
             (int)(LastDragX - targetCanvas.Left);
@@ -477,13 +503,23 @@
         draggedNode.Top =
             Math.Max(0, relativeY);
 
-        targetNode.Canvas.LogicNodes.Add(
-            draggedNode);
+        if (targetNode is null)
+        {
+            RootCanvas.LogicNodes.Add(
+                draggedNode);
+        }
+        else
+        {
+            targetNode.Canvas.LogicNodes.Add(
+                draggedNode);
+        }
 
         RefreshBounds();
 
         StatusMessage =
-            $"Dropped on {targetNode.Type}";
+            targetNode is null
+                ? "Dropped on root canvas"
+                : $"Dropped on {targetNode.Type}";
     }
 
     private void BeginMove(MouseMoveInfo info)

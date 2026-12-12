@@ -44,42 +44,27 @@
 
     </div>
 
-    <div @ref="_contentArea"
-         class="@(DropTarget
-                    ? "logic-content drop-target"
-                    : "logic-content")">
+    <div class="logic-content">
 
-        <div class="nested-canvas-placeholder">
-            @if (Canvas.LogicNodes.Any())
-            {
-                var child = Canvas.LogicNodes[0];
-
-                <LogicBox
-                    Id="@child.Id"
-                    NodeType="@child.Type"
-                    Canvas="@child.Canvas"
-                    Designer="Designer"
-                    Left="@child.Left"
-                    Top="@child.Top"
-                    Width="@child.Width"
-                    Height="@child.Height"
-                    ZIndex="@child.ZIndex"
-                    Clicked="Clicked"
-                    DragStarted="DragStarted"
-                    DragMoved="DragMoved"
-                    DragEnded="DragEnded"
-                    MoveStarted="MoveStarted"
-                    MoveMoved="MoveMoved"
-                    MoveEnded="MoveEnded"
-                    ResizeStarted="ResizeStarted"
-                    ResizeMoved="ResizeMoved"
-                    ResizeEnded="ResizeEnded"
-                    CloseRequested="CloseRequested"
-                    CanvasBoundsChanged="CanvasBoundsChanged" />
-            }
-
-
-        </div>
+        <LogicCanvas
+            Canvas="Canvas"
+            OwnerNodeId="Id"
+            Designer="Designer"
+            SelectedId="Designer.SelectedId"
+            DraggingId="Designer.DraggingId"
+            DropTargetId="Designer.DropTargetId"
+            Clicked="Clicked"
+            DragStarted="DragStarted"
+            DragMoved="DragMoved"
+            DragEnded="DragEnded"
+            MoveStarted="MoveStarted"
+            MoveMoved="MoveMoved"
+            MoveEnded="MoveEnded"
+            ResizeStarted="ResizeStarted"
+            ResizeMoved="ResizeMoved"
+            ResizeEnded="ResizeEnded"
+            CloseRequested="CloseRequested"
+            CanvasBoundsChanged="CanvasBoundsChanged" />
 
     </div>
 
@@ -161,7 +146,7 @@
 
     private ElementReference _titleBar;
     private ElementReference _dragHandle;
-    private ElementReference _contentArea;
+    //private ElementReference _contentArea;
 
     private ElementReference _bottomRightThumb;
     private ElementReference _topLeftThumb;
@@ -366,7 +351,7 @@
             });
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+@*     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender &&
             _lastBoundsVersion == Designer.BoundsVersion)
@@ -385,7 +370,7 @@
         rect.Id = Id;
 
         await CanvasBoundsChanged.InvokeAsync(rect);
-    }
+    } *@
 
     private async Task OnClick()
     {
@@ -441,6 +426,8 @@
     }
 
     .logic-content {
+        display: flex;
+        flex-direction: column;
         padding: 8px;
         height: calc(100% - 30px);
         box-sizing: border-box;
@@ -473,15 +460,6 @@
         .drag-handle:active {
             cursor: grabbing;
         }
-
-    .nested-canvas-placeholder {
-        position: relative;
-        overflow: auto;
-        width: 100%;
-        height: 100%;
-        border: 2px dashed lightgray;
-        background: #fafafa;
-    }
 
     .resize-thumb {
         position: absolute;
