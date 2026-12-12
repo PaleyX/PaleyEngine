@@ -87,6 +87,9 @@
 
 @code
 {
+    [Inject]
+    private ILogger<Home> Logger { get; set; } = null!;
+
     //private Guid? SelectedId;
     //private Guid? DraggingId;
     private Guid? MovingId;
@@ -171,6 +174,8 @@
             });
 
         Nodes.Add(node);
+
+        RefreshBounds();
     }
 
     private string StatusMessage = "Ready";
@@ -233,6 +238,8 @@
         {
             SelectedId = null;
         }
+
+        RefreshBounds();
     }
 
     private LogicNode? SelectedNode =>
@@ -341,7 +348,7 @@
             if (withinX && withinY)
             {
                 DropTargetId = canvas.Id;
-                break;
+                //break;
             }
         }
 
@@ -425,6 +432,8 @@
         node.Top = Math.Max(
             0,
             MoveStartTop + (int)deltaY);
+
+        RefreshBounds();
 
         StatusMessage = $"x={node.Left} y={node.Top}";
     }
@@ -558,6 +567,8 @@
                 break;
         }
 
+        RefreshBounds();
+
         StatusMessage = $"w={node.Width} h={node.Height}";
     }
 
@@ -569,9 +580,18 @@
         StatusMessage = $"End resize {info.Id.ToString()[..8]}";
     }
 
-    private void UpdateCanvasBounds(
-        CanvasHitTestInfo info)
+    private void UpdateCanvasBounds(CanvasHitTestInfo info)
     {
         CanvasBounds[info.Id] = info;
+
+        // Console.WriteLine(
+        //     $"Canvas {info.Id} " +
+        //     $"L={info.Left} " +
+        //     $"T={info.Top}");
+    }
+
+    private void RefreshBounds()
+    {
+        Designer.BoundsVersion++;
     }
 }
