@@ -17,51 +17,19 @@
     <button @onclick='() => AddNode("NOT")'>
         NOT
     </button>
-
-    <button @onclick="MoveLeft">
-        ←
-    </button>
-
-    <button @onclick="MoveRight">
-        →
-    </button>
-
-    <button @onclick="MoveUp">
-        ↑
-    </button>
-
-    <button @onclick="MoveDown">
-        ↓
-    </button>
     
     <button @onclick="DeleteSelected">
         Delete
     </button>
     
-    <button @onclick="GrowWidth">
-        W+
-    </button>
-
-    <button @onclick="ShrinkWidth">
-        W-
-    </button>
-
-    <button @onclick="GrowHeight">
-        H+
-    </button>
-
-    <button @onclick="ShrinkHeight">
-        H-
-    </button>
-
-
 </div>
 
 <div class="page-layout">
 
     <LogicCanvas
-        Nodes="Nodes"
+        Canvas="RootCanvas"
         SelectedId="SelectedId"
+        DropTargetId="DropTargetId"
         DraggingId="DraggingId"
         Clicked="SelectNode"
         DragStarted="BeginDrag"
@@ -73,7 +41,8 @@
         ResizeStarted="BeginResize"
         ResizeMoved="UpdateResize"
         ResizeEnded="EndResize"
-        CloseRequested="DeleteNode" />
+        CloseRequested="DeleteNode"
+        CanvasBoundsChanged="UpdateCanvasBounds" />
 
     <div class="status-bar">
         <div>
@@ -120,6 +89,11 @@
     private Guid? DraggingId;
     private Guid? MovingId;
     private Guid? ResizingId;
+    private Guid? DropTargetId;
+    private Guid? LastDropTargetId;
+
+    private double LastDragX;
+    private double LastDragY;
 
     private double DragStartX;
     private double DragStartY;
@@ -142,17 +116,12 @@
     private int ResizeStartLeft;
     private int ResizeStartTop;
 
-    private readonly List<LogicNode> Nodes =
-    [
-        new LogicNode
-        {
-            Type = "AND",
-            Left = 100,
-            Top = 100,
-            Width = 300,
-            Height = 200
-        }
-    ];
+    private readonly Dictionary<Guid, CanvasHitTestInfo>
+        CanvasBounds = [];
+
+    private readonly DesignCanvas RootCanvas = new();
+
+    private List<LogicNode> Nodes => RootCanvas.LogicNodes;
 
     private void AddNode(string type)
     {
@@ -168,48 +137,6 @@
     }
 
     private string StatusMessage = "Ready";
-
-    private void MoveLeft()
-    {
-        SelectedNode?.Left -= 10;
-    }
-
-    private void MoveRight()
-    {
-        SelectedNode?.Left += 10;
-    }
-
-    private void MoveUp()
-    {
-        SelectedNode?.Top -= 10;
-    }
-
-    private void MoveDown()
-    {
-        SelectedNode?.Top += 10;
-    }
-
-    private void GrowWidth()
-    {
-        SelectedNode?.Width += 20;
-    }
-
-    private void ShrinkWidth()
-    {
-        SelectedNode?.Width = Math.Max(100,
-            SelectedNode.Width - 20);
-    }
-
-    private void GrowHeight()
-    {
-        SelectedNode?.Height += 20;
-    }
-
-    private void ShrinkHeight()
-    {
-        SelectedNode?.Height = Math.Max(60,
-            SelectedNode.Height - 20);
-    }
 
     private void SelectNode(Guid id)
     {
@@ -258,7 +185,7 @@
     {
         DraggingId = info.Id;
 
-        StatusMessage = $"Begin drag {info.Id.ToString()[..8]} at ({info.ClientX}, {info.ClientY})";
+        StatusMessage = $"Begin drag {info.Id.ToString()[..8]}";
     }
 
     private void UpdateDrag(MouseDragInfo info)
@@ -268,14 +195,66 @@
             return;
         }
 
-        StatusMessage = $"Dragging {info.Id.ToString()[..8]} at ({info.ClientX}, {info.ClientY})";
+        LastDragX = info.ClientX;
+        LastDragY = info.ClientY;
+
+        DropTargetId = null;
+
+        foreach (var canvas in CanvasBounds.Values)
+        {
+            if (canvas.Id == info.Id)
+            {
+                continue;
+            }
+
+            var withinX =
+                info.ClientX >= canvas.Left &&
+                info.ClientX <= canvas.Left + canvas.Width;
+
+            var withinY =
+                info.ClientY >= canvas.Top &&
+                info.ClientY <= canvas.Top + canvas.Height;
+
+            if (withinX && withinY)
+            {
+                DropTargetId = canvas.Id;
+                break;
+            }
+        }
+
+        StatusMessage =
+            $"Mouse ({info.ClientX},{info.ClientY}) " +
+            $"Target: {DropTargetId?.ToString()[..8] ?? "None"}";
     }
 
     private void EndDrag(Guid id)
     {
-        DraggingId = null;
+        LastDropTargetId = DropTargetId;
 
-        StatusMessage = "*** END DRAG ***";
+        DraggingId = null;
+        DropTargetId = null;
+
+        if (LastDropTargetId is null)
+        {
+            StatusMessage = "Dropped on nothing";
+            return;
+        }
+
+        var target =
+            Nodes.FirstOrDefault(
+                n => n.Id == LastDropTargetId);
+
+        var targetCanvas =
+            CanvasBounds[LastDropTargetId.Value];
+
+        var relativeX = LastDragX - targetCanvas.Left;
+        var relativeY = LastDragY - targetCanvas.Top;
+
+        //StatusMessage = $"Dropped on {target?.Type}";
+        StatusMessage =
+            $"Dropped on {target?.Type} " +
+            $"x={relativeX:0} " +
+            $"y={relativeY:0}";
     }
 
     private void BeginMove(MouseMoveInfo info)
@@ -448,5 +427,11 @@
         ResizingId = null;
 
         StatusMessage = $"End resize {info.Id.ToString()[..8]}";
+    }
+
+    private void UpdateCanvasBounds(
+        CanvasHitTestInfo info)
+    {
+        CanvasBounds[info.Id] = info;
     }
 }

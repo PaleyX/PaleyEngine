@@ -40,8 +40,18 @@
 
     </div>
 
-    <div class="logic-content">
-        @Width × @Height
+    <div @ref="_contentArea"
+         class="@(IsDropTarget
+                    ? "logic-content drop-target"
+                    : "logic-content")">
+
+        <div class="nested-canvas-placeholder">
+
+            Canvas Nodes:
+            @Canvas.LogicNodes.Count
+
+        </div>
+
     </div>
 
     <div class="resize-thumb thumb-top-left"
@@ -128,15 +138,25 @@
     public int Height { get; set; } = 150;
 
     [Parameter]
+    public DesignCanvas Canvas { get; set; } = null!;
+
+    [Parameter]
     public EventCallback<Guid> Clicked { get; set; }
 
     [Parameter]
     public bool IsSelected { get; set; }
     [Parameter]
     public bool IsDragging { get; set; }
+    [Parameter]
+    public bool IsDropTarget { get; set; }
+
+    [Parameter]
+    public EventCallback<CanvasHitTestInfo>
+        CanvasBoundsChanged { get; set; }
 
     private ElementReference _titleBar;
     private ElementReference _dragHandle;
+    private ElementReference _contentArea;
 
     private ElementReference _bottomRightThumb;
     private ElementReference _topLeftThumb;
@@ -325,7 +345,23 @@
                 Direction = direction
             });
     }
-    //-----
+    
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        var rect =
+            await JS.InvokeAsync<CanvasHitTestInfo>(
+                "logicCanvasGeometry.getBounds",
+                _contentArea);
+
+        rect.Id = Id;
+
+        await CanvasBoundsChanged.InvokeAsync(rect);
+    }
     
     private async Task OnClick()
     {
@@ -347,6 +383,9 @@
         $"width:{Width}px;" +
         $"height:{Height}px;" +
         $"z-index:{ZIndex};" +
+        (IsDragging
+            ? "opacity:0.8;"
+            : "") +
         BorderStyle;
 
     private string BorderStyle =>
@@ -378,7 +417,14 @@
 
     .logic-content {
         padding: 8px;
+        height: calc(100% - 30px);
+        box-sizing: border-box;
     }
+
+        .logic-content.drop-target {
+            border: 3px solid limegreen;
+            background-color: #e8ffe8;
+        }
 
     .drag-handle {
         width: 18px;
@@ -403,6 +449,17 @@
             cursor: grabbing;
         }
 
+    .nested-canvas-placeholder {
+        width: 100%;
+        height: 100%;
+        border: 2px dashed lightgray;
+        background: #fafafa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: gray;
+        font-size: 12px;
+    }
 
     .resize-thumb {
         position: absolute;
