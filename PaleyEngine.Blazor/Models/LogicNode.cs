@@ -15,4 +15,6 @@ public sealed class LogicNode
     public int Width { get; set; } = 300;
 
     public int Height { get; set; } = 200;
+
+    public DesignCanvas Canvas { get; } = new();
 }
