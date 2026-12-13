@@ -5,29 +5,40 @@ namespace PaleyEngine.Blazor.Models;
 public sealed class DesignCanvas
 {
     private readonly List<LogicNode> _logicNodes = [];
+    private readonly List<AttributeNode> _attributes = [];
 
-    public IReadOnlyList<LogicNode> LogicNodes =>
-        _logicNodes;
+    public IReadOnlyList<LogicNode> LogicNodes => _logicNodes;
+    public IReadOnlyList<AttributeNode> Attributes => _attributes;
+
+    public void AddAttribute(AttributeNode attribute)
+    {
+        _attributes.Add(attribute);
+    }
+
+
+    public void AddNode(LogicNode node)
+    {
+        _logicNodes.Add(node);
+    }
 
     public string ToDebugString()
     {
         var builder =
             new StringBuilder();
 
-        foreach (var node in _logicNodes)
-        {
-            AppendNode(
-                builder,
-                node,
-                0);
-        }
+        AppendCanvas(
+            builder,
+            this,
+            0,
+            "ROOT");
 
         return builder.ToString();
 
-        static void AppendNode(
+        static void AppendCanvas(
             StringBuilder builder,
-            LogicNode node,
-            int level)
+            DesignCanvas canvas,
+            int level,
+            string name)
         {
             var indent =
                 new string(
@@ -35,22 +46,25 @@ public sealed class DesignCanvas
                     level * 4);
 
             builder.AppendLine(
-                $"{indent}{node.Type}");
+                $"{indent}{name}");
 
-            foreach (var child in node.Canvas.LogicNodes)
+            foreach (var attribute in canvas.Attributes)
             {
-                AppendNode(
+                builder.AppendLine(
+                    $"{indent}    @{attribute.Name}");
+            }
+
+            foreach (var node in canvas.LogicNodes)
+            {
+                AppendCanvas(
                     builder,
-                    child,
-                    level + 1);
+                    node.Canvas,
+                    level + 1,
+                    node.Type);
             }
         }
     }
 
-    public void AddNode(LogicNode node)
-    {
-        _logicNodes.Add(node);
-    }
 
     public LogicNode? ExtractNode(Guid id)
     {
@@ -69,6 +83,9 @@ public sealed class DesignCanvas
 
     public int NodeCount =>
         _logicNodes.Count;
+
+    public int AttributeCount =>
+        _attributes.Count;
 
     public int MaxZIndex =>
         Descendants().Any()

@@ -27,9 +27,9 @@
         Tree
     </button>
     
-@*     <button @onclick="AddAttribute">
+    <button @onclick="AddAttribute">
         Attribute
-    </button> *@
+    </button>
 </div>
 
 @if (!string.IsNullOrWhiteSpace(TreeText))
@@ -158,7 +158,45 @@
     private readonly Dictionary<Guid, CanvasHitTestInfo>
         CanvasBounds = [];
 
+    private int NextAttributeIndex;
+
     private readonly DesignCanvas RootCanvas = new();
+
+    private static readonly string[] AttributeNames =
+    [
+        "Age",
+        "Gender",
+        "Town",
+        "Postcode",
+        "Income",
+        "Occupation",
+        "Children",
+        "House Value",
+        "Marital Status",
+        "Length of Residence"
+    ];
+
+    private void AddAttribute()
+    {
+        var name =
+            AttributeNames[
+                NextAttributeIndex];
+
+        NextAttributeIndex =
+            (NextAttributeIndex + 1)
+            % AttributeNames.Length;
+
+        RootCanvas.AddAttribute(
+            new AttributeNode
+            {
+                Name = name,
+                Left = 20 + (RootCanvas.AttributeCount * 15),
+                Top = 20 + (RootCanvas.AttributeCount * 15),
+                ZIndex = RootCanvas.MaxZIndex + 1
+            });
+
+        RefreshBounds();
+    }
 
     private void AddNode(string type)
     {

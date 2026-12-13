@@ -1,0 +1,60 @@
+﻿@using PaleyEngine.Blazor.Models
+
+<div class="attribute-box"
+     style="
+    left:@($"{Attribute.Left}px");
+    top:@($"{Attribute.Top}px");
+    z-index:@Attribute.ZIndex;">
+    
+    <button class="attribute-close">
+        ×
+    </button>
+
+    <div class="attribute-icon">
+        ◆
+    </div>
+
+    <div class="attribute-name">
+        @Attribute.Name
+    </div>
+</div>
+
+@code
+{
+    [Parameter]
+    public AttributeNode Attribute { get; set; } = null!;
+}
+
+<style>
+    .attribute-box {
+        position: absolute;
+        width: 120px;
+        height: 50px;
+        border: 1px solid black;
+        background: white;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        box-shadow: 2px 2px 4px #888;
+    }
+
+    .attribute-close {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 18px;
+        height: 18px;
+        padding: 0;
+        font-size: 12px;
+    }
+
+    .attribute-icon {
+        font-size: 12px;
+    }
+
+    .attribute-name {
+        font-size: 12px;
+        font-weight: bold;
+    }
+</style>

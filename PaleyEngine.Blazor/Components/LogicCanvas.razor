@@ -6,7 +6,13 @@
 <div class="@(IsDropTarget
                 ? "query-canvas drop-target"
                 : "query-canvas")"
-                @ref="_canvas">
+            @ref="_canvas">
+    
+    @foreach (var attribute in Canvas.Attributes)
+    {
+        <AttributeBox
+            Attribute="attribute" />
+    }
 
     @foreach (var node in Canvas.LogicNodes)
     {
@@ -30,7 +36,7 @@
                   ResizeMoved="ResizeMoved"
                   ResizeEnded="ResizeEnded"
                   CloseRequested="CloseRequested"
-                  CanvasBoundsChanged="CanvasBoundsChanged" />
+                  CanvasBoundsChanged="CanvasBoundsChanged"/>
     }
 
 </div>
