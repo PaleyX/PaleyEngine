@@ -272,4 +272,72 @@ public sealed class DesignCanvasTests
             20,
             canvas.MaxZIndex);
     }
+
+    [Fact]
+    public void GetDepth_ShouldReturnZero_ForRootNode()
+    {
+        var canvas = new DesignCanvas();
+
+        var node =
+            new LogicNode();
+
+        canvas.AddNode(node);
+
+        Assert.Equal(
+            0,
+            canvas.GetDepth(node.Id));
+    }
+
+    [Fact]
+    public void GetDepth_ShouldReturnOne_ForChildNode()
+    {
+        var canvas = new DesignCanvas();
+
+        var parent =
+            new LogicNode();
+
+        var child =
+            new LogicNode();
+
+        parent.Canvas.AddNode(child);
+
+        canvas.AddNode(parent);
+
+        Assert.Equal(
+            1,
+            canvas.GetDepth(child.Id));
+    }
+
+    [Fact]
+    public void GetDepth_ShouldReturnTwo_ForGrandChildNode()
+    {
+        var canvas = new DesignCanvas();
+
+        var parent =
+            new LogicNode();
+
+        var child =
+            new LogicNode();
+
+        var grandChild =
+            new LogicNode();
+
+        child.Canvas.AddNode(grandChild);
+        parent.Canvas.AddNode(child);
+        canvas.AddNode(parent);
+
+        Assert.Equal(
+            2,
+            canvas.GetDepth(grandChild.Id));
+    }
+
+    [Fact]
+    public void GetDepth_ShouldReturnMinusOne_WhenNodeDoesNotExist()
+    {
+        var canvas = new DesignCanvas();
+
+        Assert.Equal(
+            -1,
+            canvas.GetDepth(Guid.NewGuid()));
+    }
 }

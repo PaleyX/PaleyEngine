@@ -119,6 +119,41 @@ public sealed class DesignCanvas
             id);
     }
 
+    public int GetDepth(Guid nodeId)
+    {
+        return GetDepth(
+            _logicNodes,
+            nodeId,
+            0);
+    }
+
+    private int GetDepth(
+        IEnumerable<LogicNode> nodes,
+        Guid nodeId,
+        int depth)
+    {
+        foreach (var node in nodes)
+        {
+            if (node.Id == nodeId)
+            {
+                return depth;
+            }
+
+            var childDepth =
+                GetDepth(
+                    node.Canvas.LogicNodes,
+                    nodeId,
+                    depth + 1);
+
+            if (childDepth >= 0)
+            {
+                return childDepth;
+            }
+        }
+
+        return -1;
+    }
+
     private LogicNode? FindNode(
         IEnumerable<LogicNode> nodes,
         Guid id)

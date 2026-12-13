@@ -276,6 +276,19 @@
 
         DropTargetId = null;
 
+        var bestDepth = -1;
+
+        // TODO JP-016:
+        // Temporary hit-testing diagnostics.
+        // Remove once nested drag/drop has been stable
+        // through several development sessions.
+        // ===== BEGIN TEMPORARY HIT TEST DEBUG =====
+
+        var matches =
+            new List<string>();
+
+        // ===== END TEMPORARY HIT TEST DEBUG =====
+
         foreach (var canvas in CanvasBounds.Values)
         {
             if (canvas.Id == info.Id)
@@ -291,13 +304,30 @@
                 info.ClientY >= canvas.Top &&
                 info.ClientY <= canvas.Top + canvas.Height;
 
-            if (withinX && withinY)
+            if (!withinX || !withinY)
             {
-                StatusMessage =
-                    $"Matched {canvas.Id.ToString()[..8]}";
+                continue;
+            }
 
+            var depth =
+                canvas.Id == Guid.Empty
+                    ? -1
+                    : RootCanvas.GetDepth(canvas.Id);
+
+            // TODO JP-016:
+            // Temporary hit-testing diagnostics.
+            // Remove once nested drag/drop has been stable
+            // through several development sessions.            // ===== BEGIN TEMPORARY HIT TEST DEBUG =====
+
+            matches.Add(
+                $"{canvas.Id.ToString()[..8]}:{depth}");
+
+            // ===== END TEMPORARY HIT TEST DEBUG =====
+
+            if (depth > bestDepth)
+            {
+                bestDepth = depth;
                 DropTargetId = canvas.Id;
-                //break;
             }
         }
 
@@ -307,10 +337,20 @@
             DropTargetId = Guid.Empty;
         }
 
+        // TODO JP-016:
+        // Temporary hit-testing diagnostics.
+        // Remove once nested drag/drop has been stable
+        // through several development sessions.
+        // ===== BEGIN TEMPORARY HIT TEST DEBUG =====
+
         StatusMessage =
-            $"Canvases={CanvasBounds.Count} " +
-            $"Target={DropTargetId?.ToString()[..8] ?? "None"}";
+            $"Matches={string.Join(" | ", matches)} " +
+            $"Target={DropTargetId?.ToString()[..8] ?? "None"} " +
+            $"Depth={bestDepth}";
+
+        // ===== END TEMPORARY HIT TEST DEBUG =====
     }
+
 
     private void EndDrag(Guid id)
     {
