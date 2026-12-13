@@ -135,26 +135,19 @@
 
     private readonly DesignCanvas RootCanvas = new();
 
-    //TODO: what is this? 
-    //      □ Move FindNode into DesignCanvas
-    //      □ Move FindNodeCollection into DesignCanvas
-    //      □ Move IsDescendant into DesignCanvas
-    //      □ Move DeleteNode logic into DesignCanvas
-    private List<LogicNode> Nodes => RootCanvas.LogicNodes;
-
     private void AddNode(string type)
     {
         var node =
             new LogicNode
             {
                 Type = type,
-                Left = 50 + (Nodes.Count * 20),
-                Top = 50 + (Nodes.Count * 20),
+                Left = 50 + (RootCanvas.NodeCount * 20),
+                Top = 50 + (RootCanvas.NodeCount * 20),
                 Width = 300,
                 Height = 200
             };
 
-        Nodes.Add(node);
+        RootCanvas.AddNode(node);
 
         RefreshBounds();
     }
@@ -165,14 +158,15 @@
     {
         SelectedId = id;
 
-        var node = FindNode(id);
+        var node = RootCanvas.FindNode(id);
 
         if (node is null)
         {
             return;
         }
 
-        node.ZIndex = Nodes.Max(n => n.ZIndex) + 1;
+        node.ZIndex =
+            RootCanvas.MaxZIndex + 1;
     }
 
     private void DeleteSelected()
@@ -208,24 +202,16 @@
 
     private void DeleteNode(Guid id)
     {
-        var node = FindNode(id);
+        var node = RootCanvas.FindNode(id);
 
         if (node is null)
         {
             return;
         }
 
-        var collection = FindNodeCollection(id);
-
-        if (collection is null)
-        {
-            return;
-        }
-
-        collection.Remove(node);
+        RootCanvas.RemoveNode(id);
         RemoveCanvasBounds(node);
         CanvasBounds.Remove(id);
-        //Nodes.Remove(node);
 
         if (SelectedId == id)
         {
@@ -248,91 +234,7 @@
     private LogicNode? SelectedNode =>
         SelectedId is null
             ? null
-            : FindNode(SelectedId.Value);
-
-    private LogicNode? FindNode(Guid id)
-    {
-        return FindNode(
-            RootCanvas.LogicNodes,
-            id);
-    }
-
-    private LogicNode? FindNode(
-        IEnumerable<LogicNode> nodes,
-        Guid id)
-    {
-        foreach (var node in nodes)
-        {
-            if (node.Id == id)
-            {
-                return node;
-            }
-
-            var child =
-                FindNode(
-                    node.Canvas.LogicNodes,
-                    id);
-
-            if (child is not null)
-            {
-                return child;
-            }
-        }
-
-        return null;
-    }
-
-    private List<LogicNode>? FindNodeCollection(Guid id)
-    {
-        return FindNodeCollection(
-            RootCanvas.LogicNodes,
-            id);
-    }
-
-    private List<LogicNode>? FindNodeCollection(
-        List<LogicNode> nodes,
-        Guid id)
-    {
-        foreach (var node in nodes)
-        {
-            if (node.Id == id)
-            {
-                return nodes;
-            }
-
-            var childCollection =
-                FindNodeCollection(
-                    node.Canvas.LogicNodes,
-                    id);
-
-            if (childCollection is not null)
-            {
-                return childCollection;
-            }
-        }
-
-        return null;
-    }
-
-    private bool IsDescendant(
-        LogicNode ancestor,
-        Guid nodeId)
-    {
-        foreach (var child in ancestor.Canvas.LogicNodes)
-        {
-            if (child.Id == nodeId)
-            {
-                return true;
-            }
-
-            if (IsDescendant(child, nodeId))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+            : RootCanvas.FindNode(SelectedId.Value);
 
     private void BeginDrag(MouseDragInfo info)
     {
@@ -403,7 +305,7 @@
         }
 
         var draggedNode =
-            FindNode(id);
+            RootCanvas.ExtractNode(id);
 
         if (draggedNode is null)
         {
@@ -415,7 +317,7 @@
         if (LastDropTargetId != Guid.Empty)
         {
             targetNode =
-                FindNode(
+                RootCanvas.FindNode(
                     LastDropTargetId.Value);
 
             if (targetNode is null)
@@ -430,7 +332,7 @@
                 return;
             }
 
-            if (IsDescendant(
+            if (RootCanvas.IsDescendant(
                     draggedNode,
                     targetNode.Id))
             {
@@ -438,14 +340,6 @@
                     "Cannot drop onto descendant";
                 return;
             }
-        }
-
-        var sourceCollection =
-            FindNodeCollection(id);
-
-        if (sourceCollection is null)
-        {
-            return;
         }
 
         CanvasHitTestInfo targetCanvas;
@@ -467,8 +361,6 @@
         var relativeY =
             (int)(LastDragY - targetCanvas.Top);
 
-        sourceCollection.Remove(draggedNode);
-
         draggedNode.Left =
             Math.Max(0, relativeX);
 
@@ -477,12 +369,12 @@
 
         if (targetNode is null)
         {
-            RootCanvas.LogicNodes.Add(
+            RootCanvas.AddNode(
                 draggedNode);
         }
         else
         {
-            targetNode.Canvas.LogicNodes.Add(
+            targetNode.Canvas.AddNode(
                 draggedNode);
         }
 
@@ -503,7 +395,7 @@
         MoveStartX = info.ClientX;
         MoveStartY = info.ClientY;
 
-        var node = FindNode(info.Id);
+        var node = RootCanvas.FindNode(info.Id);
         if (node is null)
         {
             return;
@@ -523,7 +415,7 @@
             return;
         }
 
-        var node = FindNode(info.Id);
+        var node = RootCanvas.FindNode(info.Id);
         if (node is null)
         {
             return;
@@ -562,7 +454,7 @@
         ResizeStartX = info.ClientX;
         ResizeStartY = info.ClientY;
 
-        var node = FindNode(info.Id);
+        var node = RootCanvas.FindNode(info.Id);
 
         if (node is null)
         {
@@ -585,7 +477,7 @@
             return;
         }
 
-        var node = FindNode(info.Id);
+        var node = RootCanvas.FindNode(info.Id);
 
         if (node is null)
         {
