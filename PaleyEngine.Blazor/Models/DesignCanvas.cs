@@ -15,6 +15,21 @@ public sealed class DesignCanvas
         _attributes.Add(attribute);
     }
 
+    public bool RemoveAttribute(Guid id)
+    {
+        var attribute =
+            _attributes.FirstOrDefault(
+                a => a.Id == id);
+
+        if (attribute is null)
+        {
+            return false;
+        }
+
+        _attributes.Remove(attribute);
+
+        return true;
+    }
 
     public void AddNode(LogicNode node)
     {

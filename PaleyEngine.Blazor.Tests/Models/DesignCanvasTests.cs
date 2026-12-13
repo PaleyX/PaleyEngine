@@ -378,4 +378,36 @@ public sealed class DesignCanvasTests
             0,
             canvas.MaxZIndex);
     }
+
+    [Fact]
+    public void RemoveAttribute_ShouldRemoveAttribute()
+    {
+        var canvas = new DesignCanvas();
+
+        var attribute =
+            new AttributeNode
+            {
+                Name = "Age"
+            };
+
+        canvas.AddAttribute(attribute);
+
+        var removed =
+            canvas.RemoveAttribute(attribute.Id);
+
+        Assert.True(removed);
+        Assert.Empty(canvas.Attributes);
+    }
+
+    [Fact]
+    public void RemoveAttribute_ShouldReturnFalse_WhenAttributeDoesNotExist()
+    {
+        var canvas = new DesignCanvas();
+
+        var removed =
+            canvas.RemoveAttribute(
+                Guid.NewGuid());
+
+        Assert.False(removed);
+    }
 }
