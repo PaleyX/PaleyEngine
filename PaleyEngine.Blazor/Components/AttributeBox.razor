@@ -6,7 +6,8 @@
     top:@($"{Attribute.Top}px");
     z-index:@Attribute.ZIndex;">
     
-    <button class="attribute-close">
+    <button class="attribute-close"
+            @onclick="Close">
         ×
     </button>
 
@@ -23,6 +24,14 @@
 {
     [Parameter]
     public AttributeNode Attribute { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback<Guid> CloseRequested { get; set; }
+
+    private async Task Close()
+    {
+        await CloseRequested.InvokeAsync(Attribute.Id);
+    }
 }
 
 <style>

@@ -410,4 +410,88 @@ public sealed class DesignCanvasTests
 
         Assert.False(removed);
     }
+
+    [Fact]
+    public void AddAttribute_ShouldAddAttributeToNestedCanvas()
+    {
+        var root = new DesignCanvas();
+
+        var logicNode =
+            new LogicNode
+            {
+                Type = "NOT"
+            };
+
+        root.AddNode(logicNode);
+
+        logicNode.Canvas.AddAttribute(
+            new AttributeNode
+            {
+                Name = "Age"
+            });
+
+        Assert.Single(
+            logicNode.Canvas.Attributes);
+
+        Assert.Empty(
+            root.Attributes);
+    }
+
+    [Fact]
+    public void FindAttribute_ShouldReturnNestedAttribute()
+    {
+        var root = new DesignCanvas();
+
+        var node =
+            new LogicNode();
+
+        var attribute =
+            new AttributeNode
+            {
+                Name = "Age"
+            };
+
+        node.Canvas.AddAttribute(
+            attribute);
+
+        root.AddNode(node);
+
+        var result =
+            root.FindAttribute(
+                attribute.Id);
+
+        Assert.Same(
+            attribute,
+            result);
+    }
+
+    [Fact]
+    public void RemoveAttribute_ShouldRemoveNestedAttribute()
+    {
+        var root = new DesignCanvas();
+
+        var node =
+            new LogicNode();
+
+        var attribute =
+            new AttributeNode
+            {
+                Name = "Age"
+            };
+
+        node.Canvas.AddAttribute(
+            attribute);
+
+        root.AddNode(node);
+
+        var removed =
+            root.RemoveAttribute(
+                attribute.Id);
+
+        Assert.True(removed);
+
+        Assert.Null(
+            root.FindAttribute(
+                attribute.Id));
+    }
 }

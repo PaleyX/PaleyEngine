@@ -17,18 +17,10 @@ public sealed class DesignCanvas
 
     public bool RemoveAttribute(Guid id)
     {
-        var attribute =
-            _attributes.FirstOrDefault(
-                a => a.Id == id);
-
-        if (attribute is null)
-        {
-            return false;
-        }
-
-        _attributes.Remove(attribute);
-
-        return true;
+        return RemoveAttribute(
+            _attributes,
+            _logicNodes,
+            id);
     }
 
     public void AddNode(LogicNode node)
@@ -111,6 +103,14 @@ public sealed class DesignCanvas
     public LogicNode? FindNode(Guid id)
     {
         return FindNode(_logicNodes, id);
+    }
+
+    public AttributeNode? FindAttribute(Guid id)
+    {
+        return FindAttribute(
+            _attributes,
+            _logicNodes,
+            id);
     }
 
     public IEnumerable<LogicNode> Descendants()
@@ -238,6 +238,35 @@ public sealed class DesignCanvas
         return false;
     }
 
+    private bool RemoveAttribute(
+        List<AttributeNode> attributes,
+        IEnumerable<LogicNode> nodes,
+        Guid id)
+    {
+        var attribute =
+            attributes.FirstOrDefault(
+                a => a.Id == id);
+
+        if (attribute is not null)
+        {
+            attributes.Remove(attribute);
+            return true;
+        }
+
+        foreach (var node in nodes)
+        {
+            if (RemoveAttribute(
+                    node.Canvas._attributes,
+                    node.Canvas._logicNodes,
+                    id))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private IEnumerable<LogicNode> Descendants(IEnumerable<LogicNode> nodes)
     {
         foreach (var node in nodes)
@@ -249,5 +278,35 @@ public sealed class DesignCanvas
                 yield return child;
             }
         }
+    }
+
+    private AttributeNode? FindAttribute(
+        IEnumerable<AttributeNode> attributes,
+        IEnumerable<LogicNode> nodes,
+        Guid id)
+    {
+        foreach (var attribute in attributes)
+        {
+            if (attribute.Id == id)
+            {
+                return attribute;
+            }
+        }
+
+        foreach (var node in nodes)
+        {
+            var child =
+                FindAttribute(
+                    node.Canvas._attributes,
+                    node.Canvas._logicNodes,
+                    id);
+
+            if (child is not null)
+            {
+                return child;
+            }
+        }
+
+        return null;
     }
 }

@@ -56,7 +56,8 @@
         ResizeMoved="UpdateResize"
         ResizeEnded="EndResize"
         CloseRequested="DeleteNode"
-        CanvasBoundsChanged="UpdateCanvasBounds" />
+        CanvasBoundsChanged="UpdateCanvasBounds"
+        DeleteAttributeRequested="DeleteAttribute" />
 
     <div class="status-bar">
         <div>
@@ -186,16 +187,45 @@
             (NextAttributeIndex + 1)
             % AttributeNames.Length;
 
-        RootCanvas.AddAttribute(
+        var targetCanvas =
+            SelectedNode is null
+                ? RootCanvas
+                : SelectedNode.Canvas;
+
+        targetCanvas.AddAttribute(
             new AttributeNode
             {
                 Name = name,
-                Left = 20 + (RootCanvas.AttributeCount * 15),
-                Top = 20 + (RootCanvas.AttributeCount * 15),
-                ZIndex = RootCanvas.MaxZIndex + 1
+                Left = 20 +
+                       (targetCanvas.AttributeCount * 15),
+
+                Top = 20 +
+                      (targetCanvas.AttributeCount * 15),
+
+                ZIndex =
+                    RootCanvas.MaxZIndex + 1
             });
 
         RefreshBounds();
+    }
+
+    private void DeleteAttribute(Guid id)
+    {
+        StatusMessage =
+            $"Delete {id}";
+
+        if (RootCanvas.RemoveAttribute(id))
+        {
+            StatusMessage =
+                $"Deleted {id}";
+
+            RefreshBounds();
+        }
+        else
+        {
+            StatusMessage =
+                $"Not found {id}";
+        }
     }
 
     private void AddNode(string type)

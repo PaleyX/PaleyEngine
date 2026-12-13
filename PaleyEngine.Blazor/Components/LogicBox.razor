@@ -61,6 +61,7 @@
             ResizeMoved="ResizeMoved"
             ResizeEnded="ResizeEnded"
             CloseRequested="CloseRequested"
+            DeleteAttributeRequested="DeleteAttributeRequested"
             CanvasBoundsChanged="CanvasBoundsChanged" />
 
     </div>
@@ -120,6 +121,7 @@
     [Parameter] public EventCallback<MouseResizeInfo> ResizeMoved { get; set; }
     [Parameter] public EventCallback<MouseResizeInfo> ResizeEnded { get; set; }
     [Parameter] public EventCallback<Guid> CloseRequested { get; set; }
+    [Parameter] public EventCallback<Guid> DeleteAttributeRequested { get; set; }
 
     [Parameter] public int ZIndex { get; set; }
 

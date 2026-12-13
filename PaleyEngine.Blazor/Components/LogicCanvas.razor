@@ -11,7 +11,8 @@
     @foreach (var attribute in Canvas.Attributes)
     {
         <AttributeBox
-            Attribute="attribute" />
+            Attribute="attribute"
+            CloseRequested="DeleteAttribute" />
     }
 
     @foreach (var node in Canvas.LogicNodes)
@@ -36,6 +37,7 @@
                   ResizeMoved="ResizeMoved"
                   ResizeEnded="ResizeEnded"
                   CloseRequested="CloseRequested"
+                  DeleteAttributeRequested="DeleteAttributeRequested"
                   CanvasBoundsChanged="CanvasBoundsChanged"/>
     }
 
@@ -89,12 +91,22 @@
     [Parameter]
     public Guid OwnerNodeId { get; set; }
 
+    [Parameter]
+    public EventCallback<Guid>
+        DeleteAttributeRequested { get; set; }
+
     private bool IsDropTarget =>
         Designer.DropTargetId == OwnerNodeId;
 
     private ElementReference _canvas;
 
     private long _lastBoundsVersion;
+
+    private async Task DeleteAttribute(Guid id)
+    {
+        await DeleteAttributeRequested
+            .InvokeAsync(id);
+    }
 
     protected override async Task OnAfterRenderAsync(
         bool firstRender)
