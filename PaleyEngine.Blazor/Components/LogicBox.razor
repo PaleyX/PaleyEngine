@@ -50,9 +50,6 @@
             Canvas="Canvas"
             OwnerNodeId="Id"
             Designer="Designer"
-            SelectedId="Designer.SelectedId"
-            DraggingId="Designer.DraggingId"
-            DropTargetId="Designer.DropTargetId"
             Clicked="Clicked"
             DragStarted="DragStarted"
             DragMoved="DragMoved"
@@ -146,24 +143,17 @@
 
     private ElementReference _titleBar;
     private ElementReference _dragHandle;
-    //private ElementReference _contentArea;
 
     private ElementReference _bottomRightThumb;
     private ElementReference _topLeftThumb;
     private ElementReference _topRightThumb;
     private ElementReference _bottomLeftThumb;
 
-    private long _lastBoundsVersion;
-
     private bool Selected =>
         Designer.SelectedId == Id;
 
     private bool Dragging =>
         Designer.DraggingId == Id;
-
-    private bool DropTarget =>
-        Designer.DropTargetId == Id;
-
 
     private async Task OnResizePointerDown(
         PointerEventArgs e,
@@ -350,28 +340,7 @@
                 Direction = direction
             });
     }
-
-@*     protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (!firstRender &&
-            _lastBoundsVersion == Designer.BoundsVersion)
-        {
-            return;
-        }
-
-        _lastBoundsVersion =
-            Designer.BoundsVersion;
-
-        var rect =
-            await JS.InvokeAsync<CanvasHitTestInfo>(
-                "logicCanvasGeometry.getBounds",
-                _contentArea);
-
-        rect.Id = Id;
-
-        await CanvasBoundsChanged.InvokeAsync(rect);
-    } *@
-
+    
     private async Task OnClick()
     {
         await Clicked.InvokeAsync(Id);
@@ -432,11 +401,6 @@
         height: calc(100% - 30px);
         box-sizing: border-box;
     }
-
-        .logic-content.drop-target {
-            border: 3px solid limegreen;
-            background-color: #e8ffe8;
-        }
 
     .drag-handle {
         width: 18px;

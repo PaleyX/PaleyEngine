@@ -44,15 +44,6 @@
     public DesignerState Designer { get; set; } = null!;
 
     [Parameter]
-    public Guid? SelectedId { get; set; }
-
-    [Parameter]
-    public Guid? DraggingId { get; set; }
-
-    [Parameter]
-    public Guid? DropTargetId { get; set; }
-
-    [Parameter]
     public EventCallback<Guid> Clicked { get; set; }
 
     [Parameter]
