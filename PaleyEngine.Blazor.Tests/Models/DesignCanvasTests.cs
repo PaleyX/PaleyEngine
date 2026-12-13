@@ -340,4 +340,42 @@ public sealed class DesignCanvasTests
             -1,
             canvas.GetDepth(Guid.NewGuid()));
     }
+
+    [Fact]
+    public void MaxZIndex_ShouldReturnHighestRootNodeZIndex()
+    {
+        var canvas = new DesignCanvas();
+
+        canvas.AddNode(
+            new LogicNode
+            {
+                ZIndex = 5
+            });
+
+        canvas.AddNode(
+            new LogicNode
+            {
+                ZIndex = 20
+            });
+
+        canvas.AddNode(
+            new LogicNode
+            {
+                ZIndex = 10
+            });
+
+        Assert.Equal(
+            20,
+            canvas.MaxZIndex);
+    }
+
+    [Fact]
+    public void MaxZIndex_ShouldReturnZero_WhenCanvasIsEmpty()
+    {
+        var canvas = new DesignCanvas();
+
+        Assert.Equal(
+            0,
+            canvas.MaxZIndex);
+    }
 }
