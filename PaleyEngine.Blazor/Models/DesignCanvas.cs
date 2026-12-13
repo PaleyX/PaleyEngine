@@ -1,4 +1,6 @@
-﻿namespace PaleyEngine.Blazor.Models;
+﻿using System.Text;
+
+namespace PaleyEngine.Blazor.Models;
 
 public sealed class DesignCanvas
 {
@@ -6,6 +8,44 @@ public sealed class DesignCanvas
 
     public IReadOnlyList<LogicNode> LogicNodes =>
         _logicNodes;
+
+    public string ToDebugString()
+    {
+        var builder =
+            new StringBuilder();
+
+        foreach (var node in _logicNodes)
+        {
+            AppendNode(
+                builder,
+                node,
+                0);
+        }
+
+        return builder.ToString();
+
+        static void AppendNode(
+            StringBuilder builder,
+            LogicNode node,
+            int level)
+        {
+            var indent =
+                new string(
+                    ' ',
+                    level * 4);
+
+            builder.AppendLine(
+                $"{indent}{node.Type}");
+
+            foreach (var child in node.Canvas.LogicNodes)
+            {
+                AppendNode(
+                    builder,
+                    child,
+                    level + 1);
+            }
+        }
+    }
 
     public void AddNode(LogicNode node)
     {

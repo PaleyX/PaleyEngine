@@ -23,7 +23,17 @@
         Delete
     </button>
     
+    <button @onclick="ShowTree">
+        Tree
+    </button>
 </div>
+
+@if (!string.IsNullOrWhiteSpace(TreeText))
+{
+    <pre class="tree-preview">
+@TreeText
+    </pre>
+}
 
 <div class="page-layout">
 
@@ -81,6 +91,15 @@
     border-top: 1px solid #ccc;
     background: white;
 }
+
+.tree-preview {
+    margin: 10px;
+    padding: 10px;
+    border: 1px solid silver;
+    background: #f8f8f8;
+    font-family: Consolas, monospace;
+    white-space: pre-wrap;
+}
 </style>
 
 @code
@@ -88,6 +107,8 @@
     private Guid? MovingId;
     private Guid? ResizingId;
     private Guid? LastDropTargetId;
+
+    private string TreeText = "";
 
     private readonly DesignerState Designer = new();
 
@@ -592,5 +613,11 @@
     private void RefreshBounds()
     {
         Designer.BoundsVersion++;
+    }
+
+    private void ShowTree()
+    {
+        TreeText =
+            RootCanvas.ToDebugString();
     }
 }
