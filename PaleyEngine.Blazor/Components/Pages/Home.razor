@@ -26,6 +26,10 @@
     <button @onclick="ShowTree">
         Tree
     </button>
+    
+@*     <button @onclick="AddAttribute">
+        Attribute
+    </button> *@
 </div>
 
 @if (!string.IsNullOrWhiteSpace(TreeText))
@@ -165,10 +169,13 @@
                 Left = 50 + (RootCanvas.NodeCount * 20),
                 Top = 50 + (RootCanvas.NodeCount * 20),
                 Width = 300,
-                Height = 200
+                Height = 200,
+                ZIndex = RootCanvas.MaxZIndex + 1
             };
 
         RootCanvas.AddNode(node);
+
+        SelectedId = node.Id;
 
         RefreshBounds();
     }
