@@ -303,6 +303,31 @@
         AttributeOffsetY =
             info.OffsetY;
 
+        var attribute =
+            RootCanvas.FindAttribute(
+                info.Id);
+
+        if (attribute is not null)
+        {
+            var rootCanvas =
+                CanvasBounds[Guid.Empty];
+
+            Designer.GhostAttribute =
+                new AttributeNode
+                {
+                    Name = attribute.Name,
+                    Left = (int)(
+                        info.ClientX -
+                        rootCanvas.Left -
+                        AttributeOffsetX),
+                    Top = (int)(
+                        info.ClientY -
+                        rootCanvas.Top -
+                        AttributeOffsetY),
+                    ZIndex = 100000
+                };
+        }
+
         StatusMessage =
             $"Begin drag {info.Id.ToString()[..8]}";
     }
@@ -316,6 +341,25 @@
 
         LastDragX = info.ClientX;
         LastDragY = info.ClientY;
+
+        if (Designer.GhostAttribute is not null)
+        {
+            var rootCanvas =
+                CanvasBounds[
+                    Guid.Empty];
+
+            Designer.GhostAttribute.Left =
+                (int)(
+                    LastDragX -
+                    rootCanvas.Left -
+                    AttributeOffsetX);
+
+            Designer.GhostAttribute.Top =
+                (int)(
+                    LastDragY -
+                    rootCanvas.Top -
+                    AttributeOffsetY);
+        }
 
         DropTargetId = null;
 
@@ -400,6 +444,8 @@
 
         DraggingId = null;
         DropTargetId = null;
+
+        Designer.GhostAttribute = null;
 
         if (LastDropTargetId is null)
         {

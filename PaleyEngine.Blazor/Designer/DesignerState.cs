@@ -1,4 +1,6 @@
-﻿namespace PaleyEngine.Blazor.Designer;
+﻿using PaleyEngine.Blazor.Models;
+
+namespace PaleyEngine.Blazor.Designer;
 
 public sealed class DesignerState
 {
@@ -9,4 +11,6 @@ public sealed class DesignerState
     public Guid? DropTargetId { get; set; }
 
     public long BoundsVersion { get; set; }
+
+    public AttributeNode? GhostAttribute { get; set; }
 }
