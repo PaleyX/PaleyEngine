@@ -5,29 +5,47 @@ namespace PaleyEngine.Blazor.Models;
 public sealed class DesignCanvas
 {
     private readonly List<LogicNode> _logicNodes = [];
+    private readonly List<AttributeNode> _attributes = [];
 
-    public IReadOnlyList<LogicNode> LogicNodes =>
-        _logicNodes;
+    public IReadOnlyList<LogicNode> LogicNodes => _logicNodes;
+    public IReadOnlyList<AttributeNode> Attributes => _attributes;
+
+    public void AddAttribute(AttributeNode attribute)
+    {
+        _attributes.Add(attribute);
+    }
+
+    public bool RemoveAttribute(Guid id)
+    {
+        return RemoveAttribute(
+            _attributes,
+            _logicNodes,
+            id);
+    }
+
+    public void AddNode(LogicNode node)
+    {
+        _logicNodes.Add(node);
+    }
 
     public string ToDebugString()
     {
         var builder =
             new StringBuilder();
 
-        foreach (var node in _logicNodes)
-        {
-            AppendNode(
-                builder,
-                node,
-                0);
-        }
+        AppendCanvas(
+            builder,
+            this,
+            0,
+            "ROOT");
 
         return builder.ToString();
 
-        static void AppendNode(
+        static void AppendCanvas(
             StringBuilder builder,
-            LogicNode node,
-            int level)
+            DesignCanvas canvas,
+            int level,
+            string name)
         {
             var indent =
                 new string(
@@ -35,22 +53,25 @@ public sealed class DesignCanvas
                     level * 4);
 
             builder.AppendLine(
-                $"{indent}{node.Type}");
+                $"{indent}{name}");
 
-            foreach (var child in node.Canvas.LogicNodes)
+            foreach (var attribute in canvas.Attributes)
             {
-                AppendNode(
+                builder.AppendLine(
+                    $"{indent}    @{attribute.Name}");
+            }
+
+            foreach (var node in canvas.LogicNodes)
+            {
+                AppendCanvas(
                     builder,
-                    child,
-                    level + 1);
+                    node.Canvas,
+                    level + 1,
+                    node.Type);
             }
         }
     }
 
-    public void AddNode(LogicNode node)
-    {
-        _logicNodes.Add(node);
-    }
 
     public LogicNode? ExtractNode(Guid id)
     {
@@ -70,6 +91,9 @@ public sealed class DesignCanvas
     public int NodeCount =>
         _logicNodes.Count;
 
+    public int AttributeCount =>
+        _attributes.Count;
+
     public int MaxZIndex =>
         Descendants().Any()
             ? Descendants().Max(
@@ -79,6 +103,14 @@ public sealed class DesignCanvas
     public LogicNode? FindNode(Guid id)
     {
         return FindNode(_logicNodes, id);
+    }
+
+    public AttributeNode? FindAttribute(Guid id)
+    {
+        return FindAttribute(
+            _attributes,
+            _logicNodes,
+            id);
     }
 
     public IEnumerable<LogicNode> Descendants()
@@ -119,12 +151,62 @@ public sealed class DesignCanvas
             id);
     }
 
+    public DesignCanvas? FindAttributeCanvas(
+        Guid attributeId)
+    {
+        return FindAttributeCanvas(
+            attributeId,
+            this);
+    }
+
     public int GetDepth(Guid nodeId)
     {
         return GetDepth(
             _logicNodes,
             nodeId,
             0);
+    }
+
+    public AttributeNode? ExtractAttribute(
+        Guid id)
+    {
+        var attribute =
+            FindAttribute(id);
+
+        if (attribute is null)
+        {
+            return null;
+        }
+
+        RemoveAttribute(id);
+
+        return attribute;
+    }
+
+    private DesignCanvas? FindAttributeCanvas(
+        Guid attributeId,
+        DesignCanvas canvas)
+    {
+        if (canvas.Attributes.Any(
+                a => a.Id == attributeId))
+        {
+            return canvas;
+        }
+
+        foreach (var node in canvas.LogicNodes)
+        {
+            var owner =
+                FindAttributeCanvas(
+                    attributeId,
+                    node.Canvas);
+
+            if (owner is not null)
+            {
+                return owner;
+            }
+        }
+
+        return null;
     }
 
     private int GetDepth(
@@ -206,6 +288,35 @@ public sealed class DesignCanvas
         return false;
     }
 
+    private bool RemoveAttribute(
+        List<AttributeNode> attributes,
+        IEnumerable<LogicNode> nodes,
+        Guid id)
+    {
+        var attribute =
+            attributes.FirstOrDefault(
+                a => a.Id == id);
+
+        if (attribute is not null)
+        {
+            attributes.Remove(attribute);
+            return true;
+        }
+
+        foreach (var node in nodes)
+        {
+            if (RemoveAttribute(
+                    node.Canvas._attributes,
+                    node.Canvas._logicNodes,
+                    id))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private IEnumerable<LogicNode> Descendants(IEnumerable<LogicNode> nodes)
     {
         foreach (var node in nodes)
@@ -217,5 +328,35 @@ public sealed class DesignCanvas
                 yield return child;
             }
         }
+    }
+
+    private AttributeNode? FindAttribute(
+        IEnumerable<AttributeNode> attributes,
+        IEnumerable<LogicNode> nodes,
+        Guid id)
+    {
+        foreach (var attribute in attributes)
+        {
+            if (attribute.Id == id)
+            {
+                return attribute;
+            }
+        }
+
+        foreach (var node in nodes)
+        {
+            var child =
+                FindAttribute(
+                    node.Canvas._attributes,
+                    node.Canvas._logicNodes,
+                    id);
+
+            if (child is not null)
+            {
+                return child;
+            }
+        }
+
+        return null;
     }
 }

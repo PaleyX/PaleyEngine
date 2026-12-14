@@ -1,0 +1,186 @@
+﻿@inject IJSRuntime JS
+
+@using PaleyEngine.Blazor.Models
+
+<div class="attribute-box"
+     style="left:@($"{Attribute.Left}px");
+            top:@($"{Attribute.Top}px");
+            z-index:@Attribute.ZIndex;
+            @GhostStyle"
+     @ref="_attributeBox"
+     @onmousedown="OnDragMouseDown"
+     @onmousemove="OnDragMouseMove"
+     @onmouseup="OnDragMouseUp"
+     @onpointerdown="OnPointerDown"
+     @onpointerup="OnPointerUp">
+    
+    <button class="attribute-close"
+            @onclick="Close"
+            @onclick:stopPropagation="true"
+            @onmousedown:stopPropagation="true"
+            @onpointerdown:stopPropagation="true">
+        ×
+    </button>
+
+    <div class="attribute-icon">
+        ◆
+    </div>
+
+    <div class="attribute-name">
+        @Attribute.Name
+    </div>
+</div>
+
+@code
+{
+    [Parameter]
+    public AttributeNode Attribute { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback<Guid> CloseRequested { get; set; }
+
+
+    [Parameter]
+    public EventCallback<MouseDragInfo>
+        DragStarted { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseDragInfo>
+        DragMoved { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid>
+        DragEnded { get; set; }
+
+    [Parameter]
+    public bool IsGhost { get; set; }
+
+    private ElementReference _attributeBox;
+
+    private string GhostStyle =>
+        IsGhost
+            ? "opacity:0.45; " +
+              "pointer-events:none; " +
+              "transform:scale(1.05); " +
+              "filter:drop-shadow(4px 4px 8px rgba(0,0,0,0.35));"
+            : "";
+
+    private async Task OnDragMouseDown(
+        MouseEventArgs e)
+    {
+        var bounds =
+            await JS.InvokeAsync<CanvasHitTestInfo>(
+                "logicCanvasGeometry.getBounds",
+                _attributeBox);
+
+        await DragStarted.InvokeAsync(
+            new MouseDragInfo
+            {
+                Id = Attribute.Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY,
+
+                OffsetX =
+                    e.ClientX -
+                    bounds.Left,
+
+                OffsetY =
+                    e.ClientY -
+                    bounds.Top
+            });
+    }
+
+    private async Task OnDragMouseMove(MouseEventArgs e)
+    {
+        await DragMoved.InvokeAsync(
+            new MouseDragInfo
+            {
+                Id = Attribute.Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY
+            });
+    }
+
+    private async Task OnDragMouseUp(
+        MouseEventArgs e)
+    {
+        Console.WriteLine(
+            $"MouseUp {Attribute.Name}");
+
+        await DragEnded.InvokeAsync(
+            Attribute.Id);
+
+        Console.WriteLine(
+            $"DragEnded {Attribute.Name}");
+    }
+
+    private async Task OnPointerDown(
+        PointerEventArgs e)
+    {
+        await JS.InvokeVoidAsync(
+            "logicBoxCapture.capture",
+            _attributeBox,
+            e.PointerId);
+    }
+
+    private async Task OnPointerUp(
+        PointerEventArgs e)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.release",
+                _attributeBox,
+                e.PointerId);
+        }
+        catch
+        {
+            // Ignore
+        }
+    }
+
+    private async Task Close()
+    {
+        await CloseRequested.InvokeAsync(Attribute.Id);
+    }
+}
+
+<style>
+    .attribute-box {
+        position: absolute;
+        width: 120px;
+        height: 50px;
+        border: 1px solid black;
+        background: white;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        box-shadow: 2px 2px 4px #888;
+        user-select: none;
+        cursor: grab;
+    }
+
+        .attribute-box:active {
+            cursor: grabbing;
+        }
+
+    .attribute-close {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        width: 18px;
+        height: 18px;
+        padding: 0;
+        font-size: 12px;
+    }
+
+    .attribute-icon {
+        font-size: 12px;
+    }
+
+    .attribute-name {
+        font-size: 12px;
+        font-weight: bold;
+    }
+</style>

@@ -19,12 +19,13 @@
         NOT
     </button>
     
-    <button @onclick="DeleteSelected">
-        Delete
-    </button>
-    
+  
     <button @onclick="ShowTree">
         Tree
+    </button>
+    
+    <button @onclick="AddAttribute">
+        Attribute
     </button>
 </div>
 
@@ -52,7 +53,8 @@
         ResizeMoved="UpdateResize"
         ResizeEnded="EndResize"
         CloseRequested="DeleteNode"
-        CanvasBoundsChanged="UpdateCanvasBounds" />
+        CanvasBoundsChanged="UpdateCanvasBounds"
+        DeleteAttributeRequested="DeleteAttribute" />
 
     <div class="status-bar">
         <div>
@@ -136,6 +138,9 @@
     private double LastDragX;
     private double LastDragY;
 
+    private double AttributeOffsetX;
+    private double AttributeOffsetY;
+
     private double MoveStartX;
     private double MoveStartY;
 
@@ -154,7 +159,66 @@
     private readonly Dictionary<Guid, CanvasHitTestInfo>
         CanvasBounds = [];
 
+    private int NextAttributeIndex;
+
     private readonly DesignCanvas RootCanvas = new();
+
+    private static readonly string[] AttributeNames =
+    [
+        "Age",
+        "Gender",
+        "Town",
+        "Postcode",
+        "Income",
+        "Occupation",
+        "Children",
+        "House Value",
+        "Marital Status",
+        "Length of Residence"
+    ];
+
+    private void AddAttribute()
+    {
+        var name =
+            AttributeNames[
+                NextAttributeIndex];
+
+        NextAttributeIndex =
+            (NextAttributeIndex + 1)
+            % AttributeNames.Length;
+
+        RootCanvas.AddAttribute(
+            new AttributeNode
+            {
+                Name = name,
+                Left = 20 +
+                       (RootCanvas.AttributeCount * 15),
+
+                Top = 20 +
+                      (RootCanvas.AttributeCount * 15),
+
+                ZIndex =
+                    RootCanvas.MaxZIndex + 1
+            });
+
+        RefreshBounds();
+    }
+
+    private void DeleteAttribute(Guid id)
+    {
+        StatusMessage = $"Delete {id}";
+
+        if (RootCanvas.RemoveAttribute(id))
+        {
+            StatusMessage = $"Deleted {id}";
+
+            RefreshBounds();
+        }
+        else
+        {
+            StatusMessage = $"Not found {id}";
+        }
+    }
 
     private void AddNode(string type)
     {
@@ -165,10 +229,13 @@
                 Left = 50 + (RootCanvas.NodeCount * 20),
                 Top = 50 + (RootCanvas.NodeCount * 20),
                 Width = 300,
-                Height = 200
+                Height = 200,
+                ZIndex = RootCanvas.MaxZIndex + 1
             };
 
         RootCanvas.AddNode(node);
+
+        SelectedId = node.Id;
 
         RefreshBounds();
     }
@@ -189,37 +256,6 @@
         node.ZIndex =
             RootCanvas.MaxZIndex + 1;
     }
-
-    private void DeleteSelected()
-    {
-        if (SelectedId is null)
-        {
-            return;
-        }
-
-        DeleteNode(SelectedId.Value);
-    }
-
-    // private void DeleteSelected()
-    // {
-    //     if (SelectedNode is null)
-    //     {
-    //         return;
-    //     }
-
-    //     var collection =
-    //         FindNodeCollection(
-    //             SelectedNode.Id);
-
-    //     if (collection is null)
-    //     {
-    //         return;
-    //     }
-
-    //     collection.Remove(SelectedNode);
-
-    //     SelectedId = null;
-    // }
 
     private void DeleteNode(Guid id)
     {
@@ -261,7 +297,39 @@
     {
         DraggingId = info.Id;
 
-        StatusMessage = $"Begin drag {info.Id.ToString()[..8]}";
+        AttributeOffsetX =
+            info.OffsetX;
+
+        AttributeOffsetY =
+            info.OffsetY;
+
+        var attribute =
+            RootCanvas.FindAttribute(
+                info.Id);
+
+        if (attribute is not null)
+        {
+            var rootCanvas =
+                CanvasBounds[Guid.Empty];
+
+            Designer.GhostAttribute =
+                new AttributeNode
+                {
+                    Name = attribute.Name,
+                    Left = (int)(
+                        info.ClientX -
+                        rootCanvas.Left -
+                        AttributeOffsetX),
+                    Top = (int)(
+                        info.ClientY -
+                        rootCanvas.Top -
+                        AttributeOffsetY),
+                    ZIndex = 100000
+                };
+        }
+
+        StatusMessage =
+            $"Begin drag {info.Id.ToString()[..8]}";
     }
 
     private void UpdateDrag(MouseDragInfo info)
@@ -273,6 +341,25 @@
 
         LastDragX = info.ClientX;
         LastDragY = info.ClientY;
+
+        if (Designer.GhostAttribute is not null)
+        {
+            var rootCanvas =
+                CanvasBounds[
+                    Guid.Empty];
+
+            Designer.GhostAttribute.Left =
+                (int)(
+                    LastDragX -
+                    rootCanvas.Left -
+                    AttributeOffsetX);
+
+            Designer.GhostAttribute.Top =
+                (int)(
+                    LastDragY -
+                    rootCanvas.Top -
+                    AttributeOffsetY);
+        }
 
         DropTargetId = null;
 
@@ -351,13 +438,14 @@
         // ===== END TEMPORARY HIT TEST DEBUG =====
     }
 
-
     private void EndDrag(Guid id)
     {
         LastDropTargetId = DropTargetId;
 
         DraggingId = null;
         DropTargetId = null;
+
+        Designer.GhostAttribute = null;
 
         if (LastDropTargetId is null)
         {
@@ -366,9 +454,39 @@
         }
 
         var draggedNode =
-            RootCanvas.ExtractNode(id);
+            RootCanvas.FindNode(id);
 
-        if (draggedNode is null)
+        if (draggedNode is not null)
+        {
+            EndNodeDrag(
+                draggedNode);
+
+            return;
+        }
+
+        var draggedAttribute =
+            RootCanvas.FindAttribute(id);
+
+        if (draggedAttribute is not null)
+        {
+            EndAttributeDrag(
+                draggedAttribute);
+
+            return;
+        }
+
+        StatusMessage =
+            "Unknown drag item";
+    }
+
+    private void EndNodeDrag(
+        LogicNode draggedNode)
+    {
+        var extractedNode =
+            RootCanvas.ExtractNode(
+                draggedNode.Id);
+
+        if (extractedNode is null)
         {
             return;
         }
@@ -379,26 +497,29 @@
         {
             targetNode =
                 RootCanvas.FindNode(
-                    LastDropTargetId.Value);
+                    LastDropTargetId!.Value);
 
             if (targetNode is null)
             {
                 return;
             }
 
-            if (targetNode.Id == draggedNode.Id)
+            if (targetNode.Id ==
+                extractedNode.Id)
             {
                 StatusMessage =
                     "Cannot drop onto itself";
+
                 return;
             }
 
             if (RootCanvas.IsDescendant(
-                    draggedNode,
+                    extractedNode,
                     targetNode.Id))
             {
                 StatusMessage =
                     "Cannot drop onto descendant";
+
                 return;
             }
         }
@@ -408,35 +529,43 @@
         if (targetNode is null)
         {
             targetCanvas =
-                CanvasBounds[Guid.Empty];
+                CanvasBounds[
+                    Guid.Empty];
         }
         else
         {
             targetCanvas =
-                CanvasBounds[targetNode.Id];
+                CanvasBounds[
+                    targetNode.Id];
         }
 
         var relativeX =
-            (int)(LastDragX - targetCanvas.Left);
+            (int)(LastDragX -
+                  targetCanvas.Left);
 
         var relativeY =
-            (int)(LastDragY - targetCanvas.Top);
+            (int)(LastDragY -
+                  targetCanvas.Top);
 
-        draggedNode.Left =
-            Math.Max(0, relativeX);
+        extractedNode.Left =
+            Math.Max(
+                0,
+                relativeX);
 
-        draggedNode.Top =
-            Math.Max(0, relativeY);
+        extractedNode.Top =
+            Math.Max(
+                0,
+                relativeY);
 
         if (targetNode is null)
         {
             RootCanvas.AddNode(
-                draggedNode);
+                extractedNode);
         }
         else
         {
             targetNode.Canvas.AddNode(
-                draggedNode);
+                extractedNode);
         }
 
         RefreshBounds();
@@ -446,6 +575,75 @@
                 ? "Dropped on root canvas"
                 : $"Dropped on {targetNode.Type}";
     }
+
+    private void EndAttributeDrag(
+        AttributeNode attribute)
+    {
+        var sourceCanvas =
+            RootCanvas.FindAttributeCanvas(
+                attribute.Id);
+
+        if (sourceCanvas is null)
+        {
+            return;
+        }
+
+        var extractedAttribute =
+            sourceCanvas.ExtractAttribute(
+                attribute.Id);
+
+        if (extractedAttribute is null)
+        {
+            return;
+        }
+
+        DesignCanvas targetCanvas;
+
+        if (LastDropTargetId == Guid.Empty)
+        {
+            targetCanvas = RootCanvas;
+        }
+        else
+        {
+            var targetNode =
+                RootCanvas.FindNode(
+                    LastDropTargetId!.Value);
+
+            if (targetNode is null)
+            {
+                return;
+            }
+
+            targetCanvas =
+                targetNode.Canvas;
+        }
+
+        var canvasBounds =
+            CanvasBounds[
+                LastDropTargetId!.Value];
+
+        extractedAttribute.Left =
+            Math.Max(
+                0,
+                (int)(
+                    LastDragX -
+                    canvasBounds.Left -
+                    AttributeOffsetX));
+
+        extractedAttribute.Top =
+            Math.Max(
+                0,
+                (int)(
+                    LastDragY -
+                    canvasBounds.Top -
+                    AttributeOffsetY));
+
+        targetCanvas.AddAttribute(
+            extractedAttribute);
+
+        RefreshBounds();
+    }
+
 
     private void BeginMove(MouseMoveInfo info)
     {
