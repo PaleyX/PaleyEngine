@@ -141,6 +141,9 @@
     private double LastDragX;
     private double LastDragY;
 
+    private double AttributeOffsetX;
+    private double AttributeOffsetY;
+
     private double MoveStartX;
     private double MoveStartY;
 
@@ -333,7 +336,14 @@
     {
         DraggingId = info.Id;
 
-        StatusMessage = $"Begin drag {info.Id.ToString()[..8]}";
+        AttributeOffsetX =
+            info.OffsetX;
+
+        AttributeOffsetY =
+            info.OffsetY;
+
+        StatusMessage =
+            $"Begin drag {info.Id.ToString()[..8]}";
     }
 
     private void UpdateDrag(MouseDragInfo info)
@@ -606,10 +616,20 @@
                 LastDropTargetId!.Value];
 
         extractedAttribute.Left =
-            (int)(LastDragX - canvasBounds.Left);
+            Math.Max(
+                0,
+                (int)(
+                    LastDragX -
+                    canvasBounds.Left -
+                    AttributeOffsetX));
 
         extractedAttribute.Top =
-            (int)(LastDragY - canvasBounds.Top);
+            Math.Max(
+                0,
+                (int)(
+                    LastDragY -
+                    canvasBounds.Top -
+                    AttributeOffsetY));
 
         targetCanvas.AddAttribute(
             extractedAttribute);

@@ -14,7 +14,9 @@
      @onpointerup="OnPointerUp">
     
     <button class="attribute-close"
-            @onclick="Close">
+            @onclick="Close"
+            @onclick:stopPropagation="true"
+            @onmousedown:stopPropagation="true">
         ×
     </button>
 
@@ -50,20 +52,20 @@
 
     private ElementReference _attributeBox;
 
-    private async Task OnDragMouseDown(
-        MouseEventArgs e)
+    private async Task OnDragMouseDown(MouseEventArgs e)
     {
         await DragStarted.InvokeAsync(
             new MouseDragInfo
             {
                 Id = Attribute.Id,
                 ClientX = e.ClientX,
-                ClientY = e.ClientY
+                ClientY = e.ClientY,
+                OffsetX = e.OffsetX,
+                OffsetY = e.OffsetY
             });
     }
 
-    private async Task OnDragMouseMove(
-        MouseEventArgs e)
+    private async Task OnDragMouseMove(MouseEventArgs e)
     {
         await DragMoved.InvokeAsync(
             new MouseDragInfo
