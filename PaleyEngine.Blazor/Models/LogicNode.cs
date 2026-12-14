@@ -1,16 +1,8 @@
 ﻿namespace PaleyEngine.Blazor.Models;
 
-public sealed class LogicNode : ILogicNode
+public sealed class LogicNode : ContainerNode
 {
-    public Guid Id { get; init; } = Guid.NewGuid();
-
     public string Type { get; set; } = "AND";
-
-    public int ZIndex { get; set; } = 0;
-
-    public int Left { get; set; }
-
-    public int Top { get; set; }
 
     public int Width { get; set; } = 300;
 
