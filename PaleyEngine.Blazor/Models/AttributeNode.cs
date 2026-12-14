@@ -2,7 +2,11 @@
 
 public sealed class AttributeNode : LeafNode
 {
-    public string Name { get; set; } = "";
+    public override string Name
+    {
+        get;
+        set;
+    } = "";
 
     public const int Width = 120;
 
