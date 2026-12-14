@@ -187,12 +187,17 @@ public sealed class DesignCanvas
             id);
     }
 
-    public DesignCanvas? FindAttributeCanvas(
-        Guid attributeId)
+    //public DesignCanvas? FindAttributeCanvas(
+    //    Guid attributeId)
+    //{
+    //    return FindAttributeCanvas(
+    //        attributeId,
+    //        this);
+    //}
+
+    public DesignCanvas? FindAttributeCanvas(Guid attributeId)
     {
-        return FindAttributeCanvas(
-            attributeId,
-            this);
+        return FindCanvas<AttributeNode>(attributeId);
     }
 
     public int GetDepth(Guid nodeId)
@@ -224,31 +229,31 @@ public sealed class DesignCanvas
         return Extract<AttributeNode>(id);
     }
 
-    private DesignCanvas? FindAttributeCanvas(
-        Guid attributeId,
-        DesignCanvas canvas)
-    {
-        if (canvas.Attributes.Any(
-                a => a.Id == attributeId))
-        {
-            return canvas;
-        }
+    //private DesignCanvas? FindAttributeCanvas(
+    //    Guid attributeId,
+    //    DesignCanvas canvas)
+    //{
+    //    if (canvas.Attributes.Any(
+    //            a => a.Id == attributeId))
+    //    {
+    //        return canvas;
+    //    }
 
-        foreach (var node in canvas.LogicNodes)
-        {
-            var owner =
-                FindAttributeCanvas(
-                    attributeId,
-                    node.Canvas);
+    //    foreach (var node in canvas.LogicNodes)
+    //    {
+    //        var owner =
+    //            FindAttributeCanvas(
+    //                attributeId,
+    //                node.Canvas);
 
-            if (owner is not null)
-            {
-                return owner;
-            }
-        }
+    //        if (owner is not null)
+    //        {
+    //            return owner;
+    //        }
+    //    }
 
-        return null;
-    }
+    //    return null;
+    //}
 
     private int GetDepth(
         IEnumerable<LogicNode> nodes,
@@ -450,6 +455,13 @@ public sealed class DesignCanvas
         return node;
     }
 
+    public DesignCanvas? FindCanvas<T>(Guid id) where T : class, ILogicNode
+    {
+        return Find<T>(id) is null
+            ? null
+            : FindCanvas(id);
+    }
+
     public bool Remove(Guid id)
     {
         return RemoveNode(id) || RemoveAttribute(id);
@@ -487,5 +499,10 @@ public sealed class DesignCanvas
         }
 
         return null;
+    }
+
+    public DesignCanvas? FindOwnerCanvas(Guid id)
+    {
+        return FindCanvas(id);
     }
 }
