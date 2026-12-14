@@ -1,8 +1,13 @@
 ﻿namespace PaleyEngine.Blazor.Models;
 
-public abstract class ContainerNode : ILogicNode
+public abstract class ContainerNode : IContainerNode
 {
     public Guid Id { get; init; } = Guid.NewGuid();
+
+    public abstract DesignCanvas Canvas
+    {
+        get;
+    }
 
     public int Left { get; set; }
 

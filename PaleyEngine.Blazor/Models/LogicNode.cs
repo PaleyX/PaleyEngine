@@ -8,5 +8,8 @@ public sealed class LogicNode : ContainerNode
 
     public int Height { get; set; } = 200;
 
-    public DesignCanvas Canvas { get; } = new();
+    public override DesignCanvas Canvas
+    {
+        get;
+    } = new();
 }

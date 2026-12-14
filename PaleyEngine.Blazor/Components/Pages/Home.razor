@@ -464,13 +464,22 @@
             return;
         }
 
-        var draggedAttribute =
-            RootCanvas.FindAttribute(id);
+        // var draggedAttribute =
+        //     RootCanvas.FindAttribute(id);
 
-        if (draggedAttribute is not null)
+        // if (draggedAttribute is not null)
+        // {
+        //     EndAttributeDrag(
+        //         draggedAttribute);
+
+        //     return;
+        // }
+
+        var draggedLeaf = RootCanvas.Find<ILeafNode>(id);
+
+        if (draggedLeaf is not null)
         {
-            EndAttributeDrag(
-                draggedAttribute);
+            EndLeafDrag(draggedLeaf);
 
             return;
         }
@@ -576,8 +585,38 @@
                 : $"Dropped on {targetNode.Type}";
     }
 
-    private void EndAttributeDrag(
-        AttributeNode attribute)
+    private DesignCanvas GetDropCanvas()
+    {
+        if (LastDropTargetId == Guid.Empty)
+        {
+            return RootCanvas;
+        }
+
+        var targetNode =
+            RootCanvas.FindNode(
+                LastDropTargetId!.Value);
+
+        if (targetNode is null)
+        {
+            return RootCanvas;
+        }
+
+        return targetNode.Canvas;
+    }
+
+    private void EndLeafDrag(ILeafNode leaf)
+    {
+        if (leaf is AttributeNode attribute)
+        {
+            EndAttributeDrag(attribute);
+
+            return;
+        }
+
+        throw new NotSupportedException(leaf.GetType().Name);
+    }
+
+    private void EndAttributeDrag(AttributeNode attribute)
     {
         var sourceCanvas =
             RootCanvas.FindAttributeCanvas(
@@ -597,26 +636,28 @@
             return;
         }
 
-        DesignCanvas targetCanvas;
+        // DesignCanvas targetCanvas;
 
-        if (LastDropTargetId == Guid.Empty)
-        {
-            targetCanvas = RootCanvas;
-        }
-        else
-        {
-            var targetNode =
-                RootCanvas.FindNode(
-                    LastDropTargetId!.Value);
+        // if (LastDropTargetId == Guid.Empty)
+        // {
+        //     targetCanvas = RootCanvas;
+        // }
+        // else
+        // {
+        //     var targetNode =
+        //         RootCanvas.FindNode(
+        //             LastDropTargetId!.Value);
 
-            if (targetNode is null)
-            {
-                return;
-            }
+        //     if (targetNode is null)
+        //     {
+        //         return;
+        //     }
 
-            targetCanvas =
-                targetNode.Canvas;
-        }
+        //     targetCanvas =
+        //         targetNode.Canvas;
+        // }
+
+        var targetCanvas = GetDropCanvas();
 
         var canvasBounds =
             CanvasBounds[

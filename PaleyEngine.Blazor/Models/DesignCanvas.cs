@@ -501,6 +501,11 @@ public sealed class DesignCanvas
         return null;
     }
 
+    public T? FindOwner<T>(Guid id) where T : class, ILogicNode
+    {
+        return Find<T>(id);
+    }
+
     public DesignCanvas? FindOwnerCanvas(Guid id)
     {
         return FindCanvas(id);
