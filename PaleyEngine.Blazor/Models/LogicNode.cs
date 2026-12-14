@@ -1,6 +1,6 @@
 ﻿namespace PaleyEngine.Blazor.Models;
 
-public sealed class LogicNode
+public sealed class LogicNode : ILogicNode
 {
     public Guid Id { get; init; } = Guid.NewGuid();
 
