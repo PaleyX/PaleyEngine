@@ -79,19 +79,24 @@ public sealed class DesignCanvas
     }
 
 
+    //public LogicNode? ExtractNode(Guid id)
+    //{
+    //    var node =
+    //        FindNode(id);
+
+    //    if (node is null)
+    //    {
+    //        return null;
+    //    }
+
+    //    RemoveNode(id);
+
+    //    return node;
+    //}
+
     public LogicNode? ExtractNode(Guid id)
     {
-        var node =
-            FindNode(id);
-
-        if (node is null)
-        {
-            return null;
-        }
-
-        RemoveNode(id);
-
-        return node;
+        return Extract<LogicNode>(id);
     }
 
     public int NodeCount =>
@@ -198,20 +203,25 @@ public sealed class DesignCanvas
             0);
     }
 
-    public AttributeNode? ExtractAttribute(
-        Guid id)
+    //public AttributeNode? ExtractAttribute(
+    //    Guid id)
+    //{
+    //    var attribute =
+    //        FindAttribute(id);
+
+    //    if (attribute is null)
+    //    {
+    //        return null;
+    //    }
+
+    //    RemoveAttribute(id);
+
+    //    return attribute;
+    //}
+
+    public AttributeNode? ExtractAttribute(Guid id)
     {
-        var attribute =
-            FindAttribute(id);
-
-        if (attribute is null)
-        {
-            return null;
-        }
-
-        RemoveAttribute(id);
-
-        return attribute;
+        return Extract<AttributeNode>(id);
     }
 
     private DesignCanvas? FindAttributeCanvas(
@@ -424,6 +434,25 @@ public sealed class DesignCanvas
     public T? Find<T>(Guid id) where T : class, ILogicNode
     {
         return Find(id) as T;
+    }
+
+    public T? Extract<T>(Guid id) where T : class, ILogicNode
+    {
+        var node = Find<T>(id);
+
+        if (node is null)
+        {
+            return null;
+        }
+
+        Remove(id);
+
+        return node;
+    }
+
+    public bool Remove(Guid id)
+    {
+        return RemoveNode(id) || RemoveAttribute(id);
     }
 
     public bool Contains(Guid id)
