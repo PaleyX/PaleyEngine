@@ -19,10 +19,7 @@
         NOT
     </button>
     
-    <button @onclick="DeleteSelected">
-        Delete
-    </button>
-    
+  
     <button @onclick="ShowTree">
         Tree
     </button>
@@ -190,20 +187,15 @@
             (NextAttributeIndex + 1)
             % AttributeNames.Length;
 
-        var targetCanvas =
-            SelectedNode is null
-                ? RootCanvas
-                : SelectedNode.Canvas;
-
-        targetCanvas.AddAttribute(
+        RootCanvas.AddAttribute(
             new AttributeNode
             {
                 Name = name,
                 Left = 20 +
-                       (targetCanvas.AttributeCount * 15),
+                       (RootCanvas.AttributeCount * 15),
 
                 Top = 20 +
-                      (targetCanvas.AttributeCount * 15),
+                      (RootCanvas.AttributeCount * 15),
 
                 ZIndex =
                     RootCanvas.MaxZIndex + 1
@@ -264,37 +256,6 @@
         node.ZIndex =
             RootCanvas.MaxZIndex + 1;
     }
-
-    private void DeleteSelected()
-    {
-        if (SelectedId is null)
-        {
-            return;
-        }
-
-        DeleteNode(SelectedId.Value);
-    }
-
-    // private void DeleteSelected()
-    // {
-    //     if (SelectedNode is null)
-    //     {
-    //         return;
-    //     }
-
-    //     var collection =
-    //         FindNodeCollection(
-    //             SelectedNode.Id);
-
-    //     if (collection is null)
-    //     {
-    //         return;
-    //     }
-
-    //     collection.Remove(SelectedNode);
-
-    //     SelectedId = null;
-    // }
 
     private void DeleteNode(Guid id)
     {
