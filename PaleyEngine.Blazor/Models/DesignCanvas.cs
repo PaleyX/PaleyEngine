@@ -100,9 +100,15 @@ public sealed class DesignCanvas
     public int AttributeCount =>
         _attributes.Count;
 
+    //public int MaxZIndex =>
+    //    Descendants().Any()
+    //        ? Descendants().Max(
+    //            n => n.ZIndex)
+    //        : 0;
+
     public int MaxZIndex =>
-        Descendants().Any()
-            ? Descendants().Max(
+        DescendantNodes().Any()
+            ? DescendantNodes().Max(
                 n => n.ZIndex)
             : 0;
 
@@ -122,6 +128,19 @@ public sealed class DesignCanvas
     public IEnumerable<LogicNode> Descendants()
     {
         return Descendants(_logicNodes);
+    }
+
+    public IEnumerable<ILogicNode> DescendantNodes()
+    {
+        foreach (var node in Descendants())
+        {
+            yield return node;
+        }
+
+        foreach (var attribute in DescendantAttributes())
+        {
+            yield return attribute;
+        }
     }
 
     public bool IsDescendant(LogicNode ancestor, Guid nodeId)
@@ -323,6 +342,29 @@ public sealed class DesignCanvas
         return false;
     }
 
+    private IEnumerable<AttributeNode>
+        DescendantAttributes()
+    {
+        return DescendantAttributes(this);
+    }
+
+    private IEnumerable<AttributeNode> DescendantAttributes(DesignCanvas canvas)
+    {
+        foreach (var attribute in canvas.Attributes)
+        {
+            yield return attribute;
+        }
+
+        foreach (var node in canvas.LogicNodes)
+        {
+            foreach (var child in DescendantAttributes(
+                         node.Canvas))
+            {
+                yield return child;
+            }
+        }
+    }
+
     private IEnumerable<LogicNode> Descendants(IEnumerable<LogicNode> nodes)
     {
         foreach (var node in nodes)
@@ -364,5 +406,11 @@ public sealed class DesignCanvas
         }
 
         return null;
+    }
+
+    public ILogicNode? Find(Guid id)
+    {
+        return Nodes.FirstOrDefault(
+            n => n.Id == id);
     }
 }
