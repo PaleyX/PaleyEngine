@@ -114,7 +114,8 @@ public sealed class DesignCanvas
 
     public LogicNode? FindNode(Guid id)
     {
-        return FindNode(_logicNodes, id);
+        //return FindNode(_logicNodes, id);
+        return Find<LogicNode>(id);
     }
 
     public AttributeNode? FindAttribute(Guid id)
@@ -410,7 +411,47 @@ public sealed class DesignCanvas
 
     public ILogicNode? Find(Guid id)
     {
-        return Nodes.FirstOrDefault(
-            n => n.Id == id);
+        return DescendantNodes()
+            .FirstOrDefault(
+                n => n.Id == id);
+    }
+
+    public T? Find<T>(Guid id) where T : class, ILogicNode
+    {
+        return Find(id) as T;
+    }
+
+    public bool Contains(Guid id)
+    {
+        return Find(id) is not null;
+    }
+
+    public DesignCanvas? FindCanvas(Guid id)
+    {
+        return FindCanvas(id, this);
+    }
+
+    private DesignCanvas? FindCanvas(Guid id, DesignCanvas canvas)
+    {
+        if (canvas.Nodes.Any(
+                n => n.Id == id))
+        {
+            return canvas;
+        }
+
+        foreach (var node in canvas.LogicNodes)
+        {
+            var owner =
+                FindCanvas(
+                    id,
+                    node.Canvas);
+
+            if (owner is not null)
+            {
+                return owner;
+            }
+        }
+
+        return null;
     }
 }
