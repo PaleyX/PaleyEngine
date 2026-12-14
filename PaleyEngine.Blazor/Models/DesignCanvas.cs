@@ -118,12 +118,17 @@ public sealed class DesignCanvas
         return Find<LogicNode>(id);
     }
 
+    //public AttributeNode? FindAttribute(Guid id)
+    //{
+    //    return FindAttribute(
+    //        _attributes,
+    //        _logicNodes,
+    //        id);
+    //}
+
     public AttributeNode? FindAttribute(Guid id)
     {
-        return FindAttribute(
-            _attributes,
-            _logicNodes,
-            id);
+        return Find<AttributeNode>(id);
     }
 
     public IEnumerable<LogicNode> Descendants()
@@ -262,30 +267,30 @@ public sealed class DesignCanvas
         return -1;
     }
 
-    private LogicNode? FindNode(
-        IEnumerable<LogicNode> nodes,
-        Guid id)
-    {
-        foreach (var node in nodes)
-        {
-            if (node.Id == id)
-            {
-                return node;
-            }
+    //private LogicNode? FindNode(
+    //    IEnumerable<LogicNode> nodes,
+    //    Guid id)
+    //{
+    //    foreach (var node in nodes)
+    //    {
+    //        if (node.Id == id)
+    //        {
+    //            return node;
+    //        }
 
-            var child =
-                FindNode(
-                    node.Canvas.LogicNodes,
-                    id);
+    //        var child =
+    //            FindNode(
+    //                node.Canvas.LogicNodes,
+    //                id);
 
-            if (child is not null)
-            {
-                return child;
-            }
-        }
+    //        if (child is not null)
+    //        {
+    //            return child;
+    //        }
+    //    }
 
-        return null;
-    }
+    //    return null;
+    //}
 
     private bool RemoveNode(
         List<LogicNode> nodes,
@@ -379,35 +384,35 @@ public sealed class DesignCanvas
         }
     }
 
-    private AttributeNode? FindAttribute(
-        IEnumerable<AttributeNode> attributes,
-        IEnumerable<LogicNode> nodes,
-        Guid id)
-    {
-        foreach (var attribute in attributes)
-        {
-            if (attribute.Id == id)
-            {
-                return attribute;
-            }
-        }
+    //private AttributeNode? FindAttribute(
+    //    IEnumerable<AttributeNode> attributes,
+    //    IEnumerable<LogicNode> nodes,
+    //    Guid id)
+    //{
+    //    foreach (var attribute in attributes)
+    //    {
+    //        if (attribute.Id == id)
+    //        {
+    //            return attribute;
+    //        }
+    //    }
 
-        foreach (var node in nodes)
-        {
-            var child =
-                FindAttribute(
-                    node.Canvas._attributes,
-                    node.Canvas._logicNodes,
-                    id);
+    //    foreach (var node in nodes)
+    //    {
+    //        var child =
+    //            FindAttribute(
+    //                node.Canvas._attributes,
+    //                node.Canvas._logicNodes,
+    //                id);
 
-            if (child is not null)
-            {
-                return child;
-            }
-        }
+    //        if (child is not null)
+    //        {
+    //            return child;
+    //        }
+    //    }
 
-        return null;
-    }
+    //    return null;
+    //}
 
     public ILogicNode? Find(Guid id)
     {
