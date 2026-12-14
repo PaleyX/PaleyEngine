@@ -494,4 +494,108 @@ public sealed class DesignCanvasTests
             root.FindAttribute(
                 attribute.Id));
     }
+
+    [Fact]
+    public void ExtractAttribute_ShouldReturnAttribute()
+    {
+        var canvas = new DesignCanvas();
+
+        var attribute =
+            new AttributeNode
+            {
+                Name = "Age"
+            };
+
+        canvas.AddAttribute(attribute);
+
+        var extracted =
+            canvas.ExtractAttribute(
+                attribute.Id);
+
+        Assert.Same(
+            attribute,
+            extracted);
+    }
+
+    [Fact]
+    public void ExtractAttribute_ShouldRemoveAttribute()
+    {
+        var canvas = new DesignCanvas();
+
+        var attribute =
+            new AttributeNode
+            {
+                Name = "Age"
+            };
+
+        canvas.AddAttribute(attribute);
+
+        canvas.ExtractAttribute(
+            attribute.Id);
+
+        Assert.Empty(
+            canvas.Attributes);
+    }
+
+    [Fact]
+    public void FindAttributeCanvas_ShouldReturnRootCanvas()
+    {
+        var root = new DesignCanvas();
+
+        var attribute =
+            new AttributeNode
+            {
+                Name = "Age"
+            };
+
+        root.AddAttribute(attribute);
+
+        var canvas =
+            root.FindAttributeCanvas(
+                attribute.Id);
+
+        Assert.Same(
+            root,
+            canvas);
+    }
+
+    [Fact]
+    public void FindAttributeCanvas_ShouldReturnNestedCanvas()
+    {
+        var root = new DesignCanvas();
+
+        var node =
+            new LogicNode();
+
+        var attribute =
+            new AttributeNode
+            {
+                Name = "Age"
+            };
+
+        node.Canvas.AddAttribute(
+            attribute);
+
+        root.AddNode(node);
+
+        var canvas =
+            root.FindAttributeCanvas(
+                attribute.Id);
+
+        Assert.Same(
+            node.Canvas,
+            canvas);
+    }
+
+    [Fact]
+    public void FindAttributeCanvas_ShouldReturnNull_WhenAttributeDoesNotExist()
+    {
+        var root = new DesignCanvas();
+
+        var canvas =
+            root.FindAttributeCanvas(
+                Guid.NewGuid());
+
+        Assert.Null(canvas);
+    }
 }

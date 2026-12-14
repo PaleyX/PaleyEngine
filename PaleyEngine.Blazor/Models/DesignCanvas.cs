@@ -151,12 +151,62 @@ public sealed class DesignCanvas
             id);
     }
 
+    public DesignCanvas? FindAttributeCanvas(
+        Guid attributeId)
+    {
+        return FindAttributeCanvas(
+            attributeId,
+            this);
+    }
+
     public int GetDepth(Guid nodeId)
     {
         return GetDepth(
             _logicNodes,
             nodeId,
             0);
+    }
+
+    public AttributeNode? ExtractAttribute(
+        Guid id)
+    {
+        var attribute =
+            FindAttribute(id);
+
+        if (attribute is null)
+        {
+            return null;
+        }
+
+        RemoveAttribute(id);
+
+        return attribute;
+    }
+
+    private DesignCanvas? FindAttributeCanvas(
+        Guid attributeId,
+        DesignCanvas canvas)
+    {
+        if (canvas.Attributes.Any(
+                a => a.Id == attributeId))
+        {
+            return canvas;
+        }
+
+        foreach (var node in canvas.LogicNodes)
+        {
+            var owner =
+                FindAttributeCanvas(
+                    attributeId,
+                    node.Canvas);
+
+            if (owner is not null)
+            {
+                return owner;
+            }
+        }
+
+        return null;
     }
 
     private int GetDepth(

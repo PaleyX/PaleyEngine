@@ -12,7 +12,10 @@
     {
         <AttributeBox
             Attribute="attribute"
-            CloseRequested="DeleteAttribute" />
+            CloseRequested="DeleteAttribute"
+            DragStarted="DragStarted"
+            DragMoved="DragMoved"
+            DragEnded="DragEnded" />
     }
 
     @foreach (var node in Canvas.LogicNodes)

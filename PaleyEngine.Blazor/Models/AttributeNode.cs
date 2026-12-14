@@ -12,4 +12,8 @@ public sealed class AttributeNode
     public int Top { get; set; }
 
     public int ZIndex { get; set; }
+
+    public const int Width = 120;
+
+    public const int Height = 50;
 }

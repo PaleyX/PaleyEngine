@@ -1,10 +1,17 @@
-﻿@using PaleyEngine.Blazor.Models
+﻿@inject IJSRuntime JS
+
+@using PaleyEngine.Blazor.Models
 
 <div class="attribute-box"
-     style="
-    left:@($"{Attribute.Left}px");
-    top:@($"{Attribute.Top}px");
-    z-index:@Attribute.ZIndex;">
+     @ref="_attributeBox"
+     style="left:@($"{Attribute.Left}px");
+            top:@($"{Attribute.Top}px");
+            z-index:@Attribute.ZIndex;"
+     @onmousedown="OnDragMouseDown"
+     @onmousemove="OnDragMouseMove"
+     @onmouseup="OnDragMouseUp"
+     @onpointerdown="OnPointerDown"
+     @onpointerup="OnPointerUp">
     
     <button class="attribute-close"
             @onclick="Close">
@@ -28,6 +35,83 @@
     [Parameter]
     public EventCallback<Guid> CloseRequested { get; set; }
 
+
+    [Parameter]
+    public EventCallback<MouseDragInfo>
+        DragStarted { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseDragInfo>
+        DragMoved { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid>
+        DragEnded { get; set; }
+
+    private ElementReference _attributeBox;
+
+    private async Task OnDragMouseDown(
+        MouseEventArgs e)
+    {
+        await DragStarted.InvokeAsync(
+            new MouseDragInfo
+            {
+                Id = Attribute.Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY
+            });
+    }
+
+    private async Task OnDragMouseMove(
+        MouseEventArgs e)
+    {
+        await DragMoved.InvokeAsync(
+            new MouseDragInfo
+            {
+                Id = Attribute.Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY
+            });
+    }
+
+    private async Task OnDragMouseUp(
+        MouseEventArgs e)
+    {
+        Console.WriteLine(
+            $"MouseUp {Attribute.Name}");
+
+        await DragEnded.InvokeAsync(
+            Attribute.Id);
+
+        Console.WriteLine(
+            $"DragEnded {Attribute.Name}");
+    }
+
+    private async Task OnPointerDown(
+        PointerEventArgs e)
+    {
+        await JS.InvokeVoidAsync(
+            "logicBoxCapture.capture",
+            _attributeBox,
+            e.PointerId);
+    }
+
+    private async Task OnPointerUp(
+        PointerEventArgs e)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.release",
+                _attributeBox,
+                e.PointerId);
+        }
+        catch
+        {
+            // Ignore
+        }
+    }
+
     private async Task Close()
     {
         await CloseRequested.InvokeAsync(Attribute.Id);
@@ -46,7 +130,13 @@
         justify-content: center;
         align-items: center;
         box-shadow: 2px 2px 4px #888;
+        user-select: none;
+        cursor: grab;
     }
+
+        .attribute-box:active {
+            cursor: grabbing;
+        }
 
     .attribute-close {
         position: absolute;
