@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using System.Linq;
 
 namespace PaleyEngine.Blazor.Models;
 
@@ -9,6 +10,11 @@ public sealed class DesignCanvas
 
     public IReadOnlyList<LogicNode> LogicNodes => _logicNodes;
     public IReadOnlyList<AttributeNode> Attributes => _attributes;
+
+    public IEnumerable<ILogicNode> Nodes =>
+        _logicNodes
+            .Cast<ILogicNode>()
+            .Concat(_attributes);
 
     public void AddAttribute(AttributeNode attribute)
     {
