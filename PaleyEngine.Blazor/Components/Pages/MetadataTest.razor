@@ -15,15 +15,49 @@
 
 @if (_attributes.Count > 0)
 {
-    <ul>
-        @foreach (var item in _attributes)
+    <table class="metadata-table">
+        <thead>
+        <tr>
+            <th>Id</th>
+            <th>Name</th>
+            <th>Group</th>
+            <th>Type</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        @foreach (var definition in _attributes)
         {
-            <li>
-                @item.Name
-            </li>
+            <tr>
+                <td>@definition.Id</td>
+                <td>@definition.Name</td>
+                <td>@definition.Group</td>
+                <td>@definition.Type</td>
+            </tr>
         }
-    </ul>
+        </tbody>
+    </table>
 }
+
+<style>
+    .metadata-table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 1rem;
+    }
+
+        .metadata-table th,
+        .metadata-table td {
+            border: 1px solid #d0d0d0;
+            padding: 4px 8px;
+            text-align: left;
+        }
+
+        .metadata-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+        }
+</style>
 
 @code
 {
