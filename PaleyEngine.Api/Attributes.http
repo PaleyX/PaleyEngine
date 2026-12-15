@@ -1,0 +1,4 @@
+### Get Attributes
+
+GET https://localhost:7205/attributes
+Accept: application/json

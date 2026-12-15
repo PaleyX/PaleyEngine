@@ -51,6 +51,23 @@ internal class PaleyDatabase
 
     private string DatabasePath { get; }
 
+    public IEnumerable<AttributeDefinition> GetAttributes()
+    {
+        foreach (var attribute in _attributes)
+        {
+            if (!attribute.Value.IsSystem)
+            {
+                yield return new AttributeDefinition
+                (
+                    attribute.Value.Id,
+                    attribute.Value.Description,
+                    attribute.Value.Group,
+                    attribute.Value.Type
+                );
+            }
+        }
+    }
+
     private void LoadNewDatabase(string path)
     {
         _attributes.Clear();
@@ -218,3 +235,9 @@ internal class PaleyDatabase
             throw new PaleyEngineException("Bad file length in info");
     }
 }
+
+public sealed record AttributeDefinition(
+    int Id,
+    string Name,
+    string? Group,
+    string Type);
