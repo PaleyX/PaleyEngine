@@ -1,0 +1,68 @@
+﻿@if (Visible)
+{
+    <div class="dialog-backdrop">
+        <div class="dialog-window">
+
+            <h3>
+                @AttributeName
+            </h3>
+
+            <p>
+                Value selection dialog
+            </p>
+
+            <button @onclick="Cancel">
+                Cancel
+            </button>
+
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public bool Visible
+    {
+        get;
+        set;
+    }
+
+    [Parameter]
+    public string AttributeName
+    {
+        get;
+        set;
+    } = "";
+
+    [Parameter]
+    public EventCallback CancelRequested
+    {
+        get;
+        set;
+    }
+
+    private async Task Cancel()
+    {
+        await CancelRequested
+            .InvokeAsync();
+    }
+}
+
+<style>
+    .dialog-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.25);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .dialog-window {
+        background: white;
+        border: 1px solid #cfcfcf;
+        padding: 16px;
+        min-width: 500px;
+    }
+</style>
