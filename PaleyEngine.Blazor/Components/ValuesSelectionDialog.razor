@@ -20,9 +20,52 @@
             }
             else
             {
-                <p>
+                <div class="values-summary">
                     Loaded @_values.Count values.
-                </p>
+
+                    <br />
+
+                    Selected @_selectedValues.Count values.
+                </div>
+
+                <div class="values-grid-container">
+
+                    <table class="values-grid">
+
+                        <thead>
+                        <tr>
+                            <th></th>
+                            <th>Value</th>
+                            <th>Description</th>
+                            <th>Tally</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        @foreach (var value in _values)
+                        {
+                            <tr>
+                                <td>
+                                    <input
+                                        type="checkbox"
+                                        checked="@_selectedValues.Contains(
+                                                     value.Value)"
+                                        @onchange="args =>
+                                            ToggleValue(
+                                                value.Value,
+                                                (bool?)args.Value == true)" />
+                                </td>
+
+                                <td>@value.Value</td>
+                                <td>@value.Description</td>
+                                <td>@value.Tally</td>
+                            </tr>
+                        }
+                        </tbody>
+
+                    </table>
+
+                </div>
             }
 
             <button @onclick="Cancel">
@@ -45,6 +88,7 @@
     public EventCallback CancelRequested { get; set; }
 
     private readonly List<ValueDefinition> _values = [];
+    private readonly HashSet<string> _selectedValues = [];
 
     private bool IsLoading;
     private bool _wasVisible;
@@ -80,6 +124,18 @@
 
         await CancelRequested.InvokeAsync();
     }
+
+    private void ToggleValue(string value, bool selected)
+    {
+        if (selected)
+        {
+            _selectedValues.Add(value);
+        }
+        else
+        {
+            _selectedValues.Remove(value);
+        }
+    }
 }
 
 <style>
@@ -98,4 +154,33 @@
         padding: 16px;
         min-width: 500px;
     }
+
+    .values-summary {
+        margin-bottom: 10px;
+    }
+
+    .values-grid-container {
+        height: 500px;
+        overflow: auto;
+        border: 1px solid #d0d0d0;
+    }
+
+    .values-grid {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+        .values-grid th {
+            position: sticky;
+            top: 0;
+            background: white;
+            border-bottom: 1px solid #d0d0d0;
+            text-align: left;
+            padding: 4px 8px;
+        }
+
+        .values-grid td {
+            padding: 4px 8px;
+            border-bottom: 1px solid #eeeeee;
+        }
 </style>
