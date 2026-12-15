@@ -38,57 +38,100 @@
     </pre>
 }
 
-<div class="page-layout">
-
-    <LogicCanvas
-        Canvas="RootCanvas"
-        Designer="Designer"
-        OwnerNodeId="Guid.Empty"
-        Clicked="SelectNode"
-        DragStarted="BeginDrag"
-        DragMoved="UpdateDrag"
-        DragEnded="EndDrag"
-        MoveStarted="BeginMove"
-        MoveMoved="UpdateMove"
-        MoveEnded="EndMove"
-        ResizeStarted="BeginResize"
-        ResizeMoved="UpdateResize"
-        ResizeEnded="EndResize"
-        CloseRequested="DeleteNode"
-        CanvasBoundsChanged="UpdateCanvasBounds"
-        DeleteAttributeRequested="DeleteAttribute" />
-
-    <div class="status-bar">
-        <div>
-            Selected:
-            @(SelectedId?.ToString()[..8] ?? "None")
-
-            &nbsp;&nbsp;&nbsp;
-
-            Dragging:
-            @(DraggingId?.ToString()[..8] ?? "None")
-
-            &nbsp;&nbsp;&nbsp;
-
-            Moving:
-            @(MovingId?.ToString()[..8] ?? "None")
-        </div>
-
-        <div>
-            @StatusMessage
-        </div>
+<div class="designer-layout">
+    
+    <div class="attribute-panel">
+        <AttributeTree />
     </div>
 
+    <div class="designer-panel">
+
+        <LogicCanvas
+            Canvas="RootCanvas"
+            Designer="Designer"
+            OwnerNodeId="Guid.Empty"
+            Clicked="SelectNode"
+            DragStarted="BeginDrag"
+            DragMoved="UpdateDrag"
+            DragEnded="EndDrag"
+            MoveStarted="BeginMove"
+            MoveMoved="UpdateMove"
+            MoveEnded="EndMove"
+            ResizeStarted="BeginResize"
+            ResizeMoved="UpdateResize"
+            ResizeEnded="EndResize"
+            CloseRequested="DeleteNode"
+            CanvasBoundsChanged="UpdateCanvasBounds"
+            DeleteAttributeRequested="DeleteAttribute"/>
+
+        <div class="status-bar">
+            <div>
+                Selected:
+                @(SelectedId?.ToString()[..8] ?? "None")
+
+                &nbsp;&nbsp;&nbsp;
+
+                Dragging:
+                @(DraggingId?.ToString()[..8] ?? "None")
+
+                &nbsp;&nbsp;&nbsp;
+
+                Moving:
+                @(MovingId?.ToString()[..8] ?? "None")
+            </div>
+
+            <div>
+                @StatusMessage
+            </div>
+        </div>
+    </div>
 </div>
 
 
 <style>
-.page-layout {
+/* .page-layout {
     display: flex;
     flex-direction: column;
     /* height: calc(100vh - 100px); */
     height: calc(100vh - 150px);
-}
+} */
+
+    .designer-layout {
+        display: flex;
+        height: calc(100vh - 150px);
+    }
+
+    .attribute-panel {
+        width: 250px;
+        border-right: 1px solid #d0d0d0;
+        background: #fafafa;
+        overflow: auto;
+    }
+
+    .designer-panel {
+        flex: 1;
+    }
+
+    .attribute-tree {
+        padding: 10px;
+    }
+
+    .group-title {
+        font-weight: 600;
+        margin-top: 10px;
+        margin-bottom: 5px;
+        color: #2f3f4f;
+    }
+
+    .attribute {
+        padding: 4px 4px 4px 20px;
+        cursor: pointer;
+    }
+
+        .attribute:hover {
+            background: #eef5fb;
+        }
+
 
 .status-bar {
     padding: 10px;
