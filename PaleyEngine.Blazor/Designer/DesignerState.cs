@@ -13,4 +13,6 @@ public sealed class DesignerState
     public long BoundsVersion { get; set; }
 
     public AttributeNode? GhostAttribute { get; set; }
+
+    public TreeAttributeDragInfo? TreeAttributeDrag { get; set; }
 }

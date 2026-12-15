@@ -15,13 +15,8 @@
 
         @foreach (var definition in _attributes)
         {
-            <div class="attribute">
-                <span class="attribute-icon">
-                    <AttributeIcon />
-                </span>
-
-                <span>@definition.Name</span>
-            </div>
+            <TreeAttributeDragItem
+                Definition="definition" />
         }
 
     </div>
@@ -39,33 +34,6 @@
         margin-bottom: 5px;
         color: #2f3f4f;
     }
-
-    .attribute {
-        padding: 4px 4px 4px 20px;
-        cursor: pointer;
-    }
-
-        .attribute:hover {
-            background: #eef5fb;
-        }
-
-    .attribute-icon {
-        display: inline-flex;
-        width: 16px;
-        height: 16px;
-        margin-right: 6px;
-        align-items: center;
-        justify-content: center;
-        color: #9aaabc;
-    }
-
-        .attribute-icon svg {
-            width: 12px;
-            height: 12px;
-            fill: none;
-            stroke: currentColor;
-            stroke-width: 1.3;
-        }
 </style>
 
 @code
