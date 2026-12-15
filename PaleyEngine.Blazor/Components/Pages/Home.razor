@@ -402,6 +402,8 @@
 
     private void UpdateTreeAttributeDrag(TreeAttributeDragInfo info)
     {
+        Designer.DraggingTreeAttribute = info;
+
         if (Designer.GhostAttribute is null)
         {
             return;
@@ -424,8 +426,79 @@
 
     private void EndTreeAttributeDrag(AttributeDefinition definition)
     {
-        Designer.DraggingTreeAttribute = null;
+        if (DropTargetId is null)
+        {
+            Designer.GhostAttribute = null;
+            Designer.DraggingTreeAttribute = null;
+
+            return;
+        }
+
+        DesignCanvas targetCanvas;
+        CanvasHitTestInfo canvasBounds;
+
+        if (DropTargetId == Guid.Empty)
+        {
+            targetCanvas = RootCanvas;
+
+            canvasBounds = CanvasBounds[Guid.Empty];
+        }
+        else
+        {
+            var targetNode =
+                RootCanvas.FindNode(
+                    DropTargetId.Value);
+
+            if (targetNode is null)
+            {
+                return;
+            }
+
+            targetCanvas = targetNode.Canvas;
+
+            canvasBounds =
+                CanvasBounds[
+                    DropTargetId.Value];
+        }
+
+        var dragInfo = Designer.DraggingTreeAttribute;
+
+        if (dragInfo is null)
+        {
+            return;
+        }
+
+        var attribute =
+            new AttributeNode
+            {
+                Name = definition.Name,
+
+                Left =
+                    Math.Max(
+                        0,
+                        (int)(
+                            dragInfo.ClientX -
+                            canvasBounds.Left -
+                            dragInfo.OffsetX)),
+
+                Top =
+                    Math.Max(
+                        0,
+                        (int)(
+                            dragInfo.ClientY -
+                            canvasBounds.Top -
+                            dragInfo.OffsetY)),
+
+                ZIndex = targetCanvas.MaxZIndex + 1
+            };
+
+        targetCanvas.AddAttribute(attribute);
+
         Designer.GhostAttribute = null;
+        Designer.DraggingTreeAttribute = null;
+        DropTargetId = null;
+
+        RefreshBounds();
     }
 
     private void BeginDrag(MouseDragInfo info)
