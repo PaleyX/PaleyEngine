@@ -5,56 +5,70 @@
 
 <PageTitle>PaleyEngine</PageTitle>
 
-<div class="toolbar">
+<div class="home-page">
+    <div class="toolbar">
 
-    <button @onclick='() => AddNode("AND")'>
-        AND
-    </button>
+        <AppToolBar />
 
-    <button @onclick='() => AddNode("OR")'>
-        OR
-    </button>
+        <div class="toolbar-separator"></div>
 
-    <button @onclick='() => AddNode("NOT")'>
-        NOT
-    </button>
-    
-  
-    <button @onclick="ShowTree">
-        Tree
-    </button>
-    
-    <button @onclick="AddAttribute">
-        Attribute
-    </button>
-</div>
+        <button @onclick='() => AddNode("AND")'>
+            AND
+        </button>
 
-@if (!string.IsNullOrWhiteSpace(TreeText))
-{
-    <pre class="tree-preview">
-@TreeText
-    </pre>
-}
+        <button @onclick='() => AddNode("OR")'>
+            OR
+        </button>
 
-<div class="page-layout">
+        <button @onclick='() => AddNode("NOT")'>
+            NOT
+        </button>
+        
+        <button @onclick="AddAttribute">
+            Attribute
+        </button>
+        
+        <div class="toolbar-separator"></div>
 
-    <LogicCanvas
-        Canvas="RootCanvas"
-        Designer="Designer"
-        OwnerNodeId="Guid.Empty"
-        Clicked="SelectNode"
-        DragStarted="BeginDrag"
-        DragMoved="UpdateDrag"
-        DragEnded="EndDrag"
-        MoveStarted="BeginMove"
-        MoveMoved="UpdateMove"
-        MoveEnded="EndMove"
-        ResizeStarted="BeginResize"
-        ResizeMoved="UpdateResize"
-        ResizeEnded="EndResize"
-        CloseRequested="DeleteNode"
-        CanvasBoundsChanged="UpdateCanvasBounds"
-        DeleteAttributeRequested="DeleteAttribute" />
+        <button @onclick="ShowTree">
+            Tree
+        </button>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(TreeText))
+    {
+        <pre class="tree-preview">
+    @TreeText
+        </pre>
+    }
+
+    <div class="content-area">
+
+        <div class="tree-area">
+            <AttributeTree/>
+        </div>
+
+        <div class="designer-area">
+
+            <LogicCanvas
+                Canvas="RootCanvas"
+                Designer="Designer"
+                OwnerNodeId="Guid.Empty"
+                Clicked="SelectNode"
+                DragStarted="BeginDrag"
+                DragMoved="UpdateDrag"
+                DragEnded="EndDrag"
+                MoveStarted="BeginMove"
+                MoveMoved="UpdateMove"
+                MoveEnded="EndMove"
+                ResizeStarted="BeginResize"
+                ResizeMoved="UpdateResize"
+                ResizeEnded="EndResize"
+                CloseRequested="DeleteNode"
+                CanvasBoundsChanged="UpdateCanvasBounds"
+                DeleteAttributeRequested="DeleteAttribute"/>
+        </div>
+    </div>
 
     <div class="status-bar">
         <div>
@@ -76,23 +90,51 @@
             @StatusMessage
         </div>
     </div>
-
 </div>
 
-
 <style>
-.page-layout {
-    display: flex;
-    flex-direction: column;
-    /* height: calc(100vh - 100px); */
-    height: calc(100vh - 150px);
-}
+    .home-page {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
 
-.status-bar {
-    padding: 10px;
-    border-top: 1px solid #ccc;
-    background: white;
-}
+/*     .content-area {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        gap: 8px;
+    } */
+
+    .content-area {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        gap: 8px;
+        padding: 8px;
+    }
+
+    .tree-area {
+        width: 250px;
+        border: 1px solid #cfcfcf;
+        background: white;
+        overflow: auto;
+    }
+
+
+    .designer-area {
+        flex: 1;
+        border: 1px solid #cfcfcf;
+        background: white;
+        overflow: hidden;
+    }
+
+    .status-bar {
+        flex-shrink: 0;
+        padding: 6px 8px;
+        border-top: 1px solid #cfcfcf;
+        background: #fafafa;
+    }
 
 .tree-preview {
     margin: 10px;
@@ -102,6 +144,39 @@
     font-family: Consolas, monospace;
     white-space: pre-wrap;
 }
+
+    .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px;
+        border-bottom: 1px solid #d0d0d0;
+        background: #fafafa;
+    }
+
+        .toolbar button {
+            min-width: 70px;
+            padding: 4px 10px;
+            border: 1px solid #c8c8c8;
+            background: white;
+            cursor: pointer;
+        }
+
+            .toolbar button:hover {
+                background: #eef5fb;
+            }
+
+            .toolbar button:active {
+                background: #dfeaf6;
+            }
+
+    .toolbar-separator {
+        width: 1px;
+        height: 22px;
+        background: #d0d0d0;
+        margin-left: 4px;
+        margin-right: 4px;
+    }
 </style>
 
 @code

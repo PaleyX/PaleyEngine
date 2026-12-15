@@ -23,12 +23,19 @@
     </button>
 
     <div class="attribute-icon">
-        ◆
+        <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 20
+                 c0-4 3-7 8-7
+                 s8 3 8 7" />
+        </svg>
     </div>
 
-    <div class="attribute-name">
+    <div class="attribute-name"
+         title="@Attribute.Name">
         @Attribute.Name
     </div>
+
 </div>
 
 @code
@@ -150,20 +157,29 @@
         position: absolute;
         width: 120px;
         height: 50px;
-        border: 1px solid black;
-        background: white;
+        background: #eef5fb;
+        border: 1px solid #a7bfd8;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+        /* border: 1px solid black; */
+        /* background: white; */
         display: flex;
         flex-direction: column;
         justify-content: center;
         align-items: center;
-        box-shadow: 2px 2px 4px #888;
+        /* box-shadow: 2px 2px 4px #888; */
         user-select: none;
         cursor: grab;
+        overflow: hidden;
     }
 
         .attribute-box:active {
             cursor: grabbing;
         }
+
+        .attribute-box:hover {
+            box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+        }
+
 
     .attribute-close {
         position: absolute;
@@ -171,16 +187,33 @@
         right: 2px;
         width: 18px;
         height: 18px;
-        padding: 0;
+        border: none;
+        background: transparent;
+        color: #666;
         font-size: 12px;
+        cursor: pointer;
     }
 
-    .attribute-icon {
-        font-size: 12px;
+        .attribute-close:hover {
+            color: #d32f2f;
+        }
+
+    .attribute-icon svg {
+        width: 18px;
+        height: 18px;
+        stroke: #7fa4c8;
+        fill: none;
+        stroke-width: 2;
     }
 
     .attribute-name {
         font-size: 12px;
-        font-weight: bold;
+        font-weight: 600;
+        color: #2f3f4f;
+        max-width: 100px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: center;
     }
 </style>

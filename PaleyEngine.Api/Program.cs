@@ -91,6 +91,31 @@ public class Program
                 }
             });
 
+        app.MapGet(
+            "/attributes",
+            (PaleyEngine engine) =>
+            {
+                return engine.GetAttributes()
+                    .Select(a => new
+                    {
+                        a.Id,
+                        a.Name,
+                        a.Group,
+                        a.Type
+                    });
+            });
+
+        //app.MapGet(
+        //    "/attributes/{id}/values",
+        //    (int id, PaleyEngine engine) =>
+        //    {
+        //        return engine.GetValues(id)
+        //            .Select(v => new
+        //            {
+        //                v.Value
+        //            });
+        //    });
+
         app.Run();
     }
 

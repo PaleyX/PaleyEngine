@@ -62,6 +62,20 @@ public sealed class PaleyEngine
     }
 
     /// <summary>
+    /// Returns the non-system attributes defined by the database.
+    /// The returned definitions contain only metadata required by
+    /// consumers such as the API and query designer.
+    /// </summary>
+    /// <returns>
+    /// A sequence of attribute definitions describing the available
+    /// queryable attributes.
+    /// </returns>
+    public IEnumerable<AttributeDefinition> GetAttributes()
+    {
+        return _database.GetAttributes();
+    }
+
+    /// <summary>
     /// Enumerates the permanent URNs belonging to a selection.
     ///
     /// The returned sequence contains one URN for each record represented

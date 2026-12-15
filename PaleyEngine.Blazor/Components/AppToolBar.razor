@@ -1,0 +1,21 @@
+﻿@inject NavigationManager Navigation
+
+@* <div class="toolbar">
+ *@
+    <button @onclick='() => NavigateTo("/")'>
+        Designer
+    </button>
+
+    <button @onclick='() => NavigateTo("/querytest")'>
+        Query Test
+    </button>
+
+@* </div>
+ *@
+@code
+{
+    private void NavigateTo(string url)
+    {
+        Navigation.NavigateTo(url);
+    }
+}

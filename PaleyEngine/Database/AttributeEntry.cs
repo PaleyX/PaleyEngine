@@ -11,12 +11,14 @@ internal class AttributeEntry
         Id = Convert.ToInt32(element.Attribute("id")!.Value);
         Description = element.Attribute("name")!.Value;
         Group = element.Attribute("group") == null ? null : element.Attribute("group")!.Value;
+        Type = element.Attribute("type")!.Value;
         IsSystem = Convert.ToBoolean(element.Attribute("system")!.Value);
     }
 
     internal int Id { get; }
     internal string Description { get; }
     internal string? Group { get; }
+    internal string Type { get; }
     internal bool IsSystem { get; }
 
 
