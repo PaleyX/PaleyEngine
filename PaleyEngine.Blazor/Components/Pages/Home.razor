@@ -45,7 +45,10 @@
     <div class="content-area">
 
         <div class="tree-area">
-            <AttributeTree/>
+            <AttributeTree
+                DragStarted="BeginTreeAttributeDrag"
+                DragMoved="UpdateTreeAttributeDrag"
+                DragEnded="EndTreeAttributeDrag" />
         </div>
 
         <div class="designer-area">
@@ -69,6 +72,13 @@
                 DeleteAttributeRequested="DeleteAttribute"/>
         </div>
     </div>
+    
+    @if (Designer.GhostAttribute is not null)
+    {
+        <AttributeBox
+            Attribute="Designer.GhostAttribute"
+            IsGhost="true" />
+    }
 
     <div class="status-bar">
         <div>
@@ -97,6 +107,7 @@
         display: flex;
         flex-direction: column;
         height: 100%;
+        position: relative;
     }
 
 /*     .content-area {
@@ -368,15 +379,134 @@
             ? null
             : RootCanvas.FindNode(SelectedId.Value);
 
+    private void BeginTreeAttributeDrag(TreeAttributeDragInfo info)
+    {
+        Designer.DraggingTreeAttribute = info;
+
+        Designer.GhostAttribute =
+            new AttributeNode
+            {
+                Name = info.Attribute.Name,
+                Left = (int)(
+                    info.ClientX -
+                    info.OffsetX),
+                Top = (int)(
+                    info.ClientY -
+                    info.OffsetY),
+                ZIndex = 100000
+            };
+
+        StatusMessage =
+            $"Dragging {info.Attribute.Name}";
+    }
+
+    private void UpdateTreeAttributeDrag(TreeAttributeDragInfo info)
+    {
+        Designer.DraggingTreeAttribute = info;
+
+        if (Designer.GhostAttribute is null)
+        {
+            return;
+        }
+
+        Designer.GhostAttribute.Left =
+            (int)(
+                info.ClientX -
+                info.OffsetX);
+
+        Designer.GhostAttribute.Top =
+            (int)(
+                info.ClientY -
+                info.OffsetY);
+
+        UpdateDropTarget(
+            info.ClientX,
+            info.ClientY);
+    }
+
+    private void EndTreeAttributeDrag(AttributeDefinition definition)
+    {
+        if (DropTargetId is null)
+        {
+            Designer.GhostAttribute = null;
+            Designer.DraggingTreeAttribute = null;
+
+            return;
+        }
+
+        DesignCanvas targetCanvas;
+        CanvasHitTestInfo canvasBounds;
+
+        if (DropTargetId == Guid.Empty)
+        {
+            targetCanvas = RootCanvas;
+
+            canvasBounds = CanvasBounds[Guid.Empty];
+        }
+        else
+        {
+            var targetNode =
+                RootCanvas.FindNode(
+                    DropTargetId.Value);
+
+            if (targetNode is null)
+            {
+                return;
+            }
+
+            targetCanvas = targetNode.Canvas;
+
+            canvasBounds =
+                CanvasBounds[
+                    DropTargetId.Value];
+        }
+
+        var dragInfo = Designer.DraggingTreeAttribute;
+
+        if (dragInfo is null)
+        {
+            return;
+        }
+
+        var attribute =
+            new AttributeNode
+            {
+                Name = definition.Name,
+
+                Left =
+                    Math.Max(
+                        0,
+                        (int)(
+                            dragInfo.ClientX -
+                            canvasBounds.Left -
+                            dragInfo.OffsetX)),
+
+                Top =
+                    Math.Max(
+                        0,
+                        (int)(
+                            dragInfo.ClientY -
+                            canvasBounds.Top -
+                            dragInfo.OffsetY)),
+
+                ZIndex = targetCanvas.MaxZIndex + 1
+            };
+
+        targetCanvas.AddAttribute(attribute);
+
+        Designer.GhostAttribute = null;
+        Designer.DraggingTreeAttribute = null;
+        DropTargetId = null;
+
+        RefreshBounds();
+    }
+
     private void BeginDrag(MouseDragInfo info)
     {
         DraggingId = info.Id;
 
-        AttributeOffsetX =
-            info.OffsetX;
-
-        AttributeOffsetY =
-            info.OffsetY;
+        AttributeOffsetX = info.OffsetX;
+        AttributeOffsetY = info.OffsetY;
 
         var attribute =
             RootCanvas.FindAttribute(
@@ -393,11 +523,9 @@
                     Name = attribute.Name,
                     Left = (int)(
                         info.ClientX -
-                        rootCanvas.Left -
                         AttributeOffsetX),
                     Top = (int)(
                         info.ClientY -
-                        rootCanvas.Top -
                         AttributeOffsetY),
                     ZIndex = 100000
                 };
@@ -405,6 +533,45 @@
 
         StatusMessage =
             $"Begin drag {info.Id.ToString()[..8]}";
+    }
+
+    private void UpdateDropTarget(double clientX, double clientY)
+    {
+        Designer.DropTargetId = null;
+
+        var bestDepth = -1;
+
+        foreach (var canvas in CanvasBounds.Values)
+        {
+            var withinX =
+                clientX >= canvas.Left &&
+                clientX <= canvas.Left + canvas.Width;
+
+            var withinY =
+                clientY >= canvas.Top &&
+                clientY <= canvas.Top + canvas.Height;
+
+            if (!withinX || !withinY)
+            {
+                continue;
+            }
+
+            var depth =
+                canvas.Id == Guid.Empty
+                    ? -1
+                    : RootCanvas.GetDepth(canvas.Id);
+
+            if (depth > bestDepth)
+            {
+                bestDepth = depth;
+                Designer.DropTargetId = canvas.Id;
+            }
+        }
+
+        if (Designer.DropTargetId is null)
+        {
+            Designer.DropTargetId = Guid.Empty;
+        }
     }
 
     private void UpdateDrag(MouseDragInfo info)
@@ -419,98 +586,20 @@
 
         if (Designer.GhostAttribute is not null)
         {
-            var rootCanvas =
-                CanvasBounds[
-                    Guid.Empty];
-
             Designer.GhostAttribute.Left =
                 (int)(
                     LastDragX -
-                    rootCanvas.Left -
                     AttributeOffsetX);
 
             Designer.GhostAttribute.Top =
                 (int)(
                     LastDragY -
-                    rootCanvas.Top -
                     AttributeOffsetY);
         }
 
-        DropTargetId = null;
-
-        var bestDepth = -1;
-
-        // TODO JP-016:
-        // Temporary hit-testing diagnostics.
-        // Remove once nested drag/drop has been stable
-        // through several development sessions.
-        // ===== BEGIN TEMPORARY HIT TEST DEBUG =====
-
-        var matches =
-            new List<string>();
-
-        // ===== END TEMPORARY HIT TEST DEBUG =====
-
-        foreach (var canvas in CanvasBounds.Values)
-        {
-            if (canvas.Id == info.Id)
-            {
-                continue;
-            }
-
-            var withinX =
-                info.ClientX >= canvas.Left &&
-                info.ClientX <= canvas.Left + canvas.Width;
-
-            var withinY =
-                info.ClientY >= canvas.Top &&
-                info.ClientY <= canvas.Top + canvas.Height;
-
-            if (!withinX || !withinY)
-            {
-                continue;
-            }
-
-            var depth =
-                canvas.Id == Guid.Empty
-                    ? -1
-                    : RootCanvas.GetDepth(canvas.Id);
-
-            // TODO JP-016:
-            // Temporary hit-testing diagnostics.
-            // Remove once nested drag/drop has been stable
-            // through several development sessions.            // ===== BEGIN TEMPORARY HIT TEST DEBUG =====
-
-            matches.Add(
-                $"{canvas.Id.ToString()[..8]}:{depth}");
-
-            // ===== END TEMPORARY HIT TEST DEBUG =====
-
-            if (depth > bestDepth)
-            {
-                bestDepth = depth;
-                DropTargetId = canvas.Id;
-            }
-        }
-
-        if (DropTargetId is null &&
-            DraggingId is not null)
-        {
-            DropTargetId = Guid.Empty;
-        }
-
-        // TODO JP-016:
-        // Temporary hit-testing diagnostics.
-        // Remove once nested drag/drop has been stable
-        // through several development sessions.
-        // ===== BEGIN TEMPORARY HIT TEST DEBUG =====
-
-        StatusMessage =
-            $"Matches={string.Join(" | ", matches)} " +
-            $"Target={DropTargetId?.ToString()[..8] ?? "None"} " +
-            $"Depth={bestDepth}";
-
-        // ===== END TEMPORARY HIT TEST DEBUG =====
+        UpdateDropTarget(
+            info.ClientX,
+            info.ClientY);
     }
 
     private void EndDrag(Guid id)

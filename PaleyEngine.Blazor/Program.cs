@@ -16,6 +16,13 @@ public class Program
                     new Uri("https://localhost:7205");
             });
 
+        builder.Services.AddHttpClient<MetadataService>(
+            client =>
+            {
+                client.BaseAddress =
+                    new Uri("https://localhost:7205");
+            });
+
         // Add services to the container.
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();

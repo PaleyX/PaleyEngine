@@ -1,41 +1,27 @@
-﻿<div class="attribute-tree">
+﻿@using PaleyEngine.Blazor.Components.Icons
+@using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Services
+
+@inject MetadataService MetadataService
+
+<div class="attribute-tree">
 
     <div class="group">
+
         <div class="group-title">
-            Demographics
+            <span class="tree-icon">🌍</span>
+            <span>Attributes</span>
         </div>
 
-        <div class="attribute">
-            Age
-        </div>
+        @foreach (var definition in _attributes)
+        {
+            <TreeAttributeDragItem
+                Definition="definition"
+                DragStarted="DragStarted"
+                DragMoved="DragMoved"
+                DragEnded="DragEnded" />
+        }
 
-        <div class="attribute">
-            Gender
-        </div>
-    </div>
-
-    <div class="group">
-        <div class="group-title">
-            Geography
-        </div>
-
-        <div class="attribute">
-            Town
-        </div>
-
-        <div class="attribute">
-            Postcode Area
-        </div>
-    </div>
-
-    <div class="group">
-        <div class="group-title">
-            Media
-        </div>
-
-        <div class="attribute">
-            Newspaper
-        </div>
     </div>
 
 </div>
@@ -51,13 +37,25 @@
         margin-bottom: 5px;
         color: #2f3f4f;
     }
-
-    .attribute {
-        padding: 4px 4px 4px 20px;
-        cursor: pointer;
-    }
-
-        .attribute:hover {
-            background: #eef5fb;
-        }
 </style>
+
+@code
+{
+    private readonly List<AttributeDefinition>
+        _attributes = [];
+
+    [Parameter]
+    public EventCallback<TreeAttributeDragInfo> DragStarted { get; set; }
+
+    [Parameter]
+    public EventCallback<TreeAttributeDragInfo> DragMoved { get; set; }
+
+    [Parameter]
+    public EventCallback<AttributeDefinition> DragEnded { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _attributes.AddRange(
+            await MetadataService.GetAttributesAsync());
+    }
+}

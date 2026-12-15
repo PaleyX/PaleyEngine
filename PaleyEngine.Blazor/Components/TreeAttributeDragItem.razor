@@ -1,0 +1,136 @@
+﻿@inject IJSRuntime JS
+
+@using Microsoft.AspNetCore.Components.Web
+
+@using PaleyEngine.Blazor.Components.Icons
+@using PaleyEngine.Blazor.Models
+
+<div class="attribute"
+     @ref="_attribute"
+     @onpointerdown="OnPointerDown"
+     @onpointermove="OnPointerMove"
+     @onpointerup="OnPointerUp">
+
+    <span class="attribute-icon">
+        <AttributeIcon />
+    </span>
+
+    <span>@Definition.Name</span>
+
+</div>
+
+<style>
+    .attribute {
+        padding: 4px 4px 4px 20px;
+        cursor: pointer;
+        user-select: none;
+        touch-action: none;
+    }
+
+        .attribute:hover {
+            background: #eef5fb;
+        }
+
+    .attribute-icon {
+        display: inline-flex;
+        width: 16px;
+        height: 16px;
+        margin-right: 6px;
+        align-items: center;
+        justify-content: center;
+        color: #9aaabc;
+    }
+
+        .attribute-icon svg {
+            width: 12px;
+            height: 12px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.3;
+        }
+</style>
+
+@code
+{
+    private ElementReference _attribute;
+
+    [Parameter]
+    public AttributeDefinition Definition
+    {
+        get;
+        set;
+    } = null!;
+
+    [Parameter]
+    public EventCallback<TreeAttributeDragInfo>
+        DragStarted
+    {
+        get;
+        set;
+    }
+
+    [Parameter]
+    public EventCallback<TreeAttributeDragInfo>
+        DragMoved
+    {
+        get;
+        set;
+    }
+
+    [Parameter]
+    public EventCallback<AttributeDefinition>
+        DragEnded
+    {
+        get;
+        set;
+    }
+
+    private async Task OnPointerDown(PointerEventArgs e)
+    {
+        await JS.InvokeVoidAsync(
+            "logicBoxCapture.capture",
+            _attribute,
+            e.PointerId);
+
+        await DragStarted.InvokeAsync(
+            new TreeAttributeDragInfo
+            {
+                Attribute = Definition,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY,
+                OffsetX = AttributeNode.Width / 2.0,
+                OffsetY = AttributeNode.Height / 2.0
+            });
+    }
+
+    private async Task OnPointerMove(PointerEventArgs e)
+    {
+        await DragMoved.InvokeAsync(
+            new TreeAttributeDragInfo
+            {
+                Attribute = Definition,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY,
+                OffsetX = AttributeNode.Width / 2.0,
+                OffsetY = AttributeNode.Height / 2.0
+            });
+    }
+
+    private async Task OnPointerUp(PointerEventArgs e)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.release",
+                _attribute,
+                e.PointerId);
+        }
+        catch
+        {
+            // Ignore
+        }
+
+        await DragEnded.InvokeAsync(
+            Definition);
+    }
+}

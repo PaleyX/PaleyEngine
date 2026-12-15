@@ -18,13 +18,13 @@
             DragEnded="DragEnded" />
     }
     
-    @if (OwnerNodeId == Guid.Empty &&
+@*     @if (OwnerNodeId == Guid.Empty &&
          Designer.GhostAttribute is not null)
     {
         <AttributeBox
             Attribute="Designer.GhostAttribute"
             IsGhost="true" />
-    }
+    } *@
 
     @foreach (var node in Canvas.LogicNodes)
     {
