@@ -2,11 +2,9 @@
 
 namespace PaleyEngine.Blazor.Services;
 
-public sealed class MetadataService(
-    HttpClient httpClient)
+public sealed class MetadataService(HttpClient httpClient)
 {
-    public async Task<List<AttributeDefinition>>
-        GetAttributesAsync()
+    public async Task<List<AttributeDefinition>> GetAttributesAsync()
     {
         var attributes =
             await httpClient.GetFromJsonAsync<
@@ -17,4 +15,17 @@ public sealed class MetadataService(
                ?? throw new InvalidOperationException(
                    "No response returned.");
     }
+
+    public async Task<List<ValueDefinition>> GetValuesAsync(string attributeName)
+    {
+        var values =
+            await httpClient.GetFromJsonAsync<
+                List<ValueDefinition>>(
+                $"/attributes/{Uri.EscapeDataString(attributeName)}/values");
+
+        return values
+               ?? throw new InvalidOperationException(
+                   "No response returned.");
+    }
+
 }

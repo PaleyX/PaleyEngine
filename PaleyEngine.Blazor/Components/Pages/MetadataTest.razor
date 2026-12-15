@@ -30,13 +30,43 @@
         {
             <tr>
                 <td>@definition.Id</td>
-                <td>@definition.Name</td>
+                <td>
+                    <button @onclick="() => LoadValues(definition.Name)">
+                        @definition.Name
+                    </button>
+                </td>
                 <td>@definition.Group</td>
                 <td>@definition.Type</td>
             </tr>
         }
         </tbody>
     </table>
+
+    @if (_values.Count > 0)
+    {
+        <h4>Values</h4>
+
+        <table class="metadata-table">
+            <thead>
+            <tr>
+                <th>Value</th>
+                <th>Description</th>
+                <th>Tally</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            @foreach (var value in _values)
+            {
+                <tr>
+                    <td>@value.Value</td>
+                    <td>@value.Description</td>
+                    <td>@value.Tally</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
 }
 
 <style>
@@ -61,14 +91,22 @@
 
 @code
 {
-    private readonly List<AttributeDefinition>
-        _attributes = [];
+    private readonly List<AttributeDefinition> _attributes = [];
+    private readonly List<ValueDefinition> _values = [];
 
     private async Task LoadAttributes()
     {
         _attributes.Clear();
 
-        _attributes.AddRange(
-            await MetadataService.GetAttributesAsync());
+        _attributes.AddRange(await MetadataService.GetAttributesAsync());
+    }
+
+    private async Task LoadValues(string attributeName)
+    {
+        _values.Clear();
+
+        _values.AddRange(
+            await MetadataService.GetValuesAsync(
+                attributeName));
     }
 }
