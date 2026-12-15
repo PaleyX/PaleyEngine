@@ -1,4 +1,9 @@
-﻿@if (Visible)
+﻿@using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Services
+
+@inject MetadataService MetadataService
+
+@if (Visible)
 {
     <div class="dialog-backdrop">
         <div class="dialog-window">
@@ -7,9 +12,18 @@
                 @AttributeName
             </h3>
 
-            <p>
-                Value selection dialog
-            </p>
+            @if (IsLoading)
+            {
+                <p>
+                    Loading values...
+                </p>
+            }
+            else
+            {
+                <p>
+                    Loaded @_values.Count values.
+                </p>
+            }
 
             <button @onclick="Cancel">
                 Cancel
@@ -22,30 +36,49 @@
 @code
 {
     [Parameter]
-    public bool Visible
-    {
-        get;
-        set;
-    }
+    public bool Visible { get; set; }
 
     [Parameter]
-    public string AttributeName
-    {
-        get;
-        set;
-    } = "";
+    public string AttributeName { get; set; } = "";
 
     [Parameter]
-    public EventCallback CancelRequested
+    public EventCallback CancelRequested { get; set; }
+
+    private readonly List<ValueDefinition> _values = [];
+
+    private bool IsLoading;
+    private bool _wasVisible;
+
+    protected override async Task OnParametersSetAsync()
     {
-        get;
-        set;
+        if (!Visible || _wasVisible)
+        {
+            return;
+        }
+
+        _wasVisible = true;
+
+        IsLoading = true;
+
+        try
+        {
+            _values.Clear();
+
+            _values.AddRange(
+                await MetadataService.GetValuesAsync(
+                    AttributeName));
+        }
+        finally
+        {
+            IsLoading = false;
+        }
     }
 
     private async Task Cancel()
     {
-        await CancelRequested
-            .InvokeAsync();
+        _wasVisible = false;
+
+        await CancelRequested.InvokeAsync();
     }
 }
 
