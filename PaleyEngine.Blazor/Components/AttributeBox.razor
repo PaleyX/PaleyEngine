@@ -35,6 +35,12 @@
          title="@Attribute.Name">
         @Attribute.Name
     </div>
+    @if (Attribute.SelectedValues.Count > 0)
+    {
+        <div class="attribute-values">
+            @Attribute.SelectedValues.Count values
+        </div>
+    }
 
 </div>
 
@@ -215,5 +221,10 @@
         overflow: hidden;
         text-overflow: ellipsis;
         text-align: center;
+    }
+
+    .attribute-values {
+        font-size: 11px;
+        color: #6f7f8f;
     }
 </style>

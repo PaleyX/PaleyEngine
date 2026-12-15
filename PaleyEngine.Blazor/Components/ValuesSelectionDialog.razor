@@ -68,9 +68,17 @@
                 </div>
             }
 
-            <button @onclick="Cancel">
-                Cancel
-            </button>
+            <div class="dialog-buttons">
+
+                <button @onclick="Ok">
+                    OK
+                </button>
+
+                <button @onclick="Cancel">
+                    Cancel
+                </button>
+
+            </div>
 
         </div>
     </div>
@@ -87,6 +95,9 @@
     [Parameter]
     public EventCallback CancelRequested { get; set; }
 
+    [Parameter]
+    public EventCallback<List<string>> OkRequested { get; set; }
+    
     private readonly List<ValueDefinition> _values = [];
     private readonly HashSet<string> _selectedValues = [];
 
@@ -125,6 +136,11 @@
         await CancelRequested.InvokeAsync();
     }
 
+    private async Task Ok()
+    {
+        await OkRequested.InvokeAsync([.. _selectedValues]);
+    }
+
     private void ToggleValue(string value, bool selected)
     {
         if (selected)
@@ -142,6 +158,7 @@
     .dialog-backdrop {
         position: fixed;
         inset: 0;
+        z-index: 1000000;
         background: rgba(0,0,0,0.25);
         display: flex;
         justify-content: center;
@@ -149,6 +166,8 @@
     }
 
     .dialog-window {
+        position: relative;
+        z-index: 1000001;
         background: white;
         border: 1px solid #cfcfcf;
         padding: 16px;
@@ -183,4 +202,11 @@
             padding: 4px 8px;
             border-bottom: 1px solid #eeeeee;
         }
+
+    .dialog-buttons {
+        margin-top: 12px;
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+    }
 </style>

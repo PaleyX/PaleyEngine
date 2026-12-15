@@ -33,10 +33,6 @@
         <button @onclick="ShowTree">
             Tree
         </button>
-        
-        <button @onclick="OpenValuesDialog">
-            Values
-        </button>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(TreeText))
@@ -86,8 +82,10 @@
     
     <ValuesSelectionDialog
         Visible="ShowValuesDialog"
-        AttributeName="Town"
-        CancelRequested="CloseValuesDialog" />
+        AttributeName="@DialogAttributeName"
+        CancelRequested="CloseValuesDialog"
+        OkRequested="SaveValues" />
+
 
     <div class="status-bar">
         <div>
@@ -260,6 +258,7 @@
 
     private bool ShowValuesDialog;
     private string DialogAttributeName = "";
+    private AttributeNode? EditingAttribute;
 
     private static readonly string[] AttributeNames =
     [
@@ -506,6 +505,15 @@
 
         targetCanvas.AddAttribute(attribute);
 
+        // Show ValuesSelectionDialog
+        EditingAttribute = attribute;
+
+        DialogAttributeName =
+            attribute.Name;
+
+        ShowValuesDialog = true;
+
+        // Clean up
         Designer.GhostAttribute = null;
         Designer.DraggingTreeAttribute = null;
         DropTargetId = null;
@@ -1075,14 +1083,38 @@
         TreeText = RootCanvas.ToDebugString();
     }
 
-    private void OpenValuesDialog()
+    private void SaveValues(List<string> values)
     {
-        DialogAttributeName = "Gender";
-        ShowValuesDialog = true;
+        if (EditingAttribute is not null)
+        {
+            EditingAttribute.SelectedValues.Clear();
+
+            EditingAttribute.SelectedValues.AddRange(values);
+        }
+
+        ShowValuesDialog = false;
+        EditingAttribute = null;
+
+        RefreshBounds();
     }
 
     private void CloseValuesDialog()
     {
         ShowValuesDialog = false;
+
+        if (EditingAttribute is null)
+        {
+            return;
+        }
+
+        var ownerCanvas =
+            RootCanvas.FindAttributeCanvas(
+                EditingAttribute.Id);
+
+        ownerCanvas?.RemoveAttribute(EditingAttribute.Id);
+
+        EditingAttribute = null;
+
+        RefreshBounds();
     }
 }
