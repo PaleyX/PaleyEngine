@@ -5,139 +5,124 @@
 
 <PageTitle>PaleyEngine</PageTitle>
 
-<AppToolBar />
+<div class="home-page">
+    <AppToolBar />
 
-<div class="toolbar">
+    <div class="toolbar">
 
-    <button @onclick='() => AddNode("AND")'>
-        AND
-    </button>
+        <button @onclick='() => AddNode("AND")'>
+            AND
+        </button>
 
-    <button @onclick='() => AddNode("OR")'>
-        OR
-    </button>
+        <button @onclick='() => AddNode("OR")'>
+            OR
+        </button>
 
-    <button @onclick='() => AddNode("NOT")'>
-        NOT
-    </button>
-    
-  
-    <button @onclick="ShowTree">
-        Tree
-    </button>
-    
-    <button @onclick="AddAttribute">
-        Attribute
-    </button>
-</div>
-
-@if (!string.IsNullOrWhiteSpace(TreeText))
-{
-    <pre class="tree-preview">
-@TreeText
-    </pre>
-}
-
-<div class="designer-layout">
-    
-    <div class="attribute-panel">
-        <AttributeTree />
+        <button @onclick='() => AddNode("NOT")'>
+            NOT
+        </button>
+        
+        <button @onclick="ShowTree">
+            Tree
+        </button>
+        
+        <button @onclick="AddAttribute">
+            Attribute
+        </button>
     </div>
 
-    <div class="designer-panel">
+    @if (!string.IsNullOrWhiteSpace(TreeText))
+    {
+        <pre class="tree-preview">
+    @TreeText
+        </pre>
+    }
 
-        <LogicCanvas
-            Canvas="RootCanvas"
-            Designer="Designer"
-            OwnerNodeId="Guid.Empty"
-            Clicked="SelectNode"
-            DragStarted="BeginDrag"
-            DragMoved="UpdateDrag"
-            DragEnded="EndDrag"
-            MoveStarted="BeginMove"
-            MoveMoved="UpdateMove"
-            MoveEnded="EndMove"
-            ResizeStarted="BeginResize"
-            ResizeMoved="UpdateResize"
-            ResizeEnded="EndResize"
-            CloseRequested="DeleteNode"
-            CanvasBoundsChanged="UpdateCanvasBounds"
-            DeleteAttributeRequested="DeleteAttribute"/>
+    <div class="content-area">
+        
+        <div class="tree-area">
+            <AttributeTree />
+        </div>
 
-        <div class="status-bar">
-            <div>
-                Selected:
-                @(SelectedId?.ToString()[..8] ?? "None")
+        <div class="designer-area">
 
-                &nbsp;&nbsp;&nbsp;
+            <LogicCanvas
+                Canvas="RootCanvas"
+                Designer="Designer"
+                OwnerNodeId="Guid.Empty"
+                Clicked="SelectNode"
+                DragStarted="BeginDrag"
+                DragMoved="UpdateDrag"
+                DragEnded="EndDrag"
+                MoveStarted="BeginMove"
+                MoveMoved="UpdateMove"
+                MoveEnded="EndMove"
+                ResizeStarted="BeginResize"
+                ResizeMoved="UpdateResize"
+                ResizeEnded="EndResize"
+                CloseRequested="DeleteNode"
+                CanvasBoundsChanged="UpdateCanvasBounds"
+                DeleteAttributeRequested="DeleteAttribute"/>
+        </div>
+    </div>
+    
+    <div class="status-bar">
+        <div>
+            Selected:
+            @(SelectedId?.ToString()[..8] ?? "None")
 
-                Dragging:
-                @(DraggingId?.ToString()[..8] ?? "None")
+            &nbsp;&nbsp;&nbsp;
 
-                &nbsp;&nbsp;&nbsp;
+            Dragging:
+            @(DraggingId?.ToString()[..8] ?? "None")
 
-                Moving:
-                @(MovingId?.ToString()[..8] ?? "None")
-            </div>
+            &nbsp;&nbsp;&nbsp;
 
-            <div>
-                @StatusMessage
-            </div>
+            Moving:
+            @(MovingId?.ToString()[..8] ?? "None")
+        </div>
+
+        <div>
+            @StatusMessage
         </div>
     </div>
 </div>
 
-
 <style>
-/* .page-layout {
-    display: flex;
-    flex-direction: column;
-    /* height: calc(100vh - 100px); */
-    height: calc(100vh - 150px);
-} */
-
-    .designer-layout {
+    .home-page {
         display: flex;
-        height: calc(100vh - 150px);
+        flex-direction: column;
+        height: 100%;
     }
 
-    .attribute-panel {
+    .content-area {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        gap: 8px;
+    }
+
+    .tree-area {
         width: 250px;
-        border-right: 1px solid #d0d0d0;
-        background: #fafafa;
+        border: 1px solid #cfcfcf;
+        background: white;
         overflow: auto;
     }
 
-    .designer-panel {
+
+    .designer-area {
         flex: 1;
+        border: 1px solid #cfcfcf;
+        background: white;
+        overflow: hidden;
     }
 
-    .attribute-tree {
+    .status-bar {
+        flex-shrink: 0;
         padding: 10px;
+        border-top: 1px solid #ccc;
+        background: white;
     }
-
-    .group-title {
-        font-weight: 600;
-        margin-top: 10px;
-        margin-bottom: 5px;
-        color: #2f3f4f;
-    }
-
-    .attribute {
-        padding: 4px 4px 4px 20px;
-        cursor: pointer;
-    }
-
-        .attribute:hover {
-            background: #eef5fb;
-        }
-
-
-.status-bar {
-    padding: 10px;
-    border-top: 1px solid #ccc;
-    background: white;
-}
 
 .tree-preview {
     margin: 10px;
