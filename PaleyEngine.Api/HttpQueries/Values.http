@@ -1,0 +1,4 @@
+### Get Values
+
+GET https://localhost:7205/attributes/Town/values
+Accept: application/json

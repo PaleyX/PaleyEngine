@@ -68,6 +68,24 @@ internal class PaleyDatabase
         }
     }
 
+    public IEnumerable<ValueDefinition> GetValues(string attributeName)
+    {
+        if (!_attributes.TryGetValue(attributeName, out var attribute))
+        {
+            throw new PaleyEngineException($"Unable to find attribute: {attributeName}");
+        }
+
+        foreach (var value in attribute.Values)
+        {
+            yield return new ValueDefinition
+            (
+                value.Value,
+                value.Description,
+                value.Tally
+            );
+        }
+    }
+
     private void LoadNewDatabase(string path)
     {
         _attributes.Clear();
@@ -241,3 +259,9 @@ public sealed record AttributeDefinition(
     string Name,
     string? Group,
     string Type);
+
+public sealed record ValueDefinition(
+    string Value,
+    string Description,
+    long Tally);
+
