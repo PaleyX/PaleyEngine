@@ -16,7 +16,10 @@
         @foreach (var definition in _attributes)
         {
             <TreeAttributeDragItem
-                Definition="definition" />
+                Definition="definition"
+                DragStarted="DragStarted"
+                DragMoved="DragMoved"
+                DragEnded="DragEnded" />
         }
 
     </div>
@@ -40,6 +43,15 @@
 {
     private readonly List<AttributeDefinition>
         _attributes = [];
+
+    [Parameter]
+    public EventCallback<TreeAttributeDragInfo> DragStarted { get; set; }
+
+    [Parameter]
+    public EventCallback<TreeAttributeDragInfo> DragMoved { get; set; }
+
+    [Parameter]
+    public EventCallback<AttributeDefinition> DragEnded { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

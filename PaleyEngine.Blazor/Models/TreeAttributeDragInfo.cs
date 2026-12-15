@@ -2,21 +2,9 @@
 
 public sealed class TreeAttributeDragInfo
 {
-    public AttributeDefinition Attribute
-    {
-        get;
-        init;
-    } = null!;
+    public AttributeDefinition Attribute { get; init; } = null!;
 
-    public double ClientX
-    {
-        get;
-        init;
-    }
+    public double ClientX { get; init; }
 
-    public double ClientY
-    {
-        get;
-        init;
-    }
+    public double ClientY { get; init; }
 }

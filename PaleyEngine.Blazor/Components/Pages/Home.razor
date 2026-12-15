@@ -45,7 +45,10 @@
     <div class="content-area">
 
         <div class="tree-area">
-            <AttributeTree/>
+            <AttributeTree
+                DragStarted="BeginTreeAttributeDrag"
+                DragMoved="UpdateTreeAttributeDrag"
+                DragEnded="EndTreeAttributeDrag" />
         </div>
 
         <div class="designer-area">
@@ -367,6 +370,52 @@
         SelectedId is null
             ? null
             : RootCanvas.FindNode(SelectedId.Value);
+
+    private void BeginTreeAttributeDrag(TreeAttributeDragInfo info)
+    {
+        Designer.DraggingTreeAttribute = info;
+
+        var rootCanvas = CanvasBounds[Guid.Empty];
+
+        Designer.GhostAttribute =
+            new AttributeNode
+            {
+                Name = info.Attribute.Name,
+                Left = (int)(
+                    info.ClientX -
+                    rootCanvas.Left),
+
+                Top = (int)(
+                    info.ClientY -
+                    rootCanvas.Top),
+
+                ZIndex = 100000
+            };
+
+        StatusMessage = $"Dragging {info.Attribute.Name}";
+    }
+
+    private void UpdateTreeAttributeDrag(TreeAttributeDragInfo info)
+    {
+        if (Designer.GhostAttribute is null)
+        {
+            return;
+        }
+
+        var rootCanvas = CanvasBounds[Guid.Empty];
+
+        Designer.GhostAttribute.Left =
+            (int)(info.ClientX - rootCanvas.Left);
+
+        Designer.GhostAttribute.Top =
+            (int)(info.ClientY - rootCanvas.Top);
+    }
+
+    private void EndTreeAttributeDrag(AttributeDefinition definition)
+    {
+        Designer.DraggingTreeAttribute = null;
+        Designer.GhostAttribute = null;
+    }
 
     private void BeginDrag(MouseDragInfo info)
     {
