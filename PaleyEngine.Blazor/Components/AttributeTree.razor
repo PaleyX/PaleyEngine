@@ -1,41 +1,23 @@
-﻿<div class="attribute-tree">
+﻿@using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Services
+
+@inject MetadataService MetadataService
+
+<div class="attribute-tree">
 
     <div class="group">
+
         <div class="group-title">
-            Demographics
+            Attributes
         </div>
 
-        <div class="attribute">
-            Age
-        </div>
+        @foreach (var definition in _attributes)
+        {
+            <div class="attribute">
+                @definition.Name
+            </div>
+        }
 
-        <div class="attribute">
-            Gender
-        </div>
-    </div>
-
-    <div class="group">
-        <div class="group-title">
-            Geography
-        </div>
-
-        <div class="attribute">
-            Town
-        </div>
-
-        <div class="attribute">
-            Postcode Area
-        </div>
-    </div>
-
-    <div class="group">
-        <div class="group-title">
-            Media
-        </div>
-
-        <div class="attribute">
-            Newspaper
-        </div>
     </div>
 
 </div>
@@ -61,3 +43,15 @@
             background: #eef5fb;
         }
 </style>
+
+@code
+{
+    private readonly List<AttributeDefinition>
+        _attributes = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _attributes.AddRange(
+            await MetadataService.GetAttributesAsync());
+    }
+}
