@@ -1,7 +1,7 @@
 ﻿@inject NavigationManager Navigation
 
-<div class="toolbar">
-
+@* <div class="toolbar">
+ *@
     <button @onclick='() => NavigateTo("/")'>
         Designer
     </button>
@@ -10,8 +10,8 @@
         Query Test
     </button>
 
-</div>
-
+@* </div>
+ *@
 @code
 {
     private void NavigateTo(string url)
