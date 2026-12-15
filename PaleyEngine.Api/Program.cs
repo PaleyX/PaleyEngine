@@ -105,16 +105,18 @@ public class Program
                     });
             });
 
-        //app.MapGet(
-        //    "/attributes/{id}/values",
-        //    (int id, PaleyEngine engine) =>
-        //    {
-        //        return engine.GetValues(id)
-        //            .Select(v => new
-        //            {
-        //                v.Value
-        //            });
-        //    });
+        app.MapGet(
+            "/attributes/{attributeDescription}/values",
+            (string attributeDescription, PaleyEngine engine) =>
+            {
+                return engine.GetValues(attributeDescription)
+                    .Select(v => new
+                    {
+                        v.Value,
+                        v.Description,
+                        v.Tally
+                    });
+            });
 
         app.Run();
     }

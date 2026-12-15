@@ -1,0 +1,212 @@
+﻿@using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Services
+
+@inject MetadataService MetadataService
+
+@if (Visible)
+{
+    <div class="dialog-backdrop">
+        <div class="dialog-window">
+
+            <h3>
+                @AttributeName
+            </h3>
+
+            @if (IsLoading)
+            {
+                <p>
+                    Loading values...
+                </p>
+            }
+            else
+            {
+                <div class="values-summary">
+                    Loaded @_values.Count values.
+
+                    <br />
+
+                    Selected @_selectedValues.Count values.
+                </div>
+
+                <div class="values-grid-container">
+
+                    <table class="values-grid">
+
+                        <thead>
+                        <tr>
+                            <th></th>
+                            <th>Value</th>
+                            <th>Description</th>
+                            <th>Tally</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        @foreach (var value in _values)
+                        {
+                            <tr>
+                                <td>
+                                    <input
+                                        type="checkbox"
+                                        checked="@_selectedValues.Contains(
+                                                     value.Value)"
+                                        @onchange="args =>
+                                            ToggleValue(
+                                                value.Value,
+                                                (bool?)args.Value == true)" />
+                                </td>
+
+                                <td>@value.Value</td>
+                                <td>@value.Description</td>
+                                <td>@value.Tally</td>
+                            </tr>
+                        }
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+
+            <div class="dialog-buttons">
+
+                <button @onclick="Ok">
+                    OK
+                </button>
+
+                <button @onclick="Cancel">
+                    Cancel
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public string AttributeName { get; set; } = "";
+
+    [Parameter]
+    public EventCallback CancelRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<List<string>> OkRequested { get; set; }
+    
+    private readonly List<ValueDefinition> _values = [];
+    private readonly HashSet<string> _selectedValues = [];
+
+    private bool IsLoading;
+    private bool _wasVisible;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Visible || _wasVisible)
+        {
+            return;
+        }
+
+        _wasVisible = true;
+
+        IsLoading = true;
+
+        try
+        {
+            _values.Clear();
+
+            _values.AddRange(
+                await MetadataService.GetValuesAsync(
+                    AttributeName));
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private async Task Cancel()
+    {
+        _wasVisible = false;
+
+        await CancelRequested.InvokeAsync();
+    }
+
+    private async Task Ok()
+    {
+        await OkRequested.InvokeAsync([.. _selectedValues]);
+    }
+
+    private void ToggleValue(string value, bool selected)
+    {
+        if (selected)
+        {
+            _selectedValues.Add(value);
+        }
+        else
+        {
+            _selectedValues.Remove(value);
+        }
+    }
+}
+
+<style>
+    .dialog-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 1000000;
+        background: rgba(0,0,0,0.25);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .dialog-window {
+        position: relative;
+        z-index: 1000001;
+        background: white;
+        border: 1px solid #cfcfcf;
+        padding: 16px;
+        min-width: 500px;
+    }
+
+    .values-summary {
+        margin-bottom: 10px;
+    }
+
+    .values-grid-container {
+        height: 500px;
+        overflow: auto;
+        border: 1px solid #d0d0d0;
+    }
+
+    .values-grid {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+        .values-grid th {
+            position: sticky;
+            top: 0;
+            background: white;
+            border-bottom: 1px solid #d0d0d0;
+            text-align: left;
+            padding: 4px 8px;
+        }
+
+        .values-grid td {
+            padding: 4px 8px;
+            border-bottom: 1px solid #eeeeee;
+        }
+
+    .dialog-buttons {
+        margin-top: 12px;
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+    }
+</style>

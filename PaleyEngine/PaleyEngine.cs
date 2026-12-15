@@ -76,6 +76,21 @@ public sealed class PaleyEngine
     }
 
     /// <summary>
+    /// Returns the values defined by the database for the given
+    /// attribute description.
+    /// The returned definitions contain only metadata required by
+    /// consumers such as the API and query designer.
+    /// </summary>
+    /// <returns>
+    /// A sequence of value definitions describing the available
+    /// queryable values.
+    /// </returns>
+    public IEnumerable<ValueDefinition> GetValues(string attributeDescription)
+    {
+        return _database.GetValues(attributeDescription);
+    }
+
+    /// <summary>
     /// Enumerates the permanent URNs belonging to a selection.
     ///
     /// The returned sequence contains one URN for each record represented
