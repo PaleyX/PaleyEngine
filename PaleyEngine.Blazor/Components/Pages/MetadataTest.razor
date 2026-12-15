@@ -1,0 +1,40 @@
+﻿@page "/metadata-test"
+
+@using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Services
+
+@inject MetadataService MetadataService
+
+<h3>Metadata Test</h3>
+
+<AppToolBar />
+
+<button @onclick="LoadAttributes">
+    Load Attributes
+</button>
+
+@if (_attributes.Count > 0)
+{
+    <ul>
+        @foreach (var item in _attributes)
+        {
+            <li>
+                @item.Name
+            </li>
+        }
+    </ul>
+}
+
+@code
+{
+    private readonly List<AttributeDefinition>
+        _attributes = [];
+
+    private async Task LoadAttributes()
+    {
+        _attributes.Clear();
+
+        _attributes.AddRange(
+            await MetadataService.GetAttributesAsync());
+    }
+}
