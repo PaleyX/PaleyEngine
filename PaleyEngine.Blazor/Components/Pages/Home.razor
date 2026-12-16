@@ -560,6 +560,7 @@
         Designer.DropTargetId = null;
 
         var bestDepth = -1;
+        var bestZIndex = -1;
 
         foreach (var canvas in CanvasBounds.Values)
         {
@@ -581,16 +582,28 @@
                     ? -1
                     : RootCanvas.GetDepth(canvas.Id);
 
-            if (depth > bestDepth)
+            var zIndex =
+                canvas.Id == Guid.Empty
+                    ? 0
+                    : RootCanvas.FindNode(
+                        canvas.Id)?.ZIndex ?? 0;
+
+            if (depth > bestDepth ||
+                (depth == bestDepth &&
+                 zIndex > bestZIndex))
             {
                 bestDepth = depth;
-                Designer.DropTargetId = canvas.Id;
+                bestZIndex = zIndex;
+
+                Designer.DropTargetId =
+                    canvas.Id;
             }
         }
 
         if (Designer.DropTargetId is null)
         {
-            Designer.DropTargetId = Guid.Empty;
+            Designer.DropTargetId =
+                Guid.Empty;
         }
     }
 
