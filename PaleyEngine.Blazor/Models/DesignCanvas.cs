@@ -1,4 +1,6 @@
-﻿namespace PaleyEngine.Blazor.Models;
+﻿using PaleyEngine.Blazor.Tools;
+
+namespace PaleyEngine.Blazor.Models;
 
 public sealed class DesignCanvas
 {
@@ -59,38 +61,17 @@ public sealed class DesignCanvas
 
     public IEnumerable<LogicNode> Descendants()
     {
-        return Descendants(_logicNodes);
+        return DesignCanvasTraversal.Descendants(this);
     }
 
     public IEnumerable<ILogicNode> DescendantNodes()
     {
-        foreach (var node in Descendants())
-        {
-            yield return node;
-        }
-
-        foreach (var attribute in DescendantAttributes())
-        {
-            yield return attribute;
-        }
+        return DesignCanvasTraversal.DescendantNodes(this);
     }
 
     public bool IsDescendant(LogicNode ancestor, Guid nodeId)
     {
-        foreach (var child in ancestor.Canvas.LogicNodes)
-        {
-            if (child.Id == nodeId)
-            {
-                return true;
-            }
-
-            if (IsDescendant(child, nodeId))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return DesignCanvasTraversal.IsDescendant(ancestor, nodeId);
     }
 
     public bool RemoveNode(Guid id)
@@ -115,42 +96,12 @@ public sealed class DesignCanvas
 
     public int GetDepth(Guid nodeId)
     {
-        return GetDepth(
-            _logicNodes,
-            nodeId,
-            0);
+        return DesignCanvasTraversal.GetDepth(this, nodeId);
     }
 
     public AttributeNode? ExtractAttribute(Guid id)
     {
         return Extract<AttributeNode>(id);
-    }
-
-    private int GetDepth(
-        IEnumerable<LogicNode> nodes,
-        Guid nodeId,
-        int depth)
-    {
-        foreach (var node in nodes)
-        {
-            if (node.Id == nodeId)
-            {
-                return depth;
-            }
-
-            var childDepth =
-                GetDepth(
-                    node.Canvas.LogicNodes,
-                    nodeId,
-                    depth + 1);
-
-            if (childDepth >= 0)
-            {
-                return childDepth;
-            }
-        }
-
-        return -1;
     }
 
     private bool RemoveNode(
@@ -207,42 +158,6 @@ public sealed class DesignCanvas
         return false;
     }
 
-    private IEnumerable<AttributeNode>
-        DescendantAttributes()
-    {
-        return DescendantAttributes(this);
-    }
-
-    private IEnumerable<AttributeNode> DescendantAttributes(DesignCanvas canvas)
-    {
-        foreach (var attribute in canvas.Attributes)
-        {
-            yield return attribute;
-        }
-
-        foreach (var node in canvas.LogicNodes)
-        {
-            foreach (var child in DescendantAttributes(
-                         node.Canvas))
-            {
-                yield return child;
-            }
-        }
-    }
-
-    private IEnumerable<LogicNode> Descendants(IEnumerable<LogicNode> nodes)
-    {
-        foreach (var node in nodes)
-        {
-            yield return node;
-
-            foreach (var child in Descendants(node.Canvas.LogicNodes))
-            {
-                yield return child;
-            }
-        }
-    }
-
     public ILogicNode? Find(Guid id)
     {
         return DescendantNodes()
@@ -282,29 +197,6 @@ public sealed class DesignCanvas
 
     public DesignCanvas? FindCanvas(Guid id)
     {
-        return FindCanvas(id, this);
-    }
-
-    private DesignCanvas? FindCanvas(Guid id, DesignCanvas canvas)
-    {
-        if (canvas.Nodes.Any(n => n.Id == id))
-        {
-            return canvas;
-        }
-
-        foreach (var node in canvas.LogicNodes)
-        {
-            var owner =
-                FindCanvas(
-                    id,
-                    node.Canvas);
-
-            if (owner is not null)
-            {
-                return owner;
-            }
-        }
-
-        return null;
+        return DesignCanvasTraversal.FindCanvas(this, id);
     }
 }
