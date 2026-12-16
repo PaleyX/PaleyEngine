@@ -88,21 +88,6 @@
 
     <div class="status-bar">
         <div>
-            Selected:
-            @(SelectedId?.ToString()[..8] ?? "None")
-
-            &nbsp;&nbsp;&nbsp;
-
-            Dragging:
-            @(DraggingId?.ToString()[..8] ?? "None")
-
-            &nbsp;&nbsp;&nbsp;
-
-            Moving:
-            @(MovingId?.ToString()[..8] ?? "None")
-        </div>
-
-        <div>
             @StatusMessage
         </div>
     </div>
@@ -115,13 +100,6 @@
         height: 100%;
         position: relative;
     }
-
-/*     .content-area {
-        display: flex;
-        flex: 1;
-        min-height: 0;
-        gap: 8px;
-    } */
 
     .content-area {
         display: flex;
@@ -253,10 +231,7 @@
     private readonly Dictionary<Guid, CanvasHitTestInfo>
         CanvasBounds = [];
 
-    private int NextAttributeIndex;
-
     private DesignCanvas RootCanvas => DesignerSession.RootCanvas;
-
 
     private bool ShowValuesDialog;
     private string DialogAttributeName = "";
@@ -264,17 +239,13 @@
 
     private void DeleteAttribute(Guid id)
     {
-        StatusMessage = $"Delete {id}";
-
         if (RootCanvas.RemoveAttribute(id))
         {
-            StatusMessage = $"Deleted {id}";
-
             RefreshBounds();
         }
         else
         {
-            StatusMessage = $"Not found {id}";
+            throw new UiException($"Cannot find attribute {id} to delete");
         }
     }
 
@@ -340,11 +311,6 @@
         }
     }
 
-    private LogicNode? SelectedNode =>
-        SelectedId is null
-            ? null
-            : RootCanvas.FindNode(SelectedId.Value);
-
     private void BeginTreeAttributeDrag(TreeAttributeDragInfo info)
     {
         Designer.DraggingTreeAttribute = info;
@@ -361,9 +327,6 @@
                     info.OffsetY),
                 ZIndex = 100000
             };
-
-        StatusMessage =
-            $"Dragging {info.Attribute.Name}";
     }
 
     private void UpdateTreeAttributeDrag(TreeAttributeDragInfo info)
@@ -505,9 +468,6 @@
                     ZIndex = 100000
                 };
         }
-
-        StatusMessage =
-            $"Begin drag {info.Id.ToString()[..8]}";
     }
 
     private void UpdateDropTarget(double clientX, double clientY)
@@ -621,7 +581,6 @@
 
         if (LastDropTargetId is null)
         {
-            StatusMessage = "Dropped on nothing";
             return;
         }
 
@@ -656,7 +615,7 @@
             return;
         }
 
-        StatusMessage = "Unknown drag item";
+        throw new UiException("Unknown drag item");
     }
 
     private void EndNodeDrag(LogicNode draggedNode)
@@ -688,12 +647,8 @@
                     extractedNode,
                     targetNode))
             {
-                StatusMessage = "Invalid drop target";
-
                 RootCanvas.AddNode(extractedNode);
-
                 RefreshBounds();
-
                 return;
             }
         }
@@ -739,12 +694,8 @@
         }
 
         RefreshBounds();
-
-        StatusMessage =
-            targetNode is null
-                ? "Dropped on root canvas"
-                : $"Dropped on {targetNode.Type}";
     }
+
     private DesignCanvas GetDropCanvas()
     {
         if (LastDropTargetId == Guid.Empty)
@@ -863,9 +814,6 @@
 
         MoveStartLeft = node.Left;
         MoveStartTop = node.Top;
-
-        StatusMessage =
-            $"Begin move {info.Id.ToString()[..8]}";
     }
 
     private void UpdateMove(MouseMoveInfo info)
@@ -893,15 +841,11 @@
             MoveStartTop + (int)deltaY);
 
         RefreshBounds();
-
-        StatusMessage = $"x={node.Left} y={node.Top}";
     }
 
 
     private void EndMove(MouseMoveInfo info)
     {
-        StatusMessage = $"End move {info.Id.ToString()[..8]}";
-
         MovingId = null;
     }
 
@@ -926,8 +870,6 @@
 
         ResizeStartWidth = node.Width;
         ResizeStartHeight = node.Height;
-
-        StatusMessage = $"Begin resize {info.Id.ToString()[..8]}";
     }
 
     private void UpdateResize(MouseResizeInfo info)
@@ -1027,26 +969,17 @@
         }
 
         RefreshBounds();
-
-        StatusMessage = $"w={node.Width} h={node.Height}";
     }
 
 
     private void EndResize(MouseResizeInfo info)
     {
         ResizingId = null;
-
-        StatusMessage = $"End resize {info.Id.ToString()[..8]}";
     }
 
     private void UpdateCanvasBounds(CanvasHitTestInfo info)
     {
         CanvasBounds[info.Id] = info;
-
-        // Console.WriteLine(
-        //     $"Canvas {info.Id} " +
-        //     $"L={info.Left} " +
-        //     $"T={info.Top}");
     }
 
     private void RefreshBounds()
