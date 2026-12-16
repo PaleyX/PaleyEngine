@@ -4,6 +4,7 @@
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Tools
+@using PaleyEngine.Blazor.Components.Icons
 
 @page "/"
 
@@ -16,28 +17,42 @@
 
         <div class="toolbar-separator"></div>
 
-        <button @onclick='() => AddNode("AND")'>
-            AND
+        <button
+            class="logic-button"
+            @onclick='() => AddNode("AND")'>
+            <And />
+            <span>And</span>
         </button>
 
-        <button @onclick='() => AddNode("OR")'>
-            OR
+        <button
+            class="logic-button"
+            @onclick='() => AddNode("OR")'>
+            <Or />
+            <span>Or</span>
         </button>
 
-        <button @onclick='() => AddNode("NOT")'>
-            NOT
+        <button
+            class="logic-button"
+            @onclick='() => AddNode("NOT")'>
+            <Not />
+            <span>Not</span>
         </button>
        
         <div class="toolbar-separator"></div>
         
         <button
+            class="run-button"
             @onclick="RunQuery"
             disabled="@IsExecuting">
-
-            @(IsExecuting
-                ? "Running..."
-                : "Run")
+            <Run />
+            <span>
+                @(IsExecuting
+                    ? "Running..."
+                    : "Run")
+            </span>
         </button>
+        
+        <div class="toolbar-separator"></div>
 
         <button @onclick="ShowTree">
             Tree
@@ -174,6 +189,26 @@
         margin-left: 4px;
         margin-right: 4px;
     }
+
+    .logic-button,
+    .run-button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: #eef5fb;
+        border-color: #9fbce2;
+    }
+
+        .logic-button svg,
+        .run-button svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .logic-button:hover,
+        .run-button:hover {
+            background: #e9f2fb !important;
+        }
 </style>
 
 @code
@@ -611,17 +646,6 @@
 
             return;
         }
-
-        // var draggedAttribute =
-        //     RootCanvas.FindAttribute(id);
-
-        // if (draggedAttribute is not null)
-        // {
-        //     EndAttributeDrag(
-        //         draggedAttribute);
-
-        //     return;
-        // }
 
         var draggedLeaf = RootCanvas.Find<ILeafNode>(id);
 
