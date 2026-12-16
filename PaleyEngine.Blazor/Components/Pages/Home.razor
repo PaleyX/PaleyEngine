@@ -1,5 +1,6 @@
 ﻿@using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Tools
 
 @page "/"
 
@@ -129,14 +130,15 @@
         flex: 1;
         min-height: 0;
         gap: 8px;
-        padding: 8px;
-    }
+/*         padding: 8px;
+ */    }
 
     .tree-area {
         width: 250px;
         border: 1px solid #cfcfcf;
         background: white;
         overflow: auto;
+        margin: 8px 0 8px 8px;
     }
 
 
@@ -145,6 +147,7 @@
         border: 1px solid #cfcfcf;
         background: white;
         overflow: hidden;
+        margin: 8px 8px 8px 0;
     }
 
     .status-bar {
@@ -345,13 +348,7 @@
 
         var node = RootCanvas.FindNode(id);
 
-        if (node is null)
-        {
-            return;
-        }
-
-        node.ZIndex =
-            RootCanvas.MaxZIndex + 1;
+        node?.ZIndex = RootCanvas.MaxZIndex + 1;
     }
 
     private void DeleteNode(Guid id)
@@ -560,6 +557,13 @@
         Designer.DropTargetId = null;
 
         var bestDepth = -1;
+        var bestZIndex = -1;
+
+        var draggedNode =
+            DraggingId is null
+                ? null
+                : RootCanvas.FindNode(
+                    DraggingId.Value);
 
         foreach (var canvas in CanvasBounds.Values)
         {
@@ -576,23 +580,49 @@
                 continue;
             }
 
+            var targetNode =
+                canvas.Id == Guid.Empty
+                    ? null
+                    : RootCanvas.FindNode(
+                        canvas.Id);
+
+            if (draggedNode is not null &&
+                !DesignCanvasDragRules.CanDropNode(
+                    RootCanvas,
+                    draggedNode,
+                    targetNode))
+            {
+                continue;
+            }
+
             var depth =
                 canvas.Id == Guid.Empty
                     ? -1
-                    : RootCanvas.GetDepth(canvas.Id);
+                    : RootCanvas.GetDepth(
+                        canvas.Id);
 
-            if (depth > bestDepth)
+            var zIndex =
+                canvas.Id == Guid.Empty
+                    ? 0
+                    : targetNode?.ZIndex ?? 0;
+
+            if (depth > bestDepth ||
+                (depth == bestDepth && zIndex > bestZIndex))
             {
                 bestDepth = depth;
+                bestZIndex = zIndex;
+
                 Designer.DropTargetId = canvas.Id;
             }
         }
 
         if (Designer.DropTargetId is null)
         {
-            Designer.DropTargetId = Guid.Empty;
+            Designer.DropTargetId =
+                Guid.Empty;
         }
     }
+
 
     private void UpdateDrag(MouseDragInfo info)
     {
@@ -668,12 +698,10 @@
             return;
         }
 
-        StatusMessage =
-            "Unknown drag item";
+        StatusMessage = "Unknown drag item";
     }
 
-    private void EndNodeDrag(
-        LogicNode draggedNode)
+    private void EndNodeDrag(LogicNode draggedNode)
     {
         var extractedNode =
             RootCanvas.ExtractNode(
@@ -697,21 +725,16 @@
                 return;
             }
 
-            if (targetNode.Id ==
-                extractedNode.Id)
-            {
-                StatusMessage =
-                    "Cannot drop onto itself";
-
-                return;
-            }
-
-            if (RootCanvas.IsDescendant(
+            if (!DesignCanvasDragRules.CanDropNode(
+                    RootCanvas,
                     extractedNode,
-                    targetNode.Id))
+                    targetNode))
             {
-                StatusMessage =
-                    "Cannot drop onto descendant";
+                StatusMessage = "Invalid drop target";
+
+                RootCanvas.AddNode(extractedNode);
+
+                RefreshBounds();
 
                 return;
             }
@@ -721,24 +744,22 @@
 
         if (targetNode is null)
         {
-            targetCanvas =
-                CanvasBounds[
-                    Guid.Empty];
+            targetCanvas = CanvasBounds[Guid.Empty];
         }
         else
         {
-            targetCanvas =
-                CanvasBounds[
-                    targetNode.Id];
+            targetCanvas = CanvasBounds[targetNode.Id];
         }
 
         var relativeX =
-            (int)(LastDragX -
-                  targetCanvas.Left);
+            (int)(
+                LastDragX -
+                targetCanvas.Left);
 
         var relativeY =
-            (int)(LastDragY -
-                  targetCanvas.Top);
+            (int)(
+                LastDragY -
+                targetCanvas.Top);
 
         extractedNode.Left =
             Math.Max(
@@ -752,13 +773,11 @@
 
         if (targetNode is null)
         {
-            RootCanvas.AddNode(
-                extractedNode);
+            RootCanvas.AddNode(extractedNode);
         }
         else
         {
-            targetNode.Canvas.AddNode(
-                extractedNode);
+            targetNode.Canvas.AddNode(extractedNode);
         }
 
         RefreshBounds();
@@ -768,7 +787,6 @@
                 ? "Dropped on root canvas"
                 : $"Dropped on {targetNode.Type}";
     }
-
     private DesignCanvas GetDropCanvas()
     {
         if (LastDropTargetId == Guid.Empty)
@@ -1080,7 +1098,18 @@
 
     private void ShowTree()
     {
-        TreeText = RootCanvas.ToDebugString();
+        var newTree =
+            DesignCanvasDebugTool
+                .ToDebugString(
+                    RootCanvas);
+
+        if (TreeText == newTree)
+        {
+            TreeText = "";
+            return;
+        }
+
+        TreeText = newTree;
     }
 
     private void SaveValues(List<string> values)
