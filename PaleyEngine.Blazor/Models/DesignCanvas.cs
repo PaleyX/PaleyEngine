@@ -34,50 +34,6 @@ public sealed class DesignCanvas
         _logicNodes.Add(node);
     }
 
-    public string ToDebugString()
-    {
-        var builder =
-            new StringBuilder();
-
-        AppendCanvas(
-            builder,
-            this,
-            0,
-            "ROOT");
-
-        return builder.ToString();
-
-        static void AppendCanvas(
-            StringBuilder builder,
-            DesignCanvas canvas,
-            int level,
-            string name)
-        {
-            var indent =
-                new string(
-                    ' ',
-                    level * 4);
-
-            builder.AppendLine(
-                $"{indent}{name}");
-
-            foreach (var attribute in canvas.Attributes)
-            {
-                builder.AppendLine(
-                    $"{indent}    @{attribute.Name}");
-            }
-
-            foreach (var node in canvas.LogicNodes)
-            {
-                AppendCanvas(
-                    builder,
-                    node.Canvas,
-                    level + 1,
-                    node.Type);
-            }
-        }
-    }
-
 
     //public LogicNode? ExtractNode(Guid id)
     //{
