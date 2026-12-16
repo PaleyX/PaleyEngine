@@ -1096,7 +1096,18 @@
 
     private void ShowTree()
     {
-        TreeText = Tools.DesignCanvasDebugTool.ToDebugString(RootCanvas);
+        var newTree =
+            DesignCanvasDebugTool
+                .ToDebugString(
+                    RootCanvas);
+
+        if (TreeText == newTree)
+        {
+            TreeText = "";
+            return;
+        }
+
+        TreeText = newTree;
     }
 
     private void SaveValues(List<string> values)
