@@ -43,41 +43,15 @@ public sealed class DesignCanvas
 
     public int AttributeCount =>
         _attributes.Count;
-
     public int MaxZIndex =>
-        DescendantNodes().Any()
-            ? DescendantNodes().Max(n => n.ZIndex)
-            : 0;
-
-    public LogicNode? FindNode(Guid id)
-    {
-        return Find<LogicNode>(id);
-    }
-
-    public AttributeNode? FindAttribute(Guid id)
-    {
-        return Find<AttributeNode>(id);
-    }
-
-    public IEnumerable<LogicNode> Descendants()
-    {
-        return DesignCanvasTraversal.Descendants(this);
-    }
-
-    public IEnumerable<ILogicNode> DescendantNodes()
-    {
-        return DesignCanvasTraversal.DescendantNodes(this);
-    }
-
-    public bool IsDescendant(LogicNode ancestor, Guid nodeId)
-    {
-        return DesignCanvasTraversal.IsDescendant(ancestor, nodeId);
-    }
+        this.DescendantNodes()
+            .Select(n => n.ZIndex)
+            .DefaultIfEmpty(0)
+            .Max();
 
     public bool RemoveNode(Guid id)
     {
-        var node =
-            FindNode(id);
+        var node = this.FindNode(id);
 
         if (node is null)
         {
@@ -92,11 +66,6 @@ public sealed class DesignCanvas
     public DesignCanvas? FindAttributeCanvas(Guid attributeId)
     {
         return FindCanvas<AttributeNode>(attributeId);
-    }
-
-    public int GetDepth(Guid nodeId)
-    {
-        return DesignCanvasTraversal.GetDepth(this, nodeId);
     }
 
     public AttributeNode? ExtractAttribute(Guid id)
@@ -160,7 +129,7 @@ public sealed class DesignCanvas
 
     public ILogicNode? Find(Guid id)
     {
-        return DescendantNodes()
+        return this.DescendantNodes()
             .FirstOrDefault(n => n.Id == id);
     }
 
@@ -187,16 +156,11 @@ public sealed class DesignCanvas
     {
         return Find<T>(id) is null
             ? null
-            : FindCanvas(id);
+            : this.FindCanvas(id);
     }
 
     public bool Remove(Guid id)
     {
         return RemoveNode(id) || RemoveAttribute(id);
-    }
-
-    public DesignCanvas? FindCanvas(Guid id)
-    {
-        return DesignCanvasTraversal.FindCanvas(this, id);
     }
 }

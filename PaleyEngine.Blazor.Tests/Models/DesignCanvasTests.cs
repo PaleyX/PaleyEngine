@@ -1,4 +1,5 @@
 ﻿using PaleyEngine.Blazor.Models;
+using PaleyEngine.Blazor.Tools;
 
 namespace PaleyEngine.Blazor.Tests.Models;
 
@@ -30,8 +31,7 @@ public sealed class DesignCanvasTests
 
         canvas.AddNode(node);
 
-        var result =
-            canvas.FindNode(node.Id);
+        var result = canvas.FindNode(node.Id);
 
         Assert.Same(node, result);
     }

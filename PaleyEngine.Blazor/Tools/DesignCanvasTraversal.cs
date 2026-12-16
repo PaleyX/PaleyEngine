@@ -4,53 +4,77 @@ namespace PaleyEngine.Blazor.Tools;
 
 public static class DesignCanvasTraversal
 {
-    public static IEnumerable<LogicNode> Descendants(DesignCanvas canvas)
+    extension(DesignCanvas canvas)
     {
-        return Descendants(canvas.LogicNodes);
-    }
-
-    public static IEnumerable<ILogicNode> DescendantNodes(DesignCanvas canvas)
-    {
-        foreach (var node in Descendants(canvas))
+        public bool IsDescendant(LogicNode ancestor, Guid nodeId)
         {
-            yield return node;
+            return IsDescendant(ancestor, nodeId);
         }
 
-        foreach (var attribute in DescendantAttributes(canvas))
+        public LogicNode? FindNode(Guid id)
         {
-            yield return attribute;
-        }
-    }
-
-    public static int GetDepth(DesignCanvas canvas, Guid nodeId)
-    {
-        return GetDepth(
-            canvas.LogicNodes,
-            nodeId,
-            0);
-    }
-
-    public static DesignCanvas? FindCanvas(DesignCanvas canvas, Guid id)
-    {
-        if (canvas.Nodes.Any(n => n.Id == id))
-        {
-            return canvas;
+            return canvas.Find<LogicNode>(id);
         }
 
-        foreach (var node in canvas.LogicNodes)
+        public AttributeNode? FindAttribute(Guid id)
         {
-            var owner =
-                FindCanvas(
-                    node.Canvas,
-                    id);
+            return canvas.Find<AttributeNode>(id);
+        }
 
-            if (owner is not null)
+        public DesignCanvas? FindAttributeCanvas(Guid attributeId)
+        {
+            return canvas.FindCanvas<AttributeNode>(
+                attributeId);
+        }
+
+        public IEnumerable<LogicNode> Descendants()
+        {
+            return Descendants(canvas.LogicNodes);
+        }
+
+        public IEnumerable<ILogicNode> DescendantNodes()
+        {
+            foreach (var node in Descendants(canvas))
             {
-                return owner;
+                yield return node;
+            }
+
+            foreach (var attribute in DescendantAttributes(canvas))
+            {
+                yield return attribute;
             }
         }
 
-        return null;
+        public int GetDepth(Guid nodeId)
+        {
+            return GetDepth(
+                canvas.LogicNodes,
+                nodeId,
+                0);
+        }
+
+        public DesignCanvas? FindCanvas(Guid id)
+        {
+            if (canvas.Nodes.Any(n => n.Id == id))
+            {
+                return canvas;
+            }
+
+            foreach (var node in canvas.LogicNodes)
+            {
+                var owner =
+                    FindCanvas(
+                        node.Canvas,
+                        id);
+
+                if (owner is not null)
+                {
+                    return owner;
+                }
+            }
+
+            return null;
+        }
     }
 
     public static bool IsDescendant(LogicNode ancestor, Guid nodeId)
