@@ -1,12 +1,13 @@
 ﻿@page "/querytest"
 
+@using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Services
 @using PaleyEngine.Blazor.Tools
-@using PaleyEngine.Blazor.Designer
 
-@inject QueryService QueryService
 @inject DesignerSession DesignerSession
+@inject QueryBuilder QueryBuilder
+@inject QueryService QueryService
 
 <PageTitle>Query Test</PageTitle>
 
@@ -14,16 +15,15 @@
 
 <AppToolBar />
 
-<textarea
-    @bind="Xml"
-    style="width:100%; height:300px">
+<textarea @bind="Xml"
+          style="width:100%; height:300px">
 </textarea>
 
 <br />
 <br />
 
 <button @onclick="GenerateTestQuery">
-    Generate Test Query
+    Generate Query
 </button>
 
 <button @onclick="ExecuteQuery"
@@ -59,24 +59,12 @@
 
 @code
 {
-    private readonly QueryBuilder _queryBuilder = new();
-
-    private string Xml =
-        """
-        <?xml version="1.0"?>
-        <Count date="x" ver="y" lev="individuals">
-            <generator>PaleyEngineRepl</generator>
-            <database>Million7</database>
-            <selection>
-                <attr lev="" l="0" t="0" op="=" id="Newspaper">
-                     <value>1</value>
-                </attr>
-            </selection>
-        </Count>
-        """;
+    private string Xml = "";
 
     private QueryResultDto? Result;
+
     private string? Error;
+
     private bool IsExecuting;
 
     private async Task ExecuteQuery()
@@ -87,8 +75,7 @@
 
             Error = null;
 
-            Result =
-                await QueryService.ExecuteAsync(Xml);
+            Result = await QueryService.ExecuteAsync(Xml);
         }
         catch (Exception ex)
         {
@@ -102,6 +89,8 @@
 
     private void GenerateTestQuery()
     {
-        Xml = _queryBuilder.Build(DesignerSession.RootCanvas);
+        Xml =
+            QueryBuilder.Build(
+                DesignerSession.RootCanvas);
     }
 }

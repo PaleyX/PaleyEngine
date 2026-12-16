@@ -1,4 +1,5 @@
 ﻿@inject DesignerSession DesignerSession
+@inject QueryRunner QueryRunner
 
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
@@ -28,6 +29,15 @@
         </button>
        
         <div class="toolbar-separator"></div>
+        
+        <button
+            @onclick="RunQuery"
+            disabled="@IsExecuting">
+
+            @(IsExecuting
+                ? "Running..."
+                : "Run")
+        </button>
 
         <button @onclick="ShowTree">
             Tree
@@ -87,9 +97,91 @@
 
 
     <div class="status-bar">
-        <div>
-            @StatusMessage
-        </div>
+
+        @if (QueryResult is null)
+        {
+            <span>
+                Query not executed
+            </span>
+        }
+        else
+        {
+            <div class="status-bar">
+
+                @if (IsExecuting)
+                {
+                    <div class="status-running">
+                        Running query...
+                    </div>
+                }
+                else if (QueryResult is not null)
+                {
+                    <div class="status-metric">
+                        <span class="status-label">
+                            Universe
+                        </span>
+
+                        <span class="status-value">
+                            @QueryResult.Universe.ToString("N0")
+                        </span>
+                    </div>
+
+                    <div class="status-separator">|</div>
+
+                    <div class="status-metric">
+                        <span class="status-label">
+                            Selection
+                        </span>
+
+                        <span class="status-value">
+                            @QueryResult.Selection.ToString("N0")
+                        </span>
+                    </div>
+
+                    <div class="status-separator">|</div>
+
+                    <div class="status-metric">
+                        <span class="status-label">
+                            Match
+                        </span>
+
+                        <span class="status-value">
+                            @(
+                            QueryResult.Universe == 0
+                                ? "0.00%"
+                                : $"{100.0 * QueryResult.Selection /
+                                     QueryResult.Universe:F2}%"
+                            )
+                        </span>
+                    </div>
+
+                    <div class="status-separator">|</div>
+
+                    <div class="status-metric">
+                        <span class="status-label">
+                            Time
+                        </span>
+
+                        <span class="status-value">
+                            @(
+                            QueryResult.Duration
+                                .TotalMilliseconds
+                                .ToString("F0")
+                            )
+                            ms
+                        </span>
+                    </div>
+                }
+                else
+                {
+                    <div>
+                        Query not executed
+                    </div>
+                }
+
+            </div>
+        }
+
     </div>
 </div>
 
@@ -128,9 +220,37 @@
 
     .status-bar {
         flex-shrink: 0;
-        padding: 6px 8px;
-        border-top: 1px solid #cfcfcf;
+        display: flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 0 12px;
         background: #fafafa;
+        font-size: 14px;
+    }
+
+    .status-metric {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .status-label {
+        color: #666;
+        font-size: 13px;
+    }
+
+    .status-value {
+        font-weight: 600;
+    }
+
+    .status-separator {
+        margin: 0 12px;
+        color: #999;
+    }
+
+    .status-running {
+        font-weight: 600;
+        color: #1b6ec2;
     }
 
 .tree-preview {
@@ -178,6 +298,9 @@
 
 @code
 {
+    private QueryExecutionResult? QueryResult;
+    private bool IsExecuting;
+
     private Guid? MovingId;
     private Guid? ResizingId;
     private Guid? LastDropTargetId;
@@ -237,6 +360,22 @@
     private string DialogAttributeName = "";
     private AttributeNode? EditingAttribute;
 
+    private async Task RunQuery()
+    {
+        IsExecuting = true;
+
+        try
+        {
+            QueryResult =
+                await QueryRunner.RunAsync(
+                    RootCanvas);
+        }
+        finally
+        {
+            IsExecuting = false;
+        }
+    }
+
     private void DeleteAttribute(Guid id)
     {
         if (RootCanvas.RemoveAttribute(id))
@@ -268,8 +407,6 @@
 
         RefreshBounds();
     }
-
-    private string StatusMessage = "Ready";
 
     private void SelectNode(Guid id)
     {

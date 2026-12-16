@@ -1,6 +1,7 @@
 using PaleyEngine.Blazor.Components;
 using PaleyEngine.Blazor.Designer;
 using PaleyEngine.Blazor.Services;
+using PaleyEngine.Blazor.Tools;
 
 namespace PaleyEngine.Blazor;
 
@@ -30,6 +31,9 @@ public class Program
 
         // the main design canvas
         builder.Services.AddScoped<DesignerSession>();
+
+        builder.Services.AddScoped<QueryBuilder>();
+        builder.Services.AddScoped<QueryRunner>();
 
         var app = builder.Build();
 
