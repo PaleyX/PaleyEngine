@@ -125,7 +125,7 @@ public sealed class QueryEndpointTests :
 
         result.Should().NotBeNull();
 
-        result!.UniverseCount
+        result.UniverseCount
             .Should()
             .BeGreaterThan(0);
 
