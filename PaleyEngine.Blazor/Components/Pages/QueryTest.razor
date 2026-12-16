@@ -2,9 +2,11 @@
 
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Services
-@using PaleyEngine.Blazor.Query
+@using PaleyEngine.Blazor.Tools
+@using PaleyEngine.Blazor.Designer
 
 @inject QueryService QueryService
+@inject DesignerSession DesignerSession
 
 <PageTitle>Query Test</PageTitle>
 
@@ -100,15 +102,6 @@
 
     private void GenerateTestQuery()
     {
-        var attribute =
-            new AttributeNode
-            {
-                Name = "Gender"
-            };
-
-        attribute.SelectedValues.Add("Female");
-        attribute.SelectedValues.Add("Male");
-
-        Xml = _queryBuilder.Build(attribute);
+        Xml = _queryBuilder.Build(DesignerSession.RootCanvas);
     }
 }

@@ -1,4 +1,6 @@
-﻿@using PaleyEngine.Blazor.Designer
+﻿@inject DesignerSession DesignerSession
+
+@using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Tools
 
@@ -257,7 +259,8 @@
 
     private int NextAttributeIndex;
 
-    private readonly DesignCanvas RootCanvas = new();
+    private DesignCanvas RootCanvas => DesignerSession.RootCanvas;
+
 
     private bool ShowValuesDialog;
     private string DialogAttributeName = "";
