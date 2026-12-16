@@ -112,12 +112,12 @@
         }
 
         _wasVisible = true;
-
         IsLoading = true;
 
         try
         {
             _values.Clear();
+            _selectedValues.Clear();
 
             _values.AddRange(
                 await MetadataService.GetValuesAsync(
@@ -138,6 +138,8 @@
 
     private async Task Ok()
     {
+        _wasVisible = false;
+
         await OkRequested.InvokeAsync([.. _selectedValues]);
     }
 
