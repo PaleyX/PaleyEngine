@@ -1,5 +1,7 @@
 using PaleyEngine.Blazor.Components;
+using PaleyEngine.Blazor.Designer;
 using PaleyEngine.Blazor.Services;
+using PaleyEngine.Blazor.Tools;
 
 namespace PaleyEngine.Blazor;
 
@@ -26,6 +28,12 @@ public class Program
         // Add services to the container.
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
+
+        // the main design canvas
+        builder.Services.AddScoped<DesignerSession>();
+
+        builder.Services.AddScoped<QueryBuilder>();
+        builder.Services.AddScoped<QueryRunner>();
 
         var app = builder.Build();
 

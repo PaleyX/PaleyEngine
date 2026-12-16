@@ -1,0 +1,140 @@
+﻿@using PaleyEngine.Blazor.Tools
+
+@if (IsExecuting)
+{
+    <div class="status-bar">
+        <div class="status-running">
+            Running query...
+        </div>
+    </div>
+}
+else if (Result is null)
+{
+    <div class="status-bar">
+        Query not executed
+    </div>
+}
+else
+{
+    <div class="status-bar">
+
+        <div class="status-metric">
+            <span class="status-label">
+                Universe
+            </span>
+
+            <span class="status-value">
+                @Result.Universe.ToString("N0")
+            </span>
+        </div>
+
+        <div class="status-separator">|</div>
+
+        <div class="status-metric">
+            <span class="status-label">
+                Selection
+            </span>
+
+            <span class="status-value">
+                @Result.Selection.ToString("N0")
+            </span>
+        </div>
+
+        <div class="status-separator">|</div>
+
+        <div class="status-metric">
+            <span class="status-label">
+                Match
+            </span>
+
+            <span class="status-value">
+                @MatchPercentage
+            </span>
+        </div>
+
+        <div class="status-separator">|</div>
+
+        <div class="status-metric">
+            <span class="status-label">
+                Time
+            </span>
+
+            <span class="status-value">
+                @ExecutionMilliseconds ms
+            </span>
+        </div>
+
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public QueryExecutionResult? Result
+    {
+        get;
+        set;
+    }
+
+    [Parameter]
+    public bool IsExecuting
+    {
+        get;
+        set;
+    }
+
+    private string MatchPercentage =>
+        Result is null ||
+        Result.Universe == 0
+            ? "0.00%"
+            : $"{100.0 * Result.Selection /
+                Result.Universe:F2}%";
+
+    private string ExecutionMilliseconds =>
+        Result is null
+            ? "0"
+            : Result.Duration
+                .TotalMilliseconds
+                .ToString("F0");
+}
+
+<style>
+.status-bar {
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+
+    min-height: 36px;
+
+    padding: 0 12px;
+
+    background: #f6f6f6;
+
+    font-size: 14px;
+}
+
+.status-metric {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.status-label {
+    color: #666;
+}
+
+.status-value {
+    font-weight: 600;
+}
+
+.status-separator {
+    margin: 0 12px;
+    color: #999;
+}
+
+.status-running {
+    font-weight: 600;
+    color: #1b6ec2;
+}
+</style>

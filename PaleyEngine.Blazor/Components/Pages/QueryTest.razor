@@ -1,9 +1,12 @@
 ﻿@page "/querytest"
 
+@using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Services
-@using PaleyEngine.Blazor.Query
+@using PaleyEngine.Blazor.Tools
 
+@inject DesignerSession DesignerSession
+@inject QueryBuilder QueryBuilder
 @inject QueryService QueryService
 
 <PageTitle>Query Test</PageTitle>
@@ -12,16 +15,15 @@
 
 <AppToolBar />
 
-<textarea
-    @bind="Xml"
-    style="width:100%; height:300px">
+<textarea @bind="Xml"
+          style="width:100%; height:300px">
 </textarea>
 
 <br />
 <br />
 
 <button @onclick="GenerateTestQuery">
-    Generate Test Query
+    Generate Query
 </button>
 
 <button @onclick="ExecuteQuery"
@@ -57,24 +59,12 @@
 
 @code
 {
-    private readonly QueryBuilder _queryBuilder = new();
-
-    private string Xml =
-        """
-        <?xml version="1.0"?>
-        <Count date="x" ver="y" lev="individuals">
-            <generator>PaleyEngineRepl</generator>
-            <database>Million7</database>
-            <selection>
-                <attr lev="" l="0" t="0" op="=" id="Newspaper">
-                     <value>1</value>
-                </attr>
-            </selection>
-        </Count>
-        """;
+    private string Xml = "";
 
     private QueryResultDto? Result;
+
     private string? Error;
+
     private bool IsExecuting;
 
     private async Task ExecuteQuery()
@@ -85,8 +75,7 @@
 
             Error = null;
 
-            Result =
-                await QueryService.ExecuteAsync(Xml);
+            Result = await QueryService.ExecuteAsync(Xml);
         }
         catch (Exception ex)
         {
@@ -100,15 +89,8 @@
 
     private void GenerateTestQuery()
     {
-        var attribute =
-            new AttributeNode
-            {
-                Name = "Gender"
-            };
-
-        attribute.SelectedValues.Add("Female");
-        attribute.SelectedValues.Add("Male");
-
-        Xml = _queryBuilder.Build(attribute);
+        Xml =
+            QueryBuilder.Build(
+                DesignerSession.RootCanvas);
     }
 }

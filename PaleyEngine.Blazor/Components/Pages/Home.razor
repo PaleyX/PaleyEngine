@@ -1,6 +1,10 @@
-﻿@using PaleyEngine.Blazor.Designer
+﻿@inject DesignerSession DesignerSession
+@inject QueryRunner QueryRunner
+
+@using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Tools
+@using PaleyEngine.Blazor.Components.Icons
 
 @page "/"
 
@@ -13,20 +17,39 @@
 
         <div class="toolbar-separator"></div>
 
-        <button @onclick='() => AddNode("AND")'>
-            AND
+        <button
+            class="logic-button"
+            @onclick='() => AddNode("AND")'>
+            <And />
+            <span>And</span>
         </button>
 
-        <button @onclick='() => AddNode("OR")'>
-            OR
+        <button
+            class="logic-button"
+            @onclick='() => AddNode("OR")'>
+            <Or />
+            <span>Or</span>
         </button>
 
-        <button @onclick='() => AddNode("NOT")'>
-            NOT
+        <button
+            class="logic-button"
+            @onclick='() => AddNode("NOT")'>
+            <Not />
+            <span>Not</span>
         </button>
+       
+        <div class="toolbar-separator"></div>
         
-        <button @onclick="AddAttribute">
-            Attribute
+        <button
+            class="run-button"
+            @onclick="RunQuery"
+            disabled="@IsExecuting">
+            <Run />
+            <span>
+                @(IsExecuting
+                    ? "Running..."
+                    : "Run")
+            </span>
         </button>
         
         <div class="toolbar-separator"></div>
@@ -87,27 +110,9 @@
         CancelRequested="CloseValuesDialog"
         OkRequested="SaveValues" />
 
-
-    <div class="status-bar">
-        <div>
-            Selected:
-            @(SelectedId?.ToString()[..8] ?? "None")
-
-            &nbsp;&nbsp;&nbsp;
-
-            Dragging:
-            @(DraggingId?.ToString()[..8] ?? "None")
-
-            &nbsp;&nbsp;&nbsp;
-
-            Moving:
-            @(MovingId?.ToString()[..8] ?? "None")
-        </div>
-
-        <div>
-            @StatusMessage
-        </div>
-    </div>
+    <StatusBar
+        Result="QueryResult"
+        IsExecuting="IsExecuting" />
 </div>
 
 <style>
@@ -117,13 +122,6 @@
         height: 100%;
         position: relative;
     }
-
-/*     .content-area {
-        display: flex;
-        flex: 1;
-        min-height: 0;
-        gap: 8px;
-    } */
 
     .content-area {
         display: flex;
@@ -148,13 +146,6 @@
         background: white;
         overflow: hidden;
         margin: 8px 8px 8px 0;
-    }
-
-    .status-bar {
-        flex-shrink: 0;
-        padding: 6px 8px;
-        border-top: 1px solid #cfcfcf;
-        background: #fafafa;
     }
 
 .tree-preview {
@@ -198,10 +189,33 @@
         margin-left: 4px;
         margin-right: 4px;
     }
+
+    .logic-button,
+    .run-button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: #eef5fb;
+        border-color: #9fbce2;
+    }
+
+        .logic-button svg,
+        .run-button svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .logic-button:hover,
+        .run-button:hover {
+            background: #e9f2fb !important;
+        }
 </style>
 
 @code
 {
+    private QueryExecutionResult? QueryResult;
+    private bool IsExecuting;
+
     private Guid? MovingId;
     private Guid? ResizingId;
     private Guid? LastDropTargetId;
@@ -255,68 +269,37 @@
     private readonly Dictionary<Guid, CanvasHitTestInfo>
         CanvasBounds = [];
 
-    private int NextAttributeIndex;
-
-    private readonly DesignCanvas RootCanvas = new();
+    private DesignCanvas RootCanvas => DesignerSession.RootCanvas;
 
     private bool ShowValuesDialog;
     private string DialogAttributeName = "";
     private AttributeNode? EditingAttribute;
 
-    private static readonly string[] AttributeNames =
-    [
-        "Age",
-        "Gender",
-        "Town",
-        "Postcode",
-        "Income",
-        "Occupation",
-        "Children",
-        "House Value",
-        "Marital Status",
-        "Length of Residence"
-    ];
-
-    private void AddAttribute()
+    private async Task RunQuery()
     {
-        var name =
-            AttributeNames[
-                NextAttributeIndex];
+        IsExecuting = true;
 
-        NextAttributeIndex =
-            (NextAttributeIndex + 1)
-            % AttributeNames.Length;
-
-        RootCanvas.AddAttribute(
-            new AttributeNode
-            {
-                Name = name,
-                Left = 20 +
-                       (RootCanvas.AttributeCount * 15),
-
-                Top = 20 +
-                      (RootCanvas.AttributeCount * 15),
-
-                ZIndex =
-                    RootCanvas.MaxZIndex + 1
-            });
-
-        RefreshBounds();
+        try
+        {
+            QueryResult =
+                await QueryRunner.RunAsync(
+                    RootCanvas);
+        }
+        finally
+        {
+            IsExecuting = false;
+        }
     }
 
     private void DeleteAttribute(Guid id)
     {
-        StatusMessage = $"Delete {id}";
-
         if (RootCanvas.RemoveAttribute(id))
         {
-            StatusMessage = $"Deleted {id}";
-
             RefreshBounds();
         }
         else
         {
-            StatusMessage = $"Not found {id}";
+            throw new UiException($"Cannot find attribute {id} to delete");
         }
     }
 
@@ -339,8 +322,6 @@
 
         RefreshBounds();
     }
-
-    private string StatusMessage = "Ready";
 
     private void SelectNode(Guid id)
     {
@@ -382,11 +363,6 @@
         }
     }
 
-    private LogicNode? SelectedNode =>
-        SelectedId is null
-            ? null
-            : RootCanvas.FindNode(SelectedId.Value);
-
     private void BeginTreeAttributeDrag(TreeAttributeDragInfo info)
     {
         Designer.DraggingTreeAttribute = info;
@@ -403,9 +379,6 @@
                     info.OffsetY),
                 ZIndex = 100000
             };
-
-        StatusMessage =
-            $"Dragging {info.Attribute.Name}";
     }
 
     private void UpdateTreeAttributeDrag(TreeAttributeDragInfo info)
@@ -547,9 +520,6 @@
                     ZIndex = 100000
                 };
         }
-
-        StatusMessage =
-            $"Begin drag {info.Id.ToString()[..8]}";
     }
 
     private void UpdateDropTarget(double clientX, double clientY)
@@ -663,7 +633,6 @@
 
         if (LastDropTargetId is null)
         {
-            StatusMessage = "Dropped on nothing";
             return;
         }
 
@@ -678,17 +647,6 @@
             return;
         }
 
-        // var draggedAttribute =
-        //     RootCanvas.FindAttribute(id);
-
-        // if (draggedAttribute is not null)
-        // {
-        //     EndAttributeDrag(
-        //         draggedAttribute);
-
-        //     return;
-        // }
-
         var draggedLeaf = RootCanvas.Find<ILeafNode>(id);
 
         if (draggedLeaf is not null)
@@ -698,7 +656,7 @@
             return;
         }
 
-        StatusMessage = "Unknown drag item";
+        throw new UiException("Unknown drag item");
     }
 
     private void EndNodeDrag(LogicNode draggedNode)
@@ -730,12 +688,8 @@
                     extractedNode,
                     targetNode))
             {
-                StatusMessage = "Invalid drop target";
-
                 RootCanvas.AddNode(extractedNode);
-
                 RefreshBounds();
-
                 return;
             }
         }
@@ -781,12 +735,8 @@
         }
 
         RefreshBounds();
-
-        StatusMessage =
-            targetNode is null
-                ? "Dropped on root canvas"
-                : $"Dropped on {targetNode.Type}";
     }
+
     private DesignCanvas GetDropCanvas()
     {
         if (LastDropTargetId == Guid.Empty)
@@ -905,9 +855,6 @@
 
         MoveStartLeft = node.Left;
         MoveStartTop = node.Top;
-
-        StatusMessage =
-            $"Begin move {info.Id.ToString()[..8]}";
     }
 
     private void UpdateMove(MouseMoveInfo info)
@@ -935,15 +882,11 @@
             MoveStartTop + (int)deltaY);
 
         RefreshBounds();
-
-        StatusMessage = $"x={node.Left} y={node.Top}";
     }
 
 
     private void EndMove(MouseMoveInfo info)
     {
-        StatusMessage = $"End move {info.Id.ToString()[..8]}";
-
         MovingId = null;
     }
 
@@ -968,8 +911,6 @@
 
         ResizeStartWidth = node.Width;
         ResizeStartHeight = node.Height;
-
-        StatusMessage = $"Begin resize {info.Id.ToString()[..8]}";
     }
 
     private void UpdateResize(MouseResizeInfo info)
@@ -1069,26 +1010,17 @@
         }
 
         RefreshBounds();
-
-        StatusMessage = $"w={node.Width} h={node.Height}";
     }
 
 
     private void EndResize(MouseResizeInfo info)
     {
         ResizingId = null;
-
-        StatusMessage = $"End resize {info.Id.ToString()[..8]}";
     }
 
     private void UpdateCanvasBounds(CanvasHitTestInfo info)
     {
         CanvasBounds[info.Id] = info;
-
-        // Console.WriteLine(
-        //     $"Canvas {info.Id} " +
-        //     $"L={info.Left} " +
-        //     $"T={info.Top}");
     }
 
     private void RefreshBounds()
