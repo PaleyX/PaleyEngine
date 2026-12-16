@@ -26,11 +26,7 @@
         <button @onclick='() => AddNode("NOT")'>
             NOT
         </button>
-        
-        <button @onclick="AddAttribute">
-            Attribute
-        </button>
-        
+       
         <div class="toolbar-separator"></div>
 
         <button @onclick="ShowTree">
@@ -265,47 +261,6 @@
     private bool ShowValuesDialog;
     private string DialogAttributeName = "";
     private AttributeNode? EditingAttribute;
-
-    private static readonly string[] AttributeNames =
-    [
-        "Age",
-        "Gender",
-        "Town",
-        "Postcode",
-        "Income",
-        "Occupation",
-        "Children",
-        "House Value",
-        "Marital Status",
-        "Length of Residence"
-    ];
-
-    private void AddAttribute()
-    {
-        var name =
-            AttributeNames[
-                NextAttributeIndex];
-
-        NextAttributeIndex =
-            (NextAttributeIndex + 1)
-            % AttributeNames.Length;
-
-        RootCanvas.AddAttribute(
-            new AttributeNode
-            {
-                Name = name,
-                Left = 20 +
-                       (RootCanvas.AttributeCount * 15),
-
-                Top = 20 +
-                      (RootCanvas.AttributeCount * 15),
-
-                ZIndex =
-                    RootCanvas.MaxZIndex + 1
-            });
-
-        RefreshBounds();
-    }
 
     private void DeleteAttribute(Guid id)
     {
