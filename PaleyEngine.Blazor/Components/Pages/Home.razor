@@ -41,15 +41,11 @@
         <div class="toolbar-separator"></div>
         
         <button
-            class="run-button"
+            class="run-button @(IsExecuting ? "executing" : "")"
             @onclick="RunQuery"
             disabled="@IsExecuting">
             <Run />
-            <span>
-                @(IsExecuting
-                    ? "Running..."
-                    : "Run")
-            </span>
+            <span>Run</span>
         </button>
         
         <div class="toolbar-separator"></div>
@@ -77,23 +73,52 @@
 
         <div class="designer-area">
 
-            <LogicCanvas
-                Canvas="RootCanvas"
-                Designer="Designer"
-                OwnerNodeId="Guid.Empty"
-                Clicked="SelectNode"
-                DragStarted="BeginDrag"
-                DragMoved="UpdateDrag"
-                DragEnded="EndDrag"
-                MoveStarted="BeginMove"
-                MoveMoved="UpdateMove"
-                MoveEnded="EndMove"
-                ResizeStarted="BeginResize"
-                ResizeMoved="UpdateResize"
-                ResizeEnded="EndResize"
-                CloseRequested="DeleteNode"
-                CanvasBoundsChanged="UpdateCanvasBounds"
-                DeleteAttributeRequested="DeleteAttribute"/>
+            <div class="workspace-tabs">
+                <button
+                    class="workspace-tab @(ActiveTab == "Designer" ? "active" : "")"
+                    aria-pressed="@(ActiveTab == "Designer")"
+                    @onclick='() => ActiveTab = "Designer"'>
+                    Designer
+                </button>
+
+                <button
+                    class="workspace-tab @(ActiveTab == "Profiles" ? "active" : "")"
+                    aria-pressed="@(ActiveTab == "Profiles")"
+                    @onclick='() => ActiveTab = "Profiles"'>
+                    Profiles
+                </button>
+            </div>
+            
+            <div class="workspace-content">
+
+                <div class="workspace-panel"
+                     style="visibility: @(ActiveTab == "Designer" ? "visible" : "hidden")">
+
+                    <LogicCanvas
+                        Canvas="RootCanvas"
+                        Designer="Designer"
+                        OwnerNodeId="Guid.Empty"
+                        Clicked="SelectNode"
+                        DragStarted="BeginDrag"
+                        DragMoved="UpdateDrag"
+                        DragEnded="EndDrag"
+                        MoveStarted="BeginMove"
+                        MoveMoved="UpdateMove"
+                        MoveEnded="EndMove"
+                        ResizeStarted="BeginResize"
+                        ResizeMoved="UpdateResize"
+                        ResizeEnded="EndResize"
+                        CloseRequested="DeleteNode"
+                        CanvasBoundsChanged="UpdateCanvasBounds"
+                        DeleteAttributeRequested="DeleteAttribute"/>
+
+                </div>
+
+                <div class="workspace-panel"
+                     style="visibility: @(ActiveTab == "Profiles" ? "visible" : "hidden")">
+                </div>
+
+            </div>
         </div>
     </div>
     
@@ -141,11 +166,53 @@
 
 
     .designer-area {
+        display: flex;
+        flex-direction: column;
         flex: 1;
+        min-width: 0;
         border: 1px solid #cfcfcf;
         background: white;
         overflow: hidden;
         margin: 8px 8px 8px 0;
+    }
+
+    .workspace-tabs {
+        display: flex;
+        flex-shrink: 0;
+        background: #f3f5f7;
+        border-bottom: 1px solid #cfcfcf;
+    }
+
+    .workspace-tab {
+        padding: 3px 16px;
+        border: none;
+        border-right: 1px solid #d0d0d0;
+        background: transparent;
+        cursor: pointer;
+        font-size: 13px;
+        line-height: 18px;
+    }
+
+        .workspace-tab:hover {
+            background: #e8eff7;
+        }
+
+        .workspace-tab.active {
+            background: white;
+            border-bottom: 2px solid #4878a8;
+            font-weight: 600;
+        }
+
+    .workspace-content {
+        flex: 1;
+        min-height: 0;
+        position: relative;
+    }
+
+    .workspace-panel {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
     }
 
 .tree-preview {
@@ -209,12 +276,25 @@
         .run-button:hover {
             background: #e9f2fb !important;
         }
+
+        .run-button.executing {
+            background: #fff0f0;
+            border-color: #d06060;
+        }
+
+            .run-button.executing polygon {
+                fill: #e57373;
+                stroke: #c62828;
+            }
+
+
 </style>
 
 @code
 {
     private QueryExecutionResult? QueryResult;
     private bool IsExecuting;
+    private string ActiveTab = "Designer";
 
     private Guid? MovingId;
     private Guid? ResizingId;
