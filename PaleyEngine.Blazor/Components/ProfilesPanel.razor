@@ -1,4 +1,7 @@
-﻿@using PaleyEngine.Blazor.Models
+﻿@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+@using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Services
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Tools
@@ -47,12 +50,24 @@
         <div class="profiles-grid">
 
             <table>
+               <colgroup>
+                    <col style="width:65px" />
+                    <col />
+                    <col style="width:105px" />
+                    <col style="width:105px" />
+                    <col style="width:100px" />
+                    <col style="width:100px" />
+                    <col style="width:70px" />
+                </colgroup>
                 <thead>
                     <tr>
                         <th>Value</th>
                         <th>Description</th>
-                        <th>Universe</th>
-                        <th>Selection</th>
+                        <th class="number">Universe</th>
+                        <th class="number">Selection</th>
+                        <th class="number">Universe %</th>
+                        <th class="number">Selection %</th>
+                        <th class="number">Index</th>
                     </tr>
                 </thead>
 
@@ -60,51 +75,90 @@
                 {
                     <tbody @key="group.AttributeName">
 
-                        <tr class="profile-group">
-                            <td colspan="4">
+                    <tr class="profile-group"
+                        id="@($"profile-{group.Id:N}")">
+                        <td colspan="7">
 
-                                <button @onclick="() => ToggleGroup(group)">
-                                    @(group.IsExpanded ? "▼" : "▶")
-                                </button>
+                            <button
+                                class="collapse-button"
+                                title="Expand or collapse"
+                                aria-label="@($"{(group.IsExpanded ? "Collapse" : "Expand")} {group.AttributeName}")"
+                                aria-expanded="@group.IsExpanded"
+                                @onclick="() => ToggleGroup(group)">
 
-                                <button @onclick="() => RemoveGroup(group)">
-                                    ✕
-                                </button>
+                                <svg class="collapse-chevron @(group.IsExpanded ? "" : "collapsed")"
+                                     viewBox="0 0 16 12"
+                                     aria-hidden="true">
+                                    <polyline points="2,4 8,8 14,4"/>
+                                </svg>
 
-                                <strong>
-                                    @group.AttributeName
-                                </strong>
+                            </button>
 
-                                <span>
-                                    (@group.Result.Items.Count items)
-                                </span>
+                            <button @onclick="() => RemoveGroup(group)">
+                                ✕
+                            </button>
 
-                                @if (IsStale(group))
-                                {
-                                    <span class="stale-marker">
-                                        Out of date
-                                    </span>
-                                }
+                            <strong>
+                                @group.AttributeName
+                            </strong>
 
-                            </td>
-                        </tr>
+                            <span>
+                                (@group.Result.Items.Count items)
+                            </span>
 
-                        @if (group.IsExpanded)
-                        {
-                            @foreach (var item in group.Result.Items)
+                            @if (IsStale(group))
                             {
-                                <tr>
-                                    <td>@item.Value</td>
-                                    <td>@item.Description</td>
-                                    <td class="number">
-                                        @item.Universe.ToString("N0")
-                                    </td>
-                                    <td class="number">
-                                        @item.Selection.ToString("N0")
-                                    </td>
-                                </tr>
+                                <span class="stale-marker">
+                                    Out of date
+                                </span>
                             }
+
+                        </td>
+                    </tr>
+
+                    @if (group.IsExpanded)
+                    {
+                        @foreach (var item in group.Result.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <span class="truncated-text"
+                                          title="@item.Value">
+                                        @item.Value
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="truncated-text"
+                                          title="@item.Description">
+                                        @item.Description
+                                    </span>
+                                </td>
+
+                                <td class="number">
+                                    @item.Universe.ToString("N0")
+                                </td>
+                                <td class="number">
+                                    @item.Selection.ToString("N0")
+                                </td>
+                                <td class="number">
+                                    @(Percentage(
+                                        item.Universe,
+                                        group.UniverseCount).ToString("N2"))%
+                                </td>
+
+                                <td class="number">
+                                    @(Percentage(
+                                        item.Selection,
+                                        group.SelectionCount).ToString("N2"))%
+                                </td>
+
+                                <td class="number">
+                                    @Index(item, group).ToString("N2")
+                                </td>
+                            </tr>
                         }
+                    }
 
                     </tbody>
                 }
@@ -121,56 +175,150 @@
         height: 100%;
         display: flex;
         flex-direction: column;
-        padding: 8px;
+        padding: 6px;
         overflow: hidden;
+        background: white;
+        color: #30465b;
+        font-size: 13px;
+    }
+
+    .truncated-text {
+        display: block;
+        width: 100%;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
     }
 
     .profiles-grid {
         flex: 1;
         min-height: 0;
         overflow: auto;
+        border: 1px solid #c8d7e2;
     }
 
         .profiles-grid table {
             width: 100%;
-            border-collapse: collapse;
+            min-width: 650px;
+            table-layout: fixed;
+            border-collapse: separate;
+            border-spacing: 0;
             font-size: 13px;
         }
 
-        .profiles-grid th,
-        .profiles-grid td {
-            padding: 4px 8px;
-            border-bottom: 1px solid #e0e0e0;
-        }
 
         .profiles-grid th {
-            text-align: left;
-            background: #f3f5f7;
             position: sticky;
             top: 0;
-            z-index: 1;
+            z-index: 2;
+            background: #edf3f8;
+            color: #365675;
+            font-weight: 600;
+            text-align: left;
+            padding: 5px 8px;
+            border-bottom: 2px solid #7ba6c6;
+            white-space: nowrap;
+        }
+
+            .profiles-grid th.number {
+                text-align: right;
+            }
+
+        .profiles-grid td {
+            padding: 3px 8px;
+            height: 25px;
+            border-bottom: 1px solid #e5edf3;
+        }
+
+            .profiles-grid td + td,
+            .profiles-grid th + th {
+                border-left: 1px solid #edf1f5;
+            }
+
+        .profiles-grid tbody tr:not(.profile-group):nth-child(odd) {
+            background: #f5f9fc;
+        }
+
+        .profiles-grid tbody tr:not(.profile-group):hover {
+            background: #e1f0fa;
         }
 
         .profiles-grid .number {
             text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
 
     .profile-group {
-        background: #add8e6;
+        background: #dcecf4;
+        color: #365675;
         font-weight: 600;
+        scroll-margin-top: 32px;
     }
+
+        .profile-group td {
+            padding: 1px 5px;
+            height: 21px;
+            border-top: 1px solid #c2d9e6;
+            border-bottom: 1px solid #c2d9e6;
+        }
 
         .profile-group button {
             border: none;
             background: transparent;
+            color: #567b95;
             cursor: pointer;
-            margin-right: 4px;
+            margin-right: 3px;
+            padding: 0 3px;
+            font-size: 11px;
+            line-height: 16px;
         }
+
+            .profile-group button:hover {
+                background: #c5e0ee;
+                color: #244c68;
+            }
 
     .stale-marker {
         margin-left: 12px;
-        color: #a05000;
+        padding: 2px 7px;
+        background: #fff0cf;
+        border: 1px solid #e6c78d;
+        border-radius: 3px;
+        color: #946019;
+        font-size: 11px;
         font-weight: normal;
+    }
+
+    .collapse-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 18px;
+    vertical-align: middle;
+}
+
+.collapse-chevron {
+    width: 13px;
+    height: 11px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+transform: rotate(0deg);
+    transition: transform 180ms ease-in-out;
+}
+
+.collapse-chevron.collapsed {
+    transform: rotate(-90deg);
+}
+
+    @@media (prefers-reduced-motion: reduce) {
+        .collapse-chevron {
+            transition: none;
+        }
     }
 </style>
 
@@ -186,6 +334,7 @@
 
     private string? _error;
     private bool _isLoading;
+    private Guid? _pendingScrollId;
 
     private bool IsDesignerStale =>
         QueryResult is not null &&
@@ -225,8 +374,7 @@
 
         if (signature != QueryResult.Signature)
         {
-            _error =
-                "The query has changed. Run it before profiling.";
+            _error = "The query has changed. Run it before profiling.";
 
             await InvokeAsync(StateHasChanged);
             return;
@@ -254,11 +402,16 @@
                 _groups.Remove(existing);
             }
 
-            _groups.Add(
-                new ProfileGroup(
-                    attributeName,
-                    queryId,
-                    result));
+            var group = new ProfileGroup(
+                attributeName,
+                queryId,
+                result,
+                QueryResult.Universe,
+                QueryResult.Selection);
+
+            _groups.Add(group);
+
+            _pendingScrollId = group.Id;
         }
         catch (Exception ex)
         {
@@ -271,10 +424,56 @@
         }
     }
 
+    private static double Percentage(
+        long count,
+        long total)
+    {
+        return total > 0
+            ? 100.0 * count / total
+            : 0;
+    }
+
+    private static double Index(ProfileItemDto item, ProfileGroup group)
+    {
+        var universePercentage = Percentage(
+            item.Universe,
+            group.UniverseCount);
+
+        var selectionPercentage = Percentage(
+            item.Selection,
+            group.SelectionCount);
+
+        return universePercentage > 0
+            ? selectionPercentage / universePercentage
+            : 0;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_pendingScrollId is null)
+        {
+            return;
+        }
+
+        var id = _pendingScrollId.Value;
+        _pendingScrollId = null;
+
+        await using var module =
+            await JS.InvokeAsync<IJSObjectReference>(
+                "import",
+                "./js/profileScroll.js");
+
+        await module.InvokeVoidAsync(
+            "scrollToProfile",
+            $"profile-{id:N}");
+    }
+
     private sealed class ProfileGroup(
         string attributeName,
         Guid queryId,
-        ProfileResultDto result)
+        ProfileResultDto result,
+        long universeCount,
+        long selectionCount)
     {
         public string AttributeName { get; } = attributeName;
 
@@ -282,6 +481,12 @@
 
         public ProfileResultDto Result { get; } = result;
 
+        public long UniverseCount { get; } = universeCount;
+
+        public long SelectionCount { get; } = selectionCount;
+
         public bool IsExpanded { get; set; } = true;
+
+        public Guid Id { get; } = Guid.NewGuid();
     }
 }
