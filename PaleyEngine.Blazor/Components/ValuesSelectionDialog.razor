@@ -8,75 +8,89 @@
     <div class="dialog-backdrop">
         <div class="dialog-window">
 
-            <h3>
-                @AttributeName
-            </h3>
+            <div class="dialog-header">
+                <span class="dialog-title">
+                    @AttributeName
+                </span>
+            </div>
 
-            @if (IsLoading)
-            {
-                <p>
-                    Loading values...
-                </p>
-            }
-            else
-            {
-                <div class="values-summary">
-                    Loaded @_values.Count values.
+            <div class="values-grid-container">
 
-                    <br />
-
-                    Selected @_selectedValues.Count values.
-                </div>
-
-                <div class="values-grid-container">
-
+                @if (IsLoading)
+                {
+                    <div class="values-loading">
+                        Loading values...
+                    </div>
+                }
+                else
+                {
                     <table class="values-grid">
 
                         <thead>
-                        <tr>
-                            <th></th>
-                            <th>Value</th>
-                            <th>Description</th>
-                            <th>Tally</th>
-                        </tr>
+                            <tr>
+                                <th></th>
+                                <th>Value</th>
+                                <th>Description</th>
+                                <th>Tally</th>
+                            </tr>
                         </thead>
 
                         <tbody>
-                        @foreach (var value in _values)
-                        {
-                            <tr>
-                                <td>
-                                    <input
-                                        type="checkbox"
-                                        checked="@_selectedValues.Contains(
-                                                     value.Value)"
-                                        @onchange="args =>
-                                            ToggleValue(
-                                                value.Value,
-                                                (bool?)args.Value == true)" />
-                                </td>
+                            @foreach (var value in _values)
+                            {
+                                <tr>
+                                    <td>
+                                        <input type="checkbox"
+                                               checked="@_selectedValues.Contains(
+                                                value.Value)"
+                                               @onchange="args =>
+                                                ToggleValue(
+                                                    value.Value,
+                                                    (bool?)args.Value == true)" />
+</td>
 
-                                <td>@value.Value</td>
-                                <td>@value.Description</td>
-                                <td>@value.Tally</td>
-                            </tr>
-                        }
+                                    <td>@value.Value</td>
+                                    <td>@value.Description</td>
+                                    <td>@value.Tally</td>
+                                </tr>
+                            }
                         </tbody>
 
                     </table>
+                }
 
+            </div>
+
+            <div class="dialog-footer">
+
+                <div class="values-summary">
+                    <span>
+                        Loaded @_values.Count values
+                    </span>
+
+                    <span>
+                        Selected @_selectedValues.Count values
+                    </span>
+
+                    <span>
+                        Tally @SelectedTally
+                    </span>
                 </div>
-            }
 
-            <div class="dialog-buttons">
+                <div class="dialog-buttons">
+                    <button
+                        class="dialog-ok"
+                        @onclick="Ok"
+                        disabled="@(_selectedValues.Count == 0)">
+                        OK
+                    </button>
 
-                <button @onclick="Ok">
-                    OK
-                </button>
-
-                <button @onclick="Cancel">
-                    Cancel
-                </button>
+                    <button
+                        class="dialog-cancel"
+                        @onclick="Cancel">
+                        Cancel
+                    </button>
+                </div>
 
             </div>
 
@@ -97,7 +111,7 @@
 
     [Parameter]
     public EventCallback<List<string>> OkRequested { get; set; }
-    
+
     private readonly List<ValueDefinition> _values = [];
     private readonly HashSet<string> _selectedValues = [];
 
@@ -135,9 +149,13 @@
 
         await CancelRequested.InvokeAsync();
     }
-
     private async Task Ok()
     {
+        if (_selectedValues.Count == 0)
+        {
+            return;
+        }
+
         _wasVisible = false;
 
         await OkRequested.InvokeAsync([.. _selectedValues]);
@@ -154,6 +172,12 @@
             _selectedValues.Remove(value);
         }
     }
+
+    private string SelectedTally =>
+        _values
+            .Where(v => _selectedValues.Contains(v.Value))
+            .Sum(v => v.Tally)
+            .ToString("N0");
 }
 
 <style>
@@ -170,25 +194,115 @@
     .dialog-window {
         position: relative;
         z-index: 1000001;
+        display: flex;
+        flex-direction: column;
         background: white;
-        border: 1px solid #cfcfcf;
+        border: 4px solid #8c9eaf;
+        border-radius: 4px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
         padding: 16px;
-        min-width: 500px;
+        height: 550px;
+        width: 800px;
+        max-width: 90vw;
+    }
+
+    .dialog-header {
+        display: flex;
+        align-items: center;
+        min-height: 42px;
+        padding: 0 12px;
+        margin-bottom: 12px;
+        background: #edf2f7;
+        border-bottom: 1px solid #c5d0db;
+        border-radius: 2px;
+    }
+
+    .dialog-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #34495e;
+    }
+
+    .dialog-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 48px;
+        margin-top: 8px;
     }
 
     .values-summary {
-        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        color: #555;
+        font-size: 13px;
     }
 
+    .dialog-buttons {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+        .dialog-buttons button {
+            min-width: 80px;
+            height: 32px;
+            padding: 4px 14px;
+            border: 1px solid;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .dialog-buttons .dialog-ok {
+            background: #dcecfb;
+            border-color: #8bb5df;
+            color: #244b70;
+        }
+
+            .dialog-buttons .dialog-ok:hover:not(:disabled) {
+                background: #c7e0f7;
+            }
+
+        .dialog-buttons .dialog-cancel {
+            background: #f3f3f3;
+            border-color: #c8c8c8;
+            color: #444;
+        }
+
+            .dialog-buttons .dialog-cancel:hover {
+                background: #e5e5e5;
+            }
+
+        .dialog-buttons button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .dialog-buttons button:focus-visible {
+            outline: 2px solid #5b9bd5;
+            outline-offset: 2px;
+        }
+
     .values-grid-container {
-        height: 500px;
+        flex: 1;
+        min-height: 0;
         overflow: auto;
         border: 1px solid #d0d0d0;
+    }
+
+    .values-loading {
+        padding: 16px;
+        color: #666;
     }
 
     .values-grid {
         width: 100%;
         border-collapse: collapse;
+        table-layout: fixed;
     }
 
         .values-grid th {
@@ -205,10 +319,18 @@
             border-bottom: 1px solid #eeeeee;
         }
 
-    .dialog-buttons {
-        margin-top: 12px;
-        display: flex;
-        gap: 8px;
-        justify-content: flex-end;
-    }
+            .values-grid th:nth-child(1),
+            .values-grid td:nth-child(1) {
+                width: 40px;
+            }
+
+            .values-grid th:nth-child(2),
+            .values-grid td:nth-child(2) {
+                width: 220px;
+            }
+
+            .values-grid th:nth-child(4),
+            .values-grid td:nth-child(4) {
+                width: 100px;
+            }
 </style>
