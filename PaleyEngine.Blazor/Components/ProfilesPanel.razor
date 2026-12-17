@@ -50,15 +50,19 @@
         <div class="profiles-grid">
 
             <table>
-               <colgroup>
+                <colgroup>
                     <col style="width:65px" />
                     <col />
-                    <col style="width:105px" />
-                    <col style="width:105px" />
-                    <col style="width:100px" />
-                    <col style="width:100px" />
+                    <col style="width:90px" />
+                    <col style="width:90px" />
+                    <col style="width:85px" />
+                    <col style="width:85px" />
+                    <col style="width:60px" />
                     <col style="width:70px" />
+                    <col style="width:90px" />
+                    <col style="width:90px" />
                 </colgroup>
+
                 <thead>
                     <tr>
                         <th>Value</th>
@@ -68,6 +72,9 @@
                         <th class="number">Universe %</th>
                         <th class="number">Selection %</th>
                         <th class="number">Index</th>
+                        <th class="number">ZScore</th>
+                        <th>Negative</th>
+                        <th>Positive</th>
                     </tr>
                 </thead>
 
@@ -77,7 +84,8 @@
 
                     <tr class="profile-group"
                         id="@($"profile-{group.Id:N}")">
-                        <td colspan="7">
+
+                        <td colspan="10">
 
                             <button
                                 class="collapse-button"
@@ -120,6 +128,27 @@
                     {
                         @foreach (var item in group.Result.Items)
                         {
+                            var zScore = Stats.ZScore(
+                                item.Universe,
+                                item.Selection,
+                                group.UniverseCount,
+                                group.SelectionCount,
+                                group.SelectionSum);
+
+                            var universePct = Stats.Percentage(
+                                item.Universe,
+                                group.UniverseCount);
+
+                            var selectionPct = Stats.Percentage(
+                                item.Selection,
+                                group.SelectionCount);
+
+                            var index = Stats.Index(
+                                item.Universe,
+                                item.Selection,
+                                group.UniverseCount,
+                                group.SelectionCount);
+
                             <tr>
                                 <td>
                                     <span class="truncated-text"
@@ -141,20 +170,78 @@
                                 <td class="number">
                                     @item.Selection.ToString("N0")
                                 </td>
+                                
                                 <td class="number">
-                                    @(Percentage(
-                                        item.Universe,
-                                        group.UniverseCount).ToString("N2"))%
+                                    <div class="metric-cell">
+                                        <div class="metric-fill percentage"
+                                             style="width: @(universePct.ToString(
+                                                               "0.##",
+                                                               System.Globalization.CultureInfo.InvariantCulture))%">
+                                        </div>
+
+                                        <span class="metric-value">
+                                            @universePct.ToString("N2")%
+                                        </span>
+                                    </div>
                                 </td>
 
                                 <td class="number">
-                                    @(Percentage(
-                                        item.Selection,
-                                        group.SelectionCount).ToString("N2"))%
+                                    <div class="metric-cell">
+                                        <div class="metric-fill percentage"
+                                             style="width: @(selectionPct.ToString(
+                                                               "0.##",
+                                                               System.Globalization.CultureInfo.InvariantCulture))%">
+                                        </div>
+
+                                        <span class="metric-value">
+                                            @selectionPct.ToString("N2")%
+                                        </span>
+                                    </div>
                                 </td>
 
                                 <td class="number">
-                                    @Index(item, group).ToString("N2")
+                                    <div class="metric-cell">
+                                        <div class="metric-fill @IndexBarClass(index)"
+                                             style="width: @(IndexBarWidth(index).ToString(
+                                                               "0.##",
+                                                               System.Globalization.CultureInfo.InvariantCulture))%">
+                                        </div>
+
+                                        <span class="metric-value">
+                                            @index.ToString("N2")
+                                        </span>
+                                    </div>
+                                </td>
+
+                                
+                                <td class="number">
+                                    @zScore.ToString("N2")
+                                </td>
+                                
+                                <td class="bar-cell">
+                                    <div class="bar-container negative">
+                                        @if (zScore < 0)
+                                        {
+                                            <div class="zscore-bar"
+                                                 style="width: @(BarWidth(
+                                                                   -zScore,
+                                                                   group.MaxNegativeZScore))%">
+                                            </div>
+                                        }
+                                    </div>
+                                </td>
+
+                                <td class="bar-cell">
+                                    <div class="bar-container positive">
+                                        @if (zScore > 0)
+                                        {
+                                            <div class="zscore-bar"
+                                                 style="width: @(BarWidth(
+                                                                   zScore,
+                                                                   group.MaxPositiveZScore))%">
+                                            </div>
+                                        }
+                                    </div>
                                 </td>
                             </tr>
                         }
@@ -199,7 +286,7 @@
 
         .profiles-grid table {
             width: 100%;
-            min-width: 650px;
+            min-width: 900px;
             table-layout: fixed;
             border-collapse: separate;
             border-spacing: 0;
@@ -320,6 +407,78 @@ transform: rotate(0deg);
             transition: none;
         }
     }
+
+    .profiles-grid td.bar-cell {
+        padding: 2px 3px;
+    }
+
+    .bar-container {
+        display: flex;
+        width: 100%;
+        height: 18px;
+        align-items: center;
+    }
+
+        .bar-container.negative {
+            justify-content: flex-end;
+            border-right: 1px solid #a9c9d8;
+        }
+
+        .bar-container.positive {
+            justify-content: flex-start;
+            border-left: 1px solid #a9c9d8;
+        }
+
+    .zscore-bar {
+        height: 14px;
+        background: #9ed4e8;
+        border-radius: 1px;
+    }
+
+    .metric-cell {
+        position: relative;
+        width: 100%;
+        height: 19px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+    }
+
+    .metric-fill {
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        height: 14px;
+        border-radius: 1px;
+        pointer-events: none;
+    }
+
+        .metric-fill.percentage {
+            background: #e5ceb0;
+            opacity: 0.65;
+        }
+
+        .metric-fill.index-low {
+            background: #f2a282;
+            opacity: 0.75;
+        }
+
+        .metric-fill.index-normal {
+            background: #c8c8c8;
+            opacity: 0.75;
+        }
+
+        .metric-fill.index-high {
+            background: #b8dfb8;
+            opacity: 0.75;
+        }
+
+    .metric-value {
+        position: relative;
+        z-index: 1;
+        white-space: nowrap;
+    }
 </style>
 
 @code
@@ -409,6 +568,8 @@ transform: rotate(0deg);
                 QueryResult.Universe,
                 QueryResult.Selection);
 
+            group.CalculateBarRanges();
+
             _groups.Add(group);
 
             _pendingScrollId = group.Id;
@@ -422,30 +583,6 @@ transform: rotate(0deg);
             _isLoading = false;
             await InvokeAsync(StateHasChanged);
         }
-    }
-
-    private static double Percentage(
-        long count,
-        long total)
-    {
-        return total > 0
-            ? 100.0 * count / total
-            : 0;
-    }
-
-    private static double Index(ProfileItemDto item, ProfileGroup group)
-    {
-        var universePercentage = Percentage(
-            item.Universe,
-            group.UniverseCount);
-
-        var selectionPercentage = Percentage(
-            item.Selection,
-            group.SelectionCount);
-
-        return universePercentage > 0
-            ? selectionPercentage / universePercentage
-            : 0;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -468,6 +605,37 @@ transform: rotate(0deg);
             $"profile-{id:N}");
     }
 
+    private static double BarWidth(double magnitude, double maximum)
+    {
+        if (maximum <= 0)
+        {
+            return 0;
+        }
+
+        return Math.Clamp(
+            magnitude / maximum * 100.0,
+            0,
+            100);
+    }
+
+    private static double IndexBarWidth(double index)
+    {
+        return Math.Clamp(
+            index / 5.0 * 100.0,
+            0,
+            100);
+    }
+
+    private static string IndexBarClass(double index)
+    {
+        return index switch
+        {
+            >= 1.20 => "index-high",
+            <= 0.80 => "index-low",
+            _ => "index-normal"
+        };
+    }
+
     private sealed class ProfileGroup(
         string attributeName,
         Guid queryId,
@@ -488,5 +656,36 @@ transform: rotate(0deg);
         public bool IsExpanded { get; set; } = true;
 
         public Guid Id { get; } = Guid.NewGuid();
+
+        public long SelectionSum { get; } =
+            result.Items.Sum(x => x.Selection);
+
+        public double MaxPositiveZScore { get; private set; }
+
+        public double MaxNegativeZScore { get; private set; }
+
+        public void CalculateBarRanges()
+        {
+            foreach (var item in Result.Items)
+            {
+                var z = Stats.ZScore(
+                    item.Universe,
+                    item.Selection,
+                    UniverseCount,
+                    SelectionCount,
+                    SelectionSum);
+
+                if (z > 0)
+                {
+                    MaxPositiveZScore =
+                        Math.Max(MaxPositiveZScore, z);
+                }
+                else if (z < 0)
+                {
+                    MaxNegativeZScore =
+                        Math.Max(MaxNegativeZScore, -z);
+                }
+            }
+        }
     }
 }
