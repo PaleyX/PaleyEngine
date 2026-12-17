@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using PaleyEngine.Api.Query;
 
 namespace PaleyEngine.Api;
 
@@ -9,10 +10,12 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddAuthorization();
-
         builder.Services.AddOpenApi();
-
         builder.Services.AddEndpointsApiExplorer();
+
+        //TODO - use these to cache QueryResult 
+        builder.Services.AddMemoryCache();
+        builder.Services.AddSingleton<QueryResultStore>();
 
         builder.Services.AddSingleton(provider =>
         {
