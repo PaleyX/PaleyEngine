@@ -7,103 +7,258 @@
 @inject QueryBuilder QueryBuilder
 @inject ProfileService ProfileService
 
-<div style="padding: 12px">
-
-    <h4>Profiles</h4>
+<div class="profiles-container">
 
     @if (QueryResult is null)
     {
         <p>Run a query before profiling.</p>
     }
-    else
+    else if (IsDesignerStale)
     {
-        <button @onclick="RunProfile"
-                disabled="@_isLoading">
-            @(_isLoading ? "Profiling..." : "Profile Newspaper")
-        </button>
+        <div class="alert alert-warning">
+            The query has changed.
+            Run it before generating new profiles.
+        </div>
+    }
+
+    @if (_groups.Any(IsStale))
+    {
+        <div class="alert alert-warning">
+            Some profiles are based on an earlier query.
+        </div>
     }
 
     @if (!string.IsNullOrWhiteSpace(_error))
     {
-        <p class="text-danger">@_error</p>
+        <div class="alert alert-danger">
+            @_error
+        </div>
     }
 
-    @if (_profile is not null)
+    @if (_groups.Count == 0)
     {
-        <hr />
-
-        <table class="table table-sm">
-            <thead>
-                <tr>
-                    <th>Value</th>
-                    <th>Description</th>
-                    <th>Universe</th>
-                    <th>Selection</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                @foreach (var item in _profile.Items)
-                {
-                    <tr>
-                        <td>@item.Value</td>
-                        <td>@item.Description</td>
-                        <td>@item.Universe.ToString("N0")</td>
-                        <td>@item.Selection.ToString("N0")</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+        <p>
+            Drag an attribute from the Attribute Tree
+            to create a profile.
+        </p>
     }
+    else
+    {
+        <div class="profiles-grid">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Value</th>
+                        <th>Description</th>
+                        <th>Universe</th>
+                        <th>Selection</th>
+                    </tr>
+                </thead>
+
+                @foreach (var group in _groups)
+                {
+                    <tbody @key="group.AttributeName">
+
+                        <tr class="profile-group">
+                            <td colspan="4">
+
+                                <button @onclick="() => ToggleGroup(group)">
+                                    @(group.IsExpanded ? "▼" : "▶")
+                                </button>
+
+                                <button @onclick="() => RemoveGroup(group)">
+                                    ✕
+                                </button>
+
+                                <strong>
+                                    @group.AttributeName
+                                </strong>
+
+                                <span>
+                                    (@group.Result.Items.Count items)
+                                </span>
+
+                                @if (IsStale(group))
+                                {
+                                    <span class="stale-marker">
+                                        Out of date
+                                    </span>
+                                }
+
+                            </td>
+                        </tr>
+
+                        @if (group.IsExpanded)
+                        {
+                            @foreach (var item in group.Result.Items)
+                            {
+                                <tr>
+                                    <td>@item.Value</td>
+                                    <td>@item.Description</td>
+                                    <td class="number">
+                                        @item.Universe.ToString("N0")
+                                    </td>
+                                    <td class="number">
+                                        @item.Selection.ToString("N0")
+                                    </td>
+                                </tr>
+                            }
+                        }
+
+                    </tbody>
+                }
+
+            </table>
+
+        </div>
+    }
+
 </div>
+
+<style>
+    .profiles-container {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        padding: 8px;
+        overflow: hidden;
+    }
+
+    .profiles-grid {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
+
+        .profiles-grid table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .profiles-grid th,
+        .profiles-grid td {
+            padding: 4px 8px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .profiles-grid th {
+            text-align: left;
+            background: #f3f5f7;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        .profiles-grid .number {
+            text-align: right;
+        }
+
+    .profile-group {
+        background: #add8e6;
+        font-weight: 600;
+    }
+
+        .profile-group button {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            margin-right: 4px;
+        }
+
+    .stale-marker {
+        margin-left: 12px;
+        color: #a05000;
+        font-weight: normal;
+    }
+</style>
 
 @code
 {
     [Parameter]
     public QueryExecutionResult? QueryResult { get; set; }
 
-    private ProfileResultDto? _profile;
+    [Parameter]
+    public string CurrentSignature { get; set; } = "";
+
+    private readonly List<ProfileGroup> _groups = [];
+
     private string? _error;
     private bool _isLoading;
-    private Guid? _profileQueryId;
 
-    protected override void OnParametersSet()
+    private bool IsDesignerStale =>
+        QueryResult is not null &&
+        CurrentSignature != QueryResult.Signature;
+
+    private bool IsStale(ProfileGroup group)
     {
-        if (_profileQueryId != QueryResult?.QueryId)
-        {
-            _profile = null;
-            _error = null;
-            _profileQueryId = QueryResult?.QueryId;
-        }
+        return QueryResult is null ||
+               group.QueryId != QueryResult.QueryId ||
+               IsDesignerStale;
     }
 
-    private async Task RunProfile()
+    private void ToggleGroup(ProfileGroup group)
     {
-        if (QueryResult is null)
+        group.IsExpanded = !group.IsExpanded;
+    }
+
+    private void RemoveGroup(ProfileGroup group)
+    {
+        _groups.Remove(group);
+    }
+
+    public async Task ProfileAttributeAsync(
+        string attributeName)
+    {
+        if (QueryResult is null ||
+            _isLoading ||
+            IsDesignerStale)
         {
             return;
         }
 
         _error = null;
-        _profile = null;
 
         var signature = QueryBuilder.BuildSignature(
             DesignerSession.RootCanvas);
 
         if (signature != QueryResult.Signature)
         {
-            _error = "The query has changed. Run it again before profiling.";
+            _error =
+                "The query has changed. Run it before profiling.";
+
+            await InvokeAsync(StateHasChanged);
             return;
         }
 
         try
         {
             _isLoading = true;
+            await InvokeAsync(StateHasChanged);
 
-            _profile = await ProfileService.GetProfileAsync(
-                QueryResult.QueryId,
-                "Newspaper",
-                DesignerSession.SessionId);
+            var queryId = QueryResult.QueryId;
+
+            var result =
+                await ProfileService.GetProfileAsync(
+                    queryId,
+                    attributeName,
+                    DesignerSession.SessionId);
+
+            var existing =
+                _groups.FirstOrDefault(
+                    g => g.AttributeName == attributeName);
+
+            if (existing is not null)
+            {
+                _groups.Remove(existing);
+            }
+
+            _groups.Add(
+                new ProfileGroup(
+                    attributeName,
+                    queryId,
+                    result));
         }
         catch (Exception ex)
         {
@@ -112,6 +267,21 @@
         finally
         {
             _isLoading = false;
+            await InvokeAsync(StateHasChanged);
         }
+    }
+
+    private sealed class ProfileGroup(
+        string attributeName,
+        Guid queryId,
+        ProfileResultDto result)
+    {
+        public string AttributeName { get; } = attributeName;
+
+        public Guid QueryId { get; } = queryId;
+
+        public ProfileResultDto Result { get; } = result;
+
+        public bool IsExpanded { get; set; } = true;
     }
 }
