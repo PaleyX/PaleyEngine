@@ -77,9 +77,14 @@
         }
     }
 
-    private async Task RunProfile()
+    private Task RunProfile()
     {
-        if (QueryResult is null)
+        return ProfileAttributeAsync("Newspaper");
+    }
+
+    public async Task ProfileAttributeAsync(string attributeName)
+    {
+        if (QueryResult is null || _isLoading)
         {
             return;
         }
@@ -92,17 +97,21 @@
 
         if (signature != QueryResult.Signature)
         {
-            _error = "The query has changed. Run it again before profiling.";
+            _error =
+                "The query has changed. Run it again before profiling.";
+
+            await InvokeAsync(StateHasChanged);
             return;
         }
 
         try
         {
             _isLoading = true;
+            await InvokeAsync(StateHasChanged);
 
             _profile = await ProfileService.GetProfileAsync(
                 QueryResult.QueryId,
-                "Newspaper",
+                attributeName,
                 DesignerSession.SessionId);
         }
         catch (Exception ex)
@@ -112,6 +121,7 @@
         finally
         {
             _isLoading = false;
+            await InvokeAsync(StateHasChanged);
         }
     }
 }

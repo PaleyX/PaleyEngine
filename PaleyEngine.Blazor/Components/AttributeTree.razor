@@ -45,12 +45,10 @@
 
     [Parameter]
     public EventCallback<TreeAttributeDragInfo> DragStarted { get; set; }
-
     [Parameter]
     public EventCallback<TreeAttributeDragInfo> DragMoved { get; set; }
-
     [Parameter]
-    public EventCallback<AttributeDefinition> DragEnded { get; set; }
+    public EventCallback<TreeAttributeDragInfo> DragEnded { get; set; }
 
     protected override async Task OnInitializedAsync()
     {

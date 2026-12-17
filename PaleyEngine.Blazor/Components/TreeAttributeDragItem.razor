@@ -78,7 +78,7 @@
     }
 
     [Parameter]
-    public EventCallback<AttributeDefinition>
+    public EventCallback<TreeAttributeDragInfo>
         DragEnded
     {
         get;
@@ -131,6 +131,13 @@
         }
 
         await DragEnded.InvokeAsync(
-            Definition);
+            new TreeAttributeDragInfo
+            {
+                Attribute = Definition,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY,
+                OffsetX = AttributeNode.Width / 2.0,
+                OffsetY = AttributeNode.Height / 2.0
+            });
     }
 }

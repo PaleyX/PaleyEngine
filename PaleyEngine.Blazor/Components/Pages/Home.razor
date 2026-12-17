@@ -117,8 +117,9 @@
                 <div class="workspace-panel"
                      style="visibility: @(ActiveTab == "Profiles" ? "visible" : "hidden")">
 
-                    <ProfilesPanel QueryResult="QueryResult" />
-
+                    <ProfilesPanel
+                        @ref="_profilesPanel"
+                        QueryResult="QueryResult" />
                 </div>
 
             </div>
@@ -298,6 +299,8 @@
     private QueryExecutionResult? QueryResult;
     private bool IsExecuting;
     private string ActiveTab = "Designer";
+
+    private ProfilesPanel? _profilesPanel;
 
     private Guid? MovingId;
     private Guid? ResizingId;
@@ -488,8 +491,38 @@
             info.ClientY);
     }
 
-    private void EndTreeAttributeDrag(AttributeDefinition definition)
+    private async Task EndTreeAttributeDrag(TreeAttributeDragInfo info)
     {
+        var definition = info.Attribute;
+
+        if (ActiveTab == "Profiles" &&
+            CanvasBounds.TryGetValue(
+                Guid.Empty,
+                out var bounds))
+        {
+            var withinX =
+                info.ClientX >= bounds.Left &&
+                info.ClientX <= bounds.Left + bounds.Width;
+
+            var withinY =
+                info.ClientY >= bounds.Top &&
+                info.ClientY <= bounds.Top + bounds.Height;
+
+            if (withinX && withinY)
+            {
+                Designer.GhostAttribute = null;
+                Designer.DraggingTreeAttribute = null;
+                DropTargetId = null;
+
+                if (_profilesPanel is not null)
+                {
+                    await _profilesPanel.ProfileAttributeAsync(definition.Name);
+                }
+
+                return;
+            }
+        }
+
         if (DropTargetId is null)
         {
             Designer.GhostAttribute = null;
