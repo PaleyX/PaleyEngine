@@ -209,6 +209,153 @@ public sealed class QueryEndpointTests :
             .NotBeNull();
     }
 
+    [Fact]
+    public async Task Profile_returns_expected_counts()
+    {
+        var xml =
+            """
+        <?xml version="1.0"?>
+        <Count date="x" ver="y" lev="individuals">
+            <generator>ApiTests</generator>
+            <database>Million7</database>
+            <selection>
+                <attr lev=""
+                      l="0"
+                      t="0"
+                      op="="
+                      id="Newspaper">
+                    <value>1</value>
+                </attr>
+            </selection>
+        </Count>
+        """;
+
+        var sessionId = Guid.NewGuid();
+
+        // Execute the query.
+        using var queryResponse =
+            await PostQueryAsync(xml, sessionId);
+
+        queryResponse.StatusCode
+            .Should()
+            .Be(HttpStatusCode.OK);
+
+        using var queryDocument =
+            JsonDocument.Parse(
+                await queryResponse.Content.ReadAsStringAsync());
+
+        var queryId =
+            queryDocument.RootElement
+                .GetProperty("queryId")
+                .GetGuid();
+
+        var selectionCount =
+            queryDocument.RootElement
+                .GetProperty("selectionCount")
+                .GetInt64();
+
+        // Profile the retained selection.
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/query/{queryId}/profile/Newspaper");
+
+        request.Headers.Add(
+            "X-Session-Id",
+            sessionId.ToString());
+
+        using var response =
+            await _client.SendAsync(request);
+
+        response.StatusCode
+            .Should()
+            .Be(HttpStatusCode.OK);
+
+        using var document =
+            JsonDocument.Parse(
+                await response.Content.ReadAsStringAsync());
+
+        var items =
+            document.RootElement
+                .GetProperty("items")
+                .EnumerateArray()
+                .ToList();
+
+        items.Should().NotBeEmpty();
+
+        // Find the value used in the query.
+        var item = items.Single(
+            i => i.GetProperty("value")
+                .GetString() == "1");
+
+        var selection =
+            item.GetProperty("selection").GetInt64();
+
+        var universe =
+            item.GetProperty("universe").GetInt64();
+
+        selection.Should().Be(selectionCount);
+
+        universe.Should().BeGreaterThanOrEqualTo(
+            selection);
+    }
+
+    [Fact]
+    public async Task Profile_with_superseded_query_returns_not_found()
+    {
+        var xml =
+            """
+            <?xml version="1.0"?>
+            <Count date="x" ver="y" lev="individuals">
+                <generator>ApiTests</generator>
+                <database>Million7</database>
+                <selection />
+            </Count>
+            """;
+
+        var sessionId = Guid.NewGuid();
+
+        // Execute the first query.
+        using var firstResponse =
+            await PostQueryAsync(xml, sessionId);
+
+        firstResponse.StatusCode
+            .Should()
+            .Be(HttpStatusCode.OK);
+
+        using var document =
+            JsonDocument.Parse(
+                await firstResponse.Content.ReadAsStringAsync());
+
+        var firstQueryId =
+            document.RootElement
+                .GetProperty("queryId")
+                .GetGuid();
+
+        // Execute another query in the same session.
+        using var secondResponse =
+            await PostQueryAsync(xml, sessionId);
+
+        secondResponse.StatusCode
+            .Should()
+            .Be(HttpStatusCode.OK);
+
+        // Attempt to profile the first query.
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/query/{firstQueryId}/profile/Newspaper");
+
+        request.Headers.Add(
+            "X-Session-Id",
+            sessionId.ToString());
+
+        using var response =
+            await _client.SendAsync(request);
+
+        response.StatusCode
+            .Should()
+            .Be(HttpStatusCode.NotFound);
+    }
+
     private async Task<HttpResponseMessage> PostQueryAsync(
         string xml,
         Guid? sessionId = null)
