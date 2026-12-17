@@ -498,6 +498,19 @@
 
     private async Task EndTreeAttributeDrag(TreeAttributeDragInfo info)
     {
+        if (!CanvasBounds.TryGetValue(Guid.Empty, out var rootBounds) ||
+            info.ClientX < rootBounds.Left ||
+            info.ClientX > rootBounds.Left + rootBounds.Width ||
+            info.ClientY < rootBounds.Top ||
+            info.ClientY > rootBounds.Top + rootBounds.Height)
+        {
+            Designer.GhostAttribute = null;
+            Designer.DraggingTreeAttribute = null;
+            DropTargetId = null;
+
+            return;
+        }
+
         var definition = info.Attribute;
 
         if (ActiveTab == "Profiles" &&
@@ -706,15 +719,8 @@
                 Designer.DropTargetId = canvas.Id;
             }
         }
-
-        if (Designer.DropTargetId is null)
-        {
-            Designer.DropTargetId =
-                Guid.Empty;
-        }
     }
-
-
+    
     private void UpdateDrag(MouseDragInfo info)
     {
         if (DraggingId != info.Id)
