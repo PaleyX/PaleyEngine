@@ -4,25 +4,44 @@ namespace PaleyEngine.Api.Query;
 
 public sealed class QueryResultStore(IMemoryCache cache)
 {
-    public Guid Add(QueryResult result)
+    public Guid Add(Guid sessionId, QueryResult result)
     {
-        var id = Guid.NewGuid();
+        var queryId = Guid.NewGuid();
+
+        var entry = new StoredQueryResult(
+            queryId,
+            result);
 
         cache.Set(
-            id,
-            result,
+            sessionId,
+            entry,
             TimeSpan.FromMinutes(30));
 
-        return id;
+        return queryId;
     }
 
-    public QueryResult? Get(Guid id)
+    public QueryResult? Get(
+        Guid sessionId,
+        Guid queryId)
     {
-        return cache.Get<QueryResult>(id);
+        var entry =
+            cache.Get<StoredQueryResult>(
+                sessionId);
+
+        if (entry?.QueryId != queryId)
+        {
+            return null;
+        }
+
+        return entry.Result;
     }
 
-    public void Remove(Guid id)
+    public void Remove(Guid sessionId)
     {
-        cache.Remove(id);
+        cache.Remove(sessionId);
     }
+
+    private sealed record StoredQueryResult(
+        Guid QueryId,
+        QueryResult Result);
 }

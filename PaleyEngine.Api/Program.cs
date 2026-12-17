@@ -63,18 +63,36 @@ public class Program
                 QueryResultStore resultStore,
                 ILogger<Program> logger) =>
             {
+                if (!Guid.TryParse(
+                        request.Headers["X-Session-Id"].ToString(),
+                        out var sessionId) ||
+                    sessionId == Guid.Empty)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            Error = "Invalid or missing session identifier."
+                        });
+                }
+
                 try
                 {
                     var document = await ReadQueryAsync(request);
 
-                    logger.LogInformation("Query received");
+                    logger.LogInformation(
+                        "Query received. Session={SessionId}",
+                        sessionId);
 
                     var result = engine.Execute(document);
 
-                    var queryId = resultStore.Add(result);
+                    var queryId =
+                        resultStore.Add(
+                            sessionId,
+                            result);
 
                     logger.LogInformation(
-                        "Query executed. Id={QueryId} Universe={UniverseCount} Selection={SelectionCount}",
+                        "Query executed. Session={SessionId} Id={QueryId} Universe={UniverseCount} Selection={SelectionCount}",
+                        sessionId,
                         queryId,
                         result.UniverseCount,
                         result.SelectionCount);
@@ -98,6 +116,7 @@ public class Program
                         });
                 }
             });
+
 
         app.MapGet(
             "/attributes",

@@ -1,12 +1,17 @@
 ﻿using System.Diagnostics;
 using PaleyEngine.Blazor.Models;
 using PaleyEngine.Blazor.Services;
+using PaleyEngine.Blazor.Designer;
 
 namespace PaleyEngine.Blazor.Tools;
 
-public sealed class QueryRunner(QueryBuilder queryBuilder, QueryService queryService)
+public sealed class QueryRunner(
+    QueryBuilder queryBuilder,
+    QueryService queryService,
+    DesignerSession designerSession)
 {
-    public async Task<QueryExecutionResult> RunAsync(DesignCanvas canvas)
+    public async Task<QueryExecutionResult> RunAsync(
+        DesignCanvas canvas)
     {
         var xml = queryBuilder.Build(canvas);
 
@@ -14,7 +19,10 @@ public sealed class QueryRunner(QueryBuilder queryBuilder, QueryService querySer
 
         var sw = Stopwatch.StartNew();
 
-        var result = await queryService.ExecuteAsync(xml);
+        var result =
+            await queryService.ExecuteAsync(
+                xml,
+                designerSession.SessionId);
 
         sw.Stop();
 
