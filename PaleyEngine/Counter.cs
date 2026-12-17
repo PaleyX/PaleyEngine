@@ -73,6 +73,38 @@ internal sealed class Counter
             selectionCount);
     }
 
+    internal ProfileResult Profile(QueryResult queryResult, string attributeName)
+    {
+        var values = _database.GetValueEntries(attributeName).ToList();
+
+        var vector = new BitVector(_database);
+
+        var result = new ProfileResult();
+
+        foreach (var value in values)
+        {
+            vector.GetData(value);
+            var universe = vector.Tally();
+
+            vector.AndVector(queryResult.BitVector);
+            var selection = vector.Tally();
+
+            vector.Clear();
+
+            var item = new ProfileItem
+            (
+                value.Value,
+                value.Description,
+                selection,
+                universe
+            );
+
+            result.Items.Add(item);
+        }
+
+        return result;
+    }
+
     private void ApplyCountLevel(string countLevel, VectorStack vectorStack)
     {
         Debug.Assert(!string.IsNullOrWhiteSpace(countLevel));

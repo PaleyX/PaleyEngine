@@ -61,6 +61,16 @@ public sealed class PaleyEngine
         return counter.Execute(document);
     }
 
+    public ProfileResult Profile(QueryResult queryResult, string attributeName)
+    {
+        ArgumentNullException.ThrowIfNull(queryResult);
+        ArgumentNullException.ThrowIfNull(attributeName);
+
+        var counter = new Counter(_database);
+
+        return counter.Profile(queryResult, attributeName);
+    }
+
     /// <summary>
     /// Returns the non-system attributes defined by the database.
     /// The returned definitions contain only metadata required by
