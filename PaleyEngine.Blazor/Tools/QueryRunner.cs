@@ -10,15 +10,23 @@ public sealed class QueryRunner(QueryBuilder queryBuilder, QueryService querySer
     {
         var xml = queryBuilder.Build(canvas);
 
+        var signature = queryBuilder.BuildSignature(canvas);
+
         var sw = Stopwatch.StartNew();
 
-        var result =
-            await queryService.ExecuteAsync(
-                xml);
+        var result = await queryService.ExecuteAsync(xml);
 
         sw.Stop();
 
+        if (result.QueryId == Guid.Empty)
+        {
+            throw new InvalidOperationException(
+                "API did not return a query identifier.");
+        }
+
         return new QueryExecutionResult(
+            result.QueryId,
+            signature,
             result.UniverseCount,
             result.SelectionCount,
             sw.Elapsed);

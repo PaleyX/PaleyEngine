@@ -3,11 +3,9 @@ using PaleyEngine.Blazor.Models;
 
 namespace PaleyEngine.Blazor.Services;
 
-public sealed class QueryService(
-    HttpClient httpClient)
+public sealed class QueryService(HttpClient httpClient)
 {
-    public async Task<QueryResultDto> ExecuteAsync(
-        string xml)
+    public async Task<QueryResultDto> ExecuteAsync(string xml)
     {
         var content =
             new StringContent(

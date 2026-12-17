@@ -58,9 +58,10 @@ public class Program
 
         app.MapPost(
             "/query",
-            async (HttpRequest request, 
-                   PaleyEngine engine,
-                   ILogger<Program> logger) =>
+            async (HttpRequest request,
+                PaleyEngine engine,
+                QueryResultStore resultStore,
+                ILogger<Program> logger) =>
             {
                 try
                 {
@@ -70,14 +71,18 @@ public class Program
 
                     var result = engine.Execute(document);
 
+                    var queryId = resultStore.Add(result);
+
                     logger.LogInformation(
-                        "Query executed. Universe={UniverseCount} Selection={SelectionCount}",
+                        "Query executed. Id={QueryId} Universe={UniverseCount} Selection={SelectionCount}",
+                        queryId,
                         result.UniverseCount,
                         result.SelectionCount);
 
                     return Results.Ok(
                         new
                         {
+                            QueryId = queryId,
                             result.UniverseCount,
                             result.SelectionCount
                         });
