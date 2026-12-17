@@ -18,6 +18,13 @@ public class Program
                     new Uri("https://localhost:7205");
             });
 
+        builder.Services.AddHttpClient<ProfileService>(
+            client =>
+            {
+                client.BaseAddress =
+                    new Uri("https://localhost:7205");
+            });
+
         builder.Services.AddHttpClient<MetadataService>(
             client =>
             {

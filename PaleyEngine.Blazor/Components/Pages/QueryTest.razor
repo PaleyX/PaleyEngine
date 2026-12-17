@@ -75,7 +75,10 @@
 
             Error = null;
 
-            Result = await QueryService.ExecuteAsync(Xml);
+            Result = await QueryService.ExecuteAsync(
+                Xml,
+                DesignerSession.SessionId);
+
         }
         catch (Exception ex)
         {

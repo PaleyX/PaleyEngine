@@ -70,20 +70,22 @@ internal class PaleyDatabase
 
     public IEnumerable<ValueDefinition> GetValues(string attributeName)
     {
+        return GetValueEntries(attributeName).Select(value => new ValueDefinition
+        (
+            value.Value,
+            value.Description,
+            value.Tally
+        ));
+    }
+
+    internal IEnumerable<ValueEntry> GetValueEntries(string attributeName)
+    {
         if (!_attributes.TryGetValue(attributeName, out var attribute))
         {
             throw new PaleyEngineException($"Unable to find attribute: {attributeName}");
         }
 
-        foreach (var value in attribute.Values)
-        {
-            yield return new ValueDefinition
-            (
-                value.Value,
-                value.Description,
-                value.Tally
-            );
-        }
+        return attribute.Values;
     }
 
     private void LoadNewDatabase(string path)

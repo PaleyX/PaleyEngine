@@ -1,0 +1,117 @@
+﻿@using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Services
+@using PaleyEngine.Blazor.Designer
+@using PaleyEngine.Blazor.Tools
+
+@inject DesignerSession DesignerSession
+@inject QueryBuilder QueryBuilder
+@inject ProfileService ProfileService
+
+<div style="padding: 12px">
+
+    <h4>Profiles</h4>
+
+    @if (QueryResult is null)
+    {
+        <p>Run a query before profiling.</p>
+    }
+    else
+    {
+        <button @onclick="RunProfile"
+                disabled="@_isLoading">
+            @(_isLoading ? "Profiling..." : "Profile Newspaper")
+        </button>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_error))
+    {
+        <p class="text-danger">@_error</p>
+    }
+
+    @if (_profile is not null)
+    {
+        <hr />
+
+        <table class="table table-sm">
+            <thead>
+                <tr>
+                    <th>Value</th>
+                    <th>Description</th>
+                    <th>Universe</th>
+                    <th>Selection</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var item in _profile.Items)
+                {
+                    <tr>
+                        <td>@item.Value</td>
+                        <td>@item.Description</td>
+                        <td>@item.Universe.ToString("N0")</td>
+                        <td>@item.Selection.ToString("N0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code
+{
+    [Parameter]
+    public QueryExecutionResult? QueryResult { get; set; }
+
+    private ProfileResultDto? _profile;
+    private string? _error;
+    private bool _isLoading;
+    private Guid? _profileQueryId;
+
+    protected override void OnParametersSet()
+    {
+        if (_profileQueryId != QueryResult?.QueryId)
+        {
+            _profile = null;
+            _error = null;
+            _profileQueryId = QueryResult?.QueryId;
+        }
+    }
+
+    private async Task RunProfile()
+    {
+        if (QueryResult is null)
+        {
+            return;
+        }
+
+        _error = null;
+        _profile = null;
+
+        var signature = QueryBuilder.BuildSignature(
+            DesignerSession.RootCanvas);
+
+        if (signature != QueryResult.Signature)
+        {
+            _error = "The query has changed. Run it again before profiling.";
+            return;
+        }
+
+        try
+        {
+            _isLoading = true;
+
+            _profile = await ProfileService.GetProfileAsync(
+                QueryResult.QueryId,
+                "Newspaper",
+                DesignerSession.SessionId);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}

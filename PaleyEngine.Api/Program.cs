@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using PaleyEngine.Api.Query;
 
 namespace PaleyEngine.Api;
 
@@ -9,10 +10,12 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddAuthorization();
-
         builder.Services.AddOpenApi();
-
         builder.Services.AddEndpointsApiExplorer();
+
+        //TODO - use these to cache QueryResult 
+        builder.Services.AddMemoryCache();
+        builder.Services.AddSingleton<QueryResultStore>();
 
         builder.Services.AddSingleton(provider =>
         {
@@ -55,26 +58,49 @@ public class Program
 
         app.MapPost(
             "/query",
-            async (HttpRequest request, 
-                   PaleyEngine engine,
-                   ILogger<Program> logger) =>
+            async (HttpRequest request,
+                PaleyEngine engine,
+                QueryResultStore resultStore,
+                ILogger<Program> logger) =>
             {
+                if (!Guid.TryParse(
+                        request.Headers["X-Session-Id"].ToString(),
+                        out var sessionId) ||
+                    sessionId == Guid.Empty)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            Error = "Invalid or missing session identifier."
+                        });
+                }
+
                 try
                 {
                     var document = await ReadQueryAsync(request);
 
-                    logger.LogInformation("Query received");
+                    logger.LogInformation(
+                        "Query received. Session={SessionId}",
+                        sessionId);
 
                     var result = engine.Execute(document);
 
+                    var queryId =
+                        resultStore.Add(
+                            sessionId,
+                            result);
+
                     logger.LogInformation(
-                        "Query executed. Universe={UniverseCount} Selection={SelectionCount}",
+                        "Query executed. Session={SessionId} Id={QueryId} Universe={UniverseCount} Selection={SelectionCount}",
+                        sessionId,
+                        queryId,
                         result.UniverseCount,
                         result.SelectionCount);
 
                     return Results.Ok(
                         new
                         {
+                            QueryId = queryId,
                             result.UniverseCount,
                             result.SelectionCount
                         });
@@ -89,6 +115,63 @@ public class Program
                             Error = ex.Message
                         });
                 }
+            });
+
+        app.MapGet(
+            "/query/{queryId:guid}/profile/{attributeName}",
+            (Guid queryId,
+                string attributeName,
+                HttpRequest request,
+                PaleyEngine engine,
+                QueryResultStore resultStore,
+                ILogger<Program> logger) =>
+            {
+                if (!Guid.TryParse(
+                        request.Headers["X-Session-Id"].ToString(),
+                        out var sessionId) ||
+                    sessionId == Guid.Empty)
+                {
+                    return Results.BadRequest(
+                        new
+                        {
+                            Error = "Invalid or missing session identifier."
+                        });
+                }
+
+                var queryResult = resultStore.Get(sessionId, queryId);
+
+                if (queryResult is null)
+                {
+                    return Results.NotFound(
+                        new
+                        {
+                            Error = "Query result not found or expired."
+                        });
+                }
+
+                var profile =
+                    engine.Profile(
+                        queryResult,
+                        attributeName);
+
+                logger.LogInformation(
+                    "Profile executed. Session={SessionId} Query={QueryId} Attribute={AttributeName}",
+                    sessionId,
+                    queryId,
+                    attributeName);
+
+                return Results.Ok(
+                    new
+                    {
+                        Items = profile.Items.Select(
+                            item => new
+                            {
+                                item.Value,
+                                item.Description,
+                                item.Selection,
+                                item.Universe
+                            })
+                    });
             });
 
         app.MapGet(

@@ -245,4 +245,146 @@ public sealed class QueryBuilderTests
                 .Attribute("id")
                 ?.Value);
     }
+
+    [Fact]
+    public void BuildSignature_ShouldIgnorePositioning()
+    {
+        var canvas = new DesignCanvas();
+
+        var logic = new LogicNode
+        {
+            Type = "AND",
+            Left = 50,
+            Top = 100,
+            Width = 300,
+            Height = 200
+        };
+
+        canvas.AddNode(logic);
+
+        var original = _builder.BuildSignature(canvas);
+
+        logic.Left = 200;
+        logic.Top = 300;
+        logic.Width = 500;
+        logic.Height = 400;
+        logic.ZIndex = 10;
+
+        var modified = _builder.BuildSignature(canvas);
+
+        Assert.Equal(original, modified);
+    }
+
+    [Fact]
+    public void BuildSignature_ShouldDetectLogicChange()
+    {
+        var canvas = new DesignCanvas();
+
+        var logic = new LogicNode
+        {
+            Type = "AND"
+        };
+
+        canvas.AddNode(logic);
+
+        var original = _builder.BuildSignature(canvas);
+
+        logic.Type = "OR";
+
+        var modified = _builder.BuildSignature(canvas);
+
+        Assert.NotEqual(original, modified);
+    }
+
+    [Fact]
+    public void BuildSignature_ShouldDetectValueChange()
+    {
+        var canvas = new DesignCanvas();
+
+        var attribute = new AttributeNode
+        {
+            Name = "Gender"
+        };
+
+        attribute.SelectedValues.Add("Male");
+
+        canvas.AddAttribute(attribute);
+
+        var original = _builder.BuildSignature(canvas);
+
+        attribute.SelectedValues.Add("Female");
+
+        var modified = _builder.BuildSignature(canvas);
+
+        Assert.NotEqual(original, modified);
+    }
+
+    [Fact]
+    public void BuildSignature_ShouldIgnoreAttributeOrder()
+    {
+        var first = new DesignCanvas();
+        var second = new DesignCanvas();
+
+        first.AddAttribute(new AttributeNode
+        {
+            Name = "Gender"
+        });
+
+        first.AddAttribute(new AttributeNode
+        {
+            Name = "Region"
+        });
+
+        second.AddAttribute(new AttributeNode
+        {
+            Name = "Region"
+        });
+
+        second.AddAttribute(new AttributeNode
+        {
+            Name = "Gender"
+        });
+
+        Assert.Equal(
+            _builder.BuildSignature(first),
+            _builder.BuildSignature(second));
+    }
+
+    [Fact]
+    public void BuildSignature_ShouldDetectParentChange()
+    {
+        var canvas = new DesignCanvas();
+
+        var andNode = new LogicNode
+        {
+            Type = "AND"
+        };
+
+        var orNode = new LogicNode
+        {
+            Type = "OR"
+        };
+
+        var attribute = new AttributeNode
+        {
+            Name = "Gender"
+        };
+
+        attribute.SelectedValues.Add("Male");
+
+        andNode.Canvas.AddAttribute(attribute);
+
+        canvas.AddNode(andNode);
+        canvas.AddNode(orNode);
+
+        var original = _builder.BuildSignature(canvas);
+
+        andNode.Canvas.ExtractAttribute(attribute.Id);
+
+        orNode.Canvas.AddAttribute(attribute);
+
+        var modified = _builder.BuildSignature(canvas);
+
+        Assert.NotEqual(original, modified);
+    }
 }

@@ -37,6 +37,58 @@ public sealed class QueryBuilder
         return document.ToString();
     }
 
+    public string BuildSignature(DesignCanvas canvas)
+    {
+        return BuildSignatureSelection(canvas)
+            .ToString(SaveOptions.DisableFormatting);
+    }
+
+    private XElement BuildSignatureSelection(DesignCanvas canvas)
+    {
+        var nodes =
+            canvas.Nodes
+                .Select(BuildSignatureNode)
+                .OrderBy(
+                    node => node.ToString(
+                        SaveOptions.DisableFormatting),
+                    StringComparer.Ordinal);
+
+        return new XElement(
+            "selection",
+            nodes);
+    }
+
+    private XElement BuildSignatureNode(ILogicNode node)
+    {
+        return node switch
+        {
+            LogicNode logic =>
+                new XElement(
+                    "logic",
+                    new XAttribute(
+                        "type",
+                        logic.Type),
+                    BuildSignatureSelection(
+                        logic.Canvas)),
+
+            AttributeNode attribute =>
+                new XElement(
+                    "attr",
+                    new XAttribute(
+                        "id",
+                        attribute.Name),
+                    attribute.SelectedValues.Select(
+                        value =>
+                            new XElement(
+                                "value",
+                                value))),
+
+            _ =>
+                throw new NotSupportedException(
+                    node.GetType().Name)
+        };
+    }
+
     private XElement BuildSelection(DesignCanvas canvas)
     {
         return new XElement(

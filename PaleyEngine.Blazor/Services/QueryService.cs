@@ -3,22 +3,27 @@ using PaleyEngine.Blazor.Models;
 
 namespace PaleyEngine.Blazor.Services;
 
-public sealed class QueryService(
-    HttpClient httpClient)
+public sealed class QueryService(HttpClient httpClient)
 {
     public async Task<QueryResultDto> ExecuteAsync(
-        string xml)
+        string xml,
+        Guid sessionId)
     {
-        var content =
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            "/query");
+
+        request.Content =
             new StringContent(
                 xml,
                 Encoding.UTF8,
                 "application/xml");
 
-        var response =
-            await httpClient.PostAsync(
-                "/query",
-                content);
+        request.Headers.Add(
+            "X-Session-Id",
+            sessionId.ToString());
+
+        using var response = await httpClient.SendAsync(request);
 
         response.EnsureSuccessStatusCode();
 

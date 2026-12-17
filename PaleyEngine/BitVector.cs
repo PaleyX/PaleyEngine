@@ -31,9 +31,19 @@ internal sealed class BitVector
         _vector = new byte[_fileLength];
     }
 
+    internal BitVector(PaleyDatabase database)
+        : this(database.DataFile, database.FileLength, database.FileSplit, database.BitmapLength)
+    {
+    }
+
     internal long Tally()
     {
         return BitVectorOperations.Tally(_vector);
+    }
+
+    internal void Clear()
+    {
+        Array.Clear(_vector);
     }
 
     internal void GetData(ValueEntry value)
