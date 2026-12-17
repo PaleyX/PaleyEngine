@@ -1,5 +1,6 @@
 ﻿@inject DesignerSession DesignerSession
 @inject QueryRunner QueryRunner
+@inject QueryBuilder QueryBuilder
 
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
@@ -17,29 +18,32 @@
 
         <div class="toolbar-separator"></div>
 
-        <button
-            class="logic-button"
-            @onclick='() => AddNode("AND")'>
-            <And />
-            <span>And</span>
-        </button>
+        @if (ActiveTab == "Designer")
+        {
+            <button
+                class="logic-button"
+                @onclick='() => AddNode("AND")'>
+                <And />
+                <span>And</span>
+            </button>
 
-        <button
-            class="logic-button"
-            @onclick='() => AddNode("OR")'>
-            <Or />
-            <span>Or</span>
-        </button>
+            <button
+                class="logic-button"
+                @onclick='() => AddNode("OR")'>
+                <Or />
+                <span>Or</span>
+            </button>
 
-        <button
-            class="logic-button"
-            @onclick='() => AddNode("NOT")'>
-            <Not />
-            <span>Not</span>
-        </button>
+            <button
+                class="logic-button"
+                @onclick='() => AddNode("NOT")'>
+                <Not />
+                <span>Not</span>
+            </button>
+
+            <div class="toolbar-separator"></div>
+        }
        
-        <div class="toolbar-separator"></div>
-        
         <button
             class="run-button @(IsExecuting ? "executing" : "")"
             @onclick="RunQuery"
@@ -119,7 +123,8 @@
 
                     <ProfilesPanel
                         @ref="_profilesPanel"
-                        QueryResult="QueryResult" />
+                        QueryResult="QueryResult"
+                        CurrentSignature="@QueryBuilder.BuildSignature(RootCanvas)" />
                 </div>
 
             </div>
