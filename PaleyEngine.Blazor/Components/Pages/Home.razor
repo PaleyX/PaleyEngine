@@ -2,6 +2,7 @@
 @inject QueryRunner QueryRunner
 @inject QueryBuilder QueryBuilder
 @inject MetadataService MetadataService
+@inject BusyState BusyState
 
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
@@ -437,6 +438,13 @@
 
     private async Task RunQuery()
     {
+        if (BusyState.IsBusy)
+        {
+            return;
+        }
+
+        using var busy = BusyState.Begin("Query");
+
         IsExecuting = true;
 
         try
@@ -602,8 +610,10 @@
                 Designer.DraggingTreeAttribute = null;
                 DropTargetId = null;
 
-                if (_profilesPanel is not null)
+                if (_profilesPanel is not null && !BusyState.IsBusy)
                 {
+                    using var busy = BusyState.Begin("Profiling");
+
                     await _profilesPanel.ProfileAttributeAsync(definition.Name);
                 }
 
@@ -1286,10 +1296,13 @@
     private async Task RefreshProfiles()
     {
         if (!CanRefreshProfiles ||
-            _profilesPanel is null)
+            _profilesPanel is null ||
+            BusyState.IsBusy)
         {
             return;
         }
+
+        using var busy = BusyState.Begin("Refreshing profiles");
 
         await _profilesPanel.RefreshProfilesAsync();
     }

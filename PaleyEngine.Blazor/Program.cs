@@ -42,6 +42,8 @@ public class Program
         builder.Services.AddScoped<QueryBuilder>();
         builder.Services.AddScoped<QueryRunner>();
 
+        builder.Services.AddScoped<BusyState>();
+
         var app = builder.Build();
 
         // Configure the HTTP request pipeline.
