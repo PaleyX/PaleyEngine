@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="compose.yaml" />
+  </Folder>
   <Project Path="Benchmarks/Benchmarks.csproj" Id="4b16579e-e97f-49a5-bb7f-4d85206e8e39" />
   <Project Path="LegacyCode/LegacyCode.csproj" Id="2dde1ef2-6e12-44c9-90ac-3670a93cd3bf" />
   <Project Path="PaleyEngine.Api.Tests/PaleyEngine.Api.Tests.csproj" Id="9ae1e256-8f0a-4e85-9e78-0e27b816d67a" />
