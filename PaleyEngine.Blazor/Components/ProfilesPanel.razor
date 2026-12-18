@@ -572,6 +572,27 @@ transform: rotate(0deg);
         }
     }
 
+    public async Task RefreshProfilesAsync()
+    {
+        if (QueryResult is null ||
+            IsDesignerStale ||
+            _isLoading)
+        {
+            return;
+        }
+
+        var attributes = _groups
+            .Select(group => group.AttributeName)
+            .ToList();
+
+        _groups.Clear();
+
+        foreach (var attribute in attributes)
+        {
+            await ProfileAttributeAsync(attribute);
+        }
+    }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (_pendingScrollId is null)

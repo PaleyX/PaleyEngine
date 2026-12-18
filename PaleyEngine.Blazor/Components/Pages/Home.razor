@@ -72,6 +72,18 @@
                 }
 
             </select>
+            
+            @if (ActiveTab == "Profiles")
+            {
+                <button
+                    class="refresh-button"
+                    @onclick="RefreshProfiles"
+                    disabled="@(!CanRefreshProfiles)"
+                    title="Refresh Profiles">
+                    <Refresh />
+                    <span>Profiles</span>
+                </button>
+            }
         </div>
 
         
@@ -337,6 +349,18 @@
             background: white;
             color: #30465b;
             font: inherit;
+        }
+
+    .refresh-button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+        .refresh-button svg {
+            width: 20px;
+            height: 20px;
+            stroke: #4878a8;
         }
 
 </style>
@@ -1251,6 +1275,25 @@
 
         RefreshBounds();
     }
+
+    private bool CanRefreshProfiles =>
+        QueryResult is not null &&
+        !IsExecuting &&
+        QueryBuilder.BuildSignature(
+            RootCanvas,
+            _selectedFilter) == QueryResult.Signature;
+
+    private async Task RefreshProfiles()
+    {
+        if (!CanRefreshProfiles ||
+            _profilesPanel is null)
+        {
+            return;
+        }
+
+        await _profilesPanel.RefreshProfilesAsync();
+    }
+
 
     protected override async Task OnInitializedAsync()
     {
