@@ -1,11 +1,14 @@
 ﻿@inject DesignerSession DesignerSession
 @inject QueryRunner QueryRunner
 @inject QueryBuilder QueryBuilder
+@inject MetadataService MetadataService
+@inject BusyState BusyState
 
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Tools
 @using PaleyEngine.Blazor.Components.Icons
+@using PaleyEngine.Blazor.Services
 
 @page "/"
 
@@ -51,6 +54,39 @@
             <Run />
             <span>Run</span>
         </button>
+        
+        <div class="filter-selector">
+            <label for="query-filter">Filter:</label>
+
+            <select id="query-filter"
+                    @bind="_selectedFilter">
+
+                <option value="individuals">
+                    Individuals
+                </option>
+
+                @foreach (var filter in _filters)
+                {
+                    <option value="@filter">
+                        @filter
+                    </option>
+                }
+
+            </select>
+            
+            @if (ActiveTab == "Profiles")
+            {
+                <button
+                    class="refresh-button"
+                    @onclick="RefreshProfiles"
+                    disabled="@(!CanRefreshProfiles)"
+                    title="Refresh Profiles">
+                    <Refresh />
+                    <span>Profiles</span>
+                </button>
+            }
+        </div>
+
         
         <div class="toolbar-separator"></div>
 
@@ -120,11 +156,12 @@
 
                 <div class="workspace-panel"
                      style="visibility: @(ActiveTab == "Profiles" ? "visible" : "hidden")">
-
                     <ProfilesPanel
                         @ref="_profilesPanel"
                         QueryResult="QueryResult"
-                        CurrentSignature="@QueryBuilder.BuildSignature(RootCanvas)" />
+                        CurrentSignature="@QueryBuilder.BuildSignature(
+                                              RootCanvas,
+                                              _selectedFilter)" />
                 </div>
 
             </div>
@@ -296,6 +333,36 @@
                 stroke: #c62828;
             }
 
+    .filter-selector {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 6px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+        .filter-selector select {
+            max-width: 180px;
+            padding: 3px 6px;
+            border: 1px solid #c8c8c8;
+            border-radius: 3px;
+            background: white;
+            color: #30465b;
+            font: inherit;
+        }
+
+    .refresh-button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+        .refresh-button svg {
+            width: 20px;
+            height: 20px;
+            stroke: #4878a8;
+        }
 
 </style>
 
@@ -304,6 +371,9 @@
     private QueryExecutionResult? QueryResult;
     private bool IsExecuting;
     private string ActiveTab = "Designer";
+
+    private readonly List<string> _filters = [];
+    private string _selectedFilter = "individuals";
 
     private ProfilesPanel? _profilesPanel;
 
@@ -368,13 +438,21 @@
 
     private async Task RunQuery()
     {
+        if (BusyState.IsBusy)
+        {
+            return;
+        }
+
+        using var busy = BusyState.Begin("Query");
+
         IsExecuting = true;
 
         try
         {
             QueryResult =
                 await QueryRunner.RunAsync(
-                    RootCanvas);
+                    RootCanvas,
+                    _selectedFilter);
         }
         finally
         {
@@ -532,8 +610,10 @@
                 Designer.DraggingTreeAttribute = null;
                 DropTargetId = null;
 
-                if (_profilesPanel is not null)
+                if (_profilesPanel is not null && !BusyState.IsBusy)
                 {
+                    using var busy = BusyState.Begin("Profiling");
+
                     await _profilesPanel.ProfileAttributeAsync(definition.Name);
                 }
 
@@ -1204,5 +1284,32 @@
         EditingAttribute = null;
 
         RefreshBounds();
+    }
+
+    private bool CanRefreshProfiles =>
+        QueryResult is not null &&
+        !IsExecuting &&
+        QueryBuilder.BuildSignature(
+            RootCanvas,
+            _selectedFilter) == QueryResult.Signature;
+
+    private async Task RefreshProfiles()
+    {
+        if (!CanRefreshProfiles ||
+            _profilesPanel is null ||
+            BusyState.IsBusy)
+        {
+            return;
+        }
+
+        using var busy = BusyState.Begin("Refreshing profiles");
+
+        await _profilesPanel.RefreshProfilesAsync();
+    }
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        _filters.AddRange(await MetadataService.GetFiltersAsync());
     }
 }

@@ -1,0 +1,258 @@
+/* CSS for ProfilesPanel component */
+.profiles-container {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    overflow: hidden;
+    background: white;
+    color: #30465b;
+    font-size: 13px;
+}
+
+.truncated-text {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.profiles-grid {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid #c8d7e2;
+}
+
+    .profiles-grid table {
+        width: 100%;
+        min-width: 900px;
+        table-layout: fixed;
+        border-collapse: separate;
+        border-spacing: 0;
+        font-size: 13px;
+    }
+
+    .profiles-grid th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #edf3f8;
+        color: #365675;
+        font-weight: 600;
+        text-align: left;
+        padding: 5px 8px;
+        border-bottom: 2px solid #7ba6c6;
+        white-space: nowrap;
+    }
+
+        .profiles-grid th.number {
+            text-align: right;
+        }
+
+    .profiles-grid td {
+        padding: 3px 8px;
+        height: 25px;
+        border-bottom: 1px solid #e5edf3;
+    }
+
+        .profiles-grid td + td,
+        .profiles-grid th + th {
+            border-left: 1px solid #edf1f5;
+        }
+
+    .profiles-grid tbody tr:not(.profile-group):nth-child(odd) {
+        background: #f5f9fc;
+    }
+
+    .profiles-grid tbody tr:not(.profile-group):hover {
+        background: #e1f0fa;
+    }
+
+    .profiles-grid .number {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+.profile-group {
+    background: #dcecf4;
+    color: #365675;
+    font-weight: 600;
+    scroll-margin-top: 32px;
+}
+
+    .profile-group td {
+        padding: 1px 5px;
+        height: 21px;
+        border-top: 1px solid #c2d9e6;
+        border-bottom: 1px solid #c2d9e6;
+    }
+
+    .profile-group button {
+        border: none;
+        background: transparent;
+        color: #567b95;
+        cursor: pointer;
+        margin-right: 3px;
+        padding: 0 3px;
+        font-size: 11px;
+        line-height: 16px;
+    }
+
+        .profile-group button:hover {
+            background: #c5e0ee;
+            color: #244c68;
+        }
+
+.stale-marker {
+    margin-left: 12px;
+    padding: 2px 7px;
+    background: #fff0cf;
+    border: 1px solid #e6c78d;
+    border-radius: 3px;
+    color: #946019;
+    font-size: 11px;
+    font-weight: normal;
+}
+
+.collapse-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 18px;
+    vertical-align: middle;
+}
+
+.collapse-chevron {
+    width: 13px;
+    height: 11px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform: rotate(0deg);
+    transition: transform 180ms ease-in-out;
+}
+
+    .collapse-chevron.collapsed {
+        transform: rotate(-90deg);
+    }
+
+@@media (prefers-reduced-motion: reduce) {
+    .collapse-chevron {
+        transition: none;
+    }
+}
+
+.profiles-grid td.bar-cell {
+    padding: 2px 3px;
+}
+
+.bar-container {
+    display: flex;
+    width: 100%;
+    height: 18px;
+    align-items: center;
+}
+
+    .bar-container.negative {
+        justify-content: flex-end;
+        border-right: 1px solid #a9c9d8;
+    }
+
+    .bar-container.positive {
+        justify-content: flex-start;
+        border-left: 1px solid #a9c9d8;
+    }
+
+.zscore-bar {
+    height: 14px;
+    background: #9ed4e8;
+    border-radius: 1px;
+}
+
+.metric-cell {
+    position: relative;
+    width: 100%;
+    height: 19px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+.metric-fill {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    height: 14px;
+    border-radius: 1px;
+    pointer-events: none;
+}
+
+    .metric-fill.percentage {
+        background: #e5ceb0;
+        opacity: 0.65;
+    }
+
+    .metric-fill.index-low {
+        background: #f2a282;
+        opacity: 0.75;
+    }
+
+    .metric-fill.index-normal {
+        background: #c8c8c8;
+        opacity: 0.75;
+    }
+
+    .metric-fill.index-high {
+        background: #b8dfb8;
+        opacity: 0.75;
+    }
+
+.metric-value {
+    position: relative;
+    z-index: 1;
+    white-space: nowrap;
+}
+
+.sort-heading {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: inherit;
+    cursor: pointer;
+}
+
+    .sort-heading:hover {
+        color: #1b6ec2;
+    }
+
+.sort-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sort-indicator {
+    flex: 0 0 10px;
+    font-size: 10px;
+    color: #4878a8;
+    text-align: center;
+}
+
+.profiles-grid th.number .sort-heading {
+    justify-content: flex-end;
+}

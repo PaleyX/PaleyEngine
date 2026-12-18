@@ -68,6 +68,17 @@ internal class PaleyDatabase
         }
     }
 
+    public IEnumerable<string> GetFilters()
+    {
+        if (_attributes.TryGetValue("Filter", out var attribute))
+        {
+            foreach (var item in attribute.Values)
+            {
+                yield return item.Description;
+            }
+        }
+    }
+
     public IEnumerable<ValueDefinition> GetValues(string attributeName)
     {
         return GetValueEntries(attributeName).Select(value => new ValueDefinition

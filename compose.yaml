@@ -1,0 +1,21 @@
+name: paleyengine
+
+services:
+  api:
+    image: paleyengine-api
+    environment:
+      PaleyEngine__DatabasePath: /database/info.lki
+    volumes:
+      - type: bind
+        source: "C:/Users/jonat/source/repos/FreshCount - Original/DB"
+        target: /database
+        read_only: true
+
+  blazor:
+    image: paleyengine-blazor
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      PaleyEngineApi__BaseAddress: http://api:8080
+    depends_on:
+      - api

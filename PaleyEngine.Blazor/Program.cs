@@ -11,26 +11,21 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
+        var apiAddress = builder.Configuration[
+                   "PaleyEngineApi:BaseAddress"]
+                   ?? throw new InvalidOperationException(
+                        "PaleyEngine API address is not configured.");
+
+        var apiUri = new Uri(apiAddress);
+
         builder.Services.AddHttpClient<QueryService>(
-            client =>
-            {
-                client.BaseAddress =
-                    new Uri("https://localhost:7205");
-            });
+            client => client.BaseAddress = apiUri);
 
         builder.Services.AddHttpClient<ProfileService>(
-            client =>
-            {
-                client.BaseAddress =
-                    new Uri("https://localhost:7205");
-            });
+            client => client.BaseAddress = apiUri);
 
         builder.Services.AddHttpClient<MetadataService>(
-            client =>
-            {
-                client.BaseAddress =
-                    new Uri("https://localhost:7205");
-            });
+            client => client.BaseAddress = apiUri);
 
         // Add services to the container.
         builder.Services.AddRazorComponents()
@@ -41,6 +36,8 @@ public class Program
 
         builder.Services.AddScoped<QueryBuilder>();
         builder.Services.AddScoped<QueryRunner>();
+
+        builder.Services.AddScoped<BusyState>();
 
         var app = builder.Build();
 

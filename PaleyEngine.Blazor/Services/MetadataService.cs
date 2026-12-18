@@ -28,4 +28,15 @@ public sealed class MetadataService(HttpClient httpClient)
                    "No response returned.");
     }
 
+    public async Task<List<string>> GetFiltersAsync()
+    {
+        var filters =
+            await httpClient.GetFromJsonAsync<List<string>>(
+                "/filters");
+
+        return filters
+               ?? throw new InvalidOperationException(
+                   "No response returned.");
+    }
+
 }

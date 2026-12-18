@@ -62,6 +62,7 @@ internal sealed class BitVector
         using var reader = new BinaryReader(stream);
 
         //TODO: the -1 works for the trading floor data but not the test data - 21.11.26
+        //      hmm, not sure about that now
         reader.BaseStream.Seek(offset - 1, SeekOrigin.Begin);
 
         for (int i = 0; i < number; ++i)

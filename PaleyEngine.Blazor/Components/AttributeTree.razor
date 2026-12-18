@@ -12,13 +12,58 @@
             <span>Attributes</span>
         </div>
 
-        @foreach (var definition in _attributes)
+        @* Ungrouped attributes first *@
+
+        @foreach (var definition in _attributes
+            .Where(x => string.IsNullOrWhiteSpace(x.Group)))
         {
-            <TreeAttributeDragItem
-                Definition="definition"
-                DragStarted="DragStarted"
-                DragMoved="DragMoved"
-                DragEnded="DragEnded" />
+            <TreeAttributeDragItem Definition="definition"
+                                   DragStarted="DragStarted"
+                                   DragMoved="DragMoved"
+                                   DragEnded="DragEnded" />
+        }
+
+        @* Named groups *@
+
+        @foreach (var group in _groups)
+        {
+            var isExpanded = _expandedGroups.Contains(group);
+
+            <div class="attribute-group">
+
+                <button type="button"
+                        class="attribute-group-header"
+                        aria-expanded="@isExpanded"
+                        @onclick="() => ToggleGroup(group)">
+
+                    <span class="group-chevron">
+                        @(isExpanded ? "⌄" : "›")
+                    </span>
+
+                    <span class="group-name"
+                          title="@group">
+                        @group
+                    </span>
+
+                </button>
+
+                @if (isExpanded)
+                {
+                    <div class="attribute-group-items">
+
+                        @foreach (var definition in _attributes
+                            .Where(x => x.Group == group))
+                        {
+                            <TreeAttributeDragItem Definition="definition"
+                                                   DragStarted="DragStarted"
+                                                   DragMoved="DragMoved"
+                                                   DragEnded="DragEnded" />
+                        }
+
+                    </div>
+                }
+
+            </div>
         }
 
     </div>
@@ -27,7 +72,7 @@
 
 <style>
     .attribute-tree {
-        padding: 10px;
+        padding: 6px;
     }
 
     .group-title {
@@ -36,6 +81,50 @@
         margin-bottom: 5px;
         color: #2f3f4f;
     }
+
+    .attribute-group {
+        margin-top: 0;
+    }
+
+    .attribute-group-header {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-width: 0;
+        padding: 2px 6px;
+        border: none;
+        background: transparent;
+        color: #395874;
+        font-family: inherit;
+        font-size: 13px;
+        line-height: 18px;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+    }
+
+        .attribute-group-header:hover {
+            background: #eef5fb;
+        }
+
+    .group-chevron {
+        flex-shrink: 0;
+        width: 18px;
+        color: #6e91aa;
+        font-size: 14px;
+        text-align: center;
+    }
+
+    .group-name {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .attribute-group-items {
+        padding-left: 12px;
+    }
 </style>
 
 @code
@@ -43,16 +132,45 @@
     private readonly List<AttributeDefinition>
         _attributes = [];
 
+    private readonly List<string>
+        _groups = [];
+
+    private readonly HashSet<string>
+        _expandedGroups = [];
+
     [Parameter]
-    public EventCallback<TreeAttributeDragInfo> DragStarted { get; set; }
+    public EventCallback<TreeAttributeDragInfo>
+        DragStarted
+    { get; set; }
+
     [Parameter]
-    public EventCallback<TreeAttributeDragInfo> DragMoved { get; set; }
+    public EventCallback<TreeAttributeDragInfo>
+        DragMoved
+    { get; set; }
+
     [Parameter]
-    public EventCallback<TreeAttributeDragInfo> DragEnded { get; set; }
+    public EventCallback<TreeAttributeDragInfo>
+        DragEnded
+    { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
         _attributes.AddRange(
             await MetadataService.GetAttributesAsync());
+
+        _groups.AddRange(
+            _attributes
+                .Where(x =>
+                    !string.IsNullOrWhiteSpace(x.Group))
+                .Select(x => x.Group!)
+                .Distinct());
+    }
+
+    private void ToggleGroup(string group)
+    {
+        if (!_expandedGroups.Add(group))
+        {
+            _expandedGroups.Remove(group);
+        }
     }
 }
