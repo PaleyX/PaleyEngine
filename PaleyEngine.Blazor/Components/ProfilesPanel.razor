@@ -1,11 +1,10 @@
 ﻿@using Microsoft.JSInterop
-@inject IJSRuntime JS
-
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Services
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Tools
 
+@inject IJSRuntime JS
 @inject DesignerSession DesignerSession
 @inject ProfileService ProfileService
 
@@ -54,26 +53,44 @@
                     <col />
                     <col style="width:90px" />
                     <col style="width:90px" />
+                    <col style="width:110px" />
+                    <col style="width:110px" />
+                    <col style="width:75px" />
                     <col style="width:85px" />
-                    <col style="width:85px" />
-                    <col style="width:60px" />
-                    <col style="width:70px" />
                     <col style="width:90px" />
                     <col style="width:90px" />
                 </colgroup>
 
                 <thead>
                     <tr>
-                        <th>Value</th>
-                        <th>Description</th>
-                        <th class="number">Universe</th>
-                        <th class="number">Selection</th>
-                        <th class="number">Universe %</th>
-                        <th class="number">Selection %</th>
-                        <th class="number">Index</th>
-                        <th class="number">ZScore</th>
-                        <th>Negative</th>
-                        <th>Positive</th>
+                        @foreach (var column in new[]
+                        {
+                            ("Value", "Value", false),
+                            ("Description", "Description", false),
+                            ("Universe", "Universe", true),
+                            ("Selection", "Selection", true),
+                            ("UniversePct", "% Universe", true),
+                            ("SelectionPct", "% Selection", true),                            ("Index", "Index", true),
+                            ("ZScore", "ZScore", true),
+                            ("Negative", "Negative", false),
+                            ("Positive", "Positive", false)
+                        })
+                        {
+                            <th class="@(column.Item3 ? "number" : "")">
+                                <button class="sort-heading"
+                                        @onclick="() => SortBy(column.Item1)">
+
+                                    <span class="sort-label">
+                                        @column.Item2
+                                    </span>
+
+                                    <span class="sort-indicator">
+                                        @SortIndicator(column.Item1)
+                                    </span>
+
+                                </button>
+                            </th>
+                        }
                     </tr>
                 </thead>
 
@@ -81,179 +98,270 @@
                 {
                     <tbody @key="group.AttributeName">
 
-                    <tr class="profile-group"
-                        id="@($"profile-{group.Id:N}")">
+                        <tr class="profile-group"
+                            id="@($"profile-{group.Id:N}")">
 
-                        <td colspan="10">
+                            <td colspan="10">
 
-                            <button
-                                class="collapse-button"
-                                title="Expand or collapse"
-                                aria-label="@($"{(group.IsExpanded ? "Collapse" : "Expand")} {group.AttributeName}")"
-                                aria-expanded="@group.IsExpanded"
-                                @onclick="() => ToggleGroup(group)">
+                                <button class="collapse-button"
+                                        title="Expand or collapse"
+                                        aria-label="@($"{(group.IsExpanded ? "Collapse" : "Expand")} {group.AttributeName}")"
+                                        aria-expanded="@group.IsExpanded"
+                                        @onclick="() => ToggleGroup(group)">
 
-                                <svg class="collapse-chevron @(group.IsExpanded ? "" : "collapsed")"
-                                     viewBox="0 0 16 12"
-                                     aria-hidden="true">
-                                    <polyline points="2,4 8,8 14,4"/>
-                                </svg>
+                                    <svg class="collapse-chevron @(group.IsExpanded ? "" : "collapsed")"
+                                         viewBox="0 0 16 12"
+                                         aria-hidden="true">
+                                        <polyline points="2,4 8,8 14,4" />
+                                    </svg>
 
-                            </button>
+                                </button>
 
-                            <button @onclick="() => RemoveGroup(group)">
-                                ✕
-                            </button>
+                                <button @onclick="() => RemoveGroup(group)">
+                                    ✕
+                                </button>
 
-                            <strong>
-                                @group.AttributeName
-                            </strong>
+                                <strong>
+                                    @group.AttributeName
+                                </strong>
 
-                            <span>
-                                (@group.Result.Items.Count items)
-                            </span>
-
-                            @if (IsStale(group))
-                            {
-                                <span class="stale-marker">
-                                    Out of date
+                                <span>
+                                    (@group.Result.Items.Count items)
                                 </span>
+
+                                @if (IsStale(group))
+                                {
+                                    <span class="stale-marker">
+                                        Out of date
+                                    </span>
+                                }
+
+                            </td>
+                        </tr>
+
+                        @if (group.IsExpanded)
+                        {
+                            var items =
+                                group.Result.Items.AsEnumerable();
+
+                            if (_sortColumn is not null)
+                            {
+                                var comparer = StringComparer.Create(
+                                    System.Globalization.CultureInfo.CurrentCulture,
+                                    System.Globalization.CompareOptions.NumericOrdering |
+                                    System.Globalization.CompareOptions.IgnoreCase);
+
+                                if (_sortColumn == "Value")
+                                {
+                                    items = _sortDirection == 1
+                                        ? items.OrderBy(
+                                            x => x.Value,
+                                            comparer)
+                                        : items.OrderByDescending(
+                                            x => x.Value,
+                                            comparer);
+                                }
+                                else if (_sortColumn == "Description")
+                                {
+                                    items = _sortDirection == 1
+                                        ? items.OrderBy(
+                                            x => x.Description)
+                                        : items.OrderByDescending(
+                                            x => x.Description);
+                                }
+                                else
+                                {
+                                    double SortValue(ProfileItemDto item)
+                                    {
+                                        return _sortColumn switch
+                                        {
+                                            "Universe" =>
+                                                item.Universe,
+
+                                            "Selection" =>
+                                                item.Selection,
+
+                                            "UniversePct" =>
+                                                Stats.Percentage(
+                                                    item.Universe,
+                                                    group.UniverseCount),
+
+                                            "SelectionPct" =>
+                                                Stats.Percentage(
+                                                    item.Selection,
+                                                    group.SelectionCount),
+
+                                            "Index" =>
+                                                Stats.Index(
+                                                    item.Universe,
+                                                    item.Selection,
+                                                    group.UniverseCount,
+                                                    group.SelectionCount),
+
+                                            "ZScore" =>
+                                                Stats.ZScore(
+                                                    item.Universe,
+                                                    item.Selection,
+                                                    group.UniverseCount,
+                                                    group.SelectionCount,
+                                                    group.SelectionSum),
+
+                                            "Negative" =>
+                                                Math.Max(
+                                                    0,
+                                                    -Stats.ZScore(
+                                                        item.Universe,
+                                                        item.Selection,
+                                                        group.UniverseCount,
+                                                        group.SelectionCount,
+                                                        group.SelectionSum)),
+
+                                            "Positive" =>
+                                                Math.Max(
+                                                    0,
+                                                    Stats.ZScore(
+                                                        item.Universe,
+                                                        item.Selection,
+                                                        group.UniverseCount,
+                                                        group.SelectionCount,
+                                                        group.SelectionSum)),
+
+                                            _ => 0
+                                        };
+                                    }
+
+                                    items = _sortDirection == 1
+                                        ? items.OrderBy(SortValue)
+                                        : items.OrderByDescending(SortValue);
+                                }
                             }
 
-                        </td>
-                    </tr>
+                            @foreach (var item in items)
+                            {
+                                var zScore = Stats.ZScore(
+                                    item.Universe,
+                                    item.Selection,
+                                    group.UniverseCount,
+                                    group.SelectionCount,
+                                    group.SelectionSum);
 
-                    @if (group.IsExpanded)
-                    {
-                        @foreach (var item in group.Result.Items)
-                        {
-                            var zScore = Stats.ZScore(
-                                item.Universe,
-                                item.Selection,
-                                group.UniverseCount,
-                                group.SelectionCount,
-                                group.SelectionSum);
+                                var universePct = Stats.Percentage(
+                                    item.Universe,
+                                    group.UniverseCount);
 
-                            var universePct = Stats.Percentage(
-                                item.Universe,
-                                group.UniverseCount);
+                                var selectionPct = Stats.Percentage(
+                                    item.Selection,
+                                    group.SelectionCount);
 
-                            var selectionPct = Stats.Percentage(
-                                item.Selection,
-                                group.SelectionCount);
+                                var index = Stats.Index(
+                                    item.Universe,
+                                    item.Selection,
+                                    group.UniverseCount,
+                                    group.SelectionCount);
 
-                            var index = Stats.Index(
-                                item.Universe,
-                                item.Selection,
-                                group.UniverseCount,
-                                group.SelectionCount);
-
-                            <tr>
-                                <td>
-                                    <span class="truncated-text"
-                                          title="@item.Value">
-                                        @item.Value
-                                    </span>
-                                </td>
-
-                                <td>
-                                    <span class="truncated-text"
-                                          title="@item.Description">
-                                        @item.Description
-                                    </span>
-                                </td>
-
-                                <td class="number">
-                                    @item.Universe.ToString("N0")
-                                </td>
-                                <td class="number">
-                                    @item.Selection.ToString("N0")
-                                </td>
-                                
-                                <td class="number">
-                                    <div class="metric-cell">
-                                        <div class="metric-fill percentage"
-                                             style="width: @(universePct.ToString(
-                                                               "0.##",
-                                                               System.Globalization.CultureInfo.InvariantCulture))%">
-                                        </div>
-
-                                        <span class="metric-value">
-                                            @universePct.ToString("N2")%
+                                <tr>
+                                    <td>
+                                        <span class="truncated-text"
+                                              title="@item.Value">
+                                            @item.Value
                                         </span>
-                                    </div>
-                                </td>
+                                    </td>
 
-                                <td class="number">
-                                    <div class="metric-cell">
-                                        <div class="metric-fill percentage"
-                                             style="width: @(selectionPct.ToString(
-                                                               "0.##",
-                                                               System.Globalization.CultureInfo.InvariantCulture))%">
-                                        </div>
-
-                                        <span class="metric-value">
-                                            @selectionPct.ToString("N2")%
+                                    <td>
+                                        <span class="truncated-text"
+                                              title="@item.Description">
+                                            @item.Description
                                         </span>
-                                    </div>
-                                </td>
+                                    </td>
 
-                                <td class="number">
-                                    <div class="metric-cell">
-                                        <div class="metric-fill @IndexBarClass(index)"
-                                             style="width: @(IndexBarWidth(index).ToString(
-                                                               "0.##",
-                                                               System.Globalization.CultureInfo.InvariantCulture))%">
-                                        </div>
+                                    <td class="number">
+                                        @item.Universe.ToString("N0")
+                                    </td>
 
-                                        <span class="metric-value">
-                                            @index.ToString("N2")
-                                        </span>
-                                    </div>
-                                </td>
+                                    <td class="number">
+                                        @item.Selection.ToString("N0")
+                                    </td>
 
-                                
-                                <td class="number">
-                                    @zScore.ToString("N2")
-                                </td>
-                                
-                                <td class="bar-cell">
-                                    <div class="bar-container negative">
-                                        @if (zScore < 0)
-                                        {
-                                            <div class="zscore-bar"
-                                                 style="width: @(BarWidth(
-                                                                   -zScore,
-                                                                   group.MaxNegativeZScore))%">
+                                    <td class="number">
+                                        <div class="metric-cell">
+                                            <div class="metric-fill percentage"
+                                                 style="width: @(universePct.ToString(
+                                                     "0.##",
+                                                     System.Globalization.CultureInfo.InvariantCulture))%">
                                             </div>
-                                        }
-                                    </div>
-                                </td>
 
-                                <td class="bar-cell">
-                                    <div class="bar-container positive">
-                                        @if (zScore > 0)
-                                        {
-                                            <div class="zscore-bar"
-                                                 style="width: @(BarWidth(
-                                                                   zScore,
-                                                                   group.MaxPositiveZScore))%">
+                                            <span class="metric-value">
+                                                @universePct.ToString("N2")%
+                                            </span>
+                                        </div>
+                                    </td>
+
+                                    <td class="number">
+                                        <div class="metric-cell">
+                                            <div class="metric-fill percentage"
+                                                 style="width: @(selectionPct.ToString(
+                                                     "0.##",
+                                                     System.Globalization.CultureInfo.InvariantCulture))%">
                                             </div>
-                                        }
-                                    </div>
-                                </td>
-                            </tr>
+
+                                            <span class="metric-value">
+                                                @selectionPct.ToString("N2")%
+                                            </span>
+                                        </div>
+                                    </td>
+
+                                    <td class="number">
+                                        <div class="metric-cell">
+                                            <div class="metric-fill @IndexBarClass(index)"
+                                                 style="width: @(IndexBarWidth(index).ToString(
+                                                     "0.##",
+                                                     System.Globalization.CultureInfo.InvariantCulture))%">
+                                            </div>
+
+                                            <span class="metric-value">
+                                                @index.ToString("N2")
+                                            </span>
+                                        </div>
+                                    </td>
+
+                                    <td class="number">
+                                        @zScore.ToString("N2")
+                                    </td>
+
+                                    <td class="bar-cell">
+                                        <div class="bar-container negative">
+                                            @if (zScore < 0)
+                                            {
+                                                <div class="zscore-bar"
+                                                     style="width: @(BarWidth(
+                                                         -zScore,
+                                                         group.MaxNegativeZScore))%">
+                                                </div>
+                                            }
+                                        </div>
+                                    </td>
+
+                                    <td class="bar-cell">
+                                        <div class="bar-container positive">
+                                            @if (zScore > 0)
+                                            {
+                                                <div class="zscore-bar"
+                                                     style="width: @(BarWidth(
+                                                         zScore,
+                                                         group.MaxPositiveZScore))%">
+                                                </div>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
                         }
-                    }
-
                     </tbody>
                 }
 
             </table>
-
         </div>
     }
-
 </div>
 
 <style>
@@ -291,7 +399,6 @@
             border-spacing: 0;
             font-size: 13px;
         }
-
 
         .profiles-grid th {
             position: sticky;
@@ -377,29 +484,29 @@
     }
 
     .collapse-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 19px;
-    height: 18px;
-    vertical-align: middle;
-}
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 19px;
+        height: 18px;
+        vertical-align: middle;
+    }
 
-.collapse-chevron {
-    width: 13px;
-    height: 11px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-transform: rotate(0deg);
-    transition: transform 180ms ease-in-out;
-}
+    .collapse-chevron {
+        width: 13px;
+        height: 11px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        transform: rotate(0deg);
+        transition: transform 180ms ease-in-out;
+    }
 
-.collapse-chevron.collapsed {
-    transform: rotate(-90deg);
-}
+        .collapse-chevron.collapsed {
+            transform: rotate(-90deg);
+        }
 
     @@media (prefers-reduced-motion: reduce) {
         .collapse-chevron {
@@ -478,6 +585,43 @@ transform: rotate(0deg);
         z-index: 1;
         white-space: nowrap;
     }
+
+    .sort-heading {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        width: 100%;
+        min-width: 0;
+        padding: 0;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-weight: inherit;
+        cursor: pointer;
+    }
+
+        .sort-heading:hover {
+            color: #1b6ec2;
+        }
+
+    .sort-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .sort-indicator {
+        flex: 0 0 10px;
+        font-size: 10px;
+        color: #4878a8;
+        text-align: center;
+    }
+
+    .profiles-grid th.number .sort-heading {
+        justify-content: flex-end;
+    }
 </style>
 
 @code
@@ -494,6 +638,9 @@ transform: rotate(0deg);
     private bool _isLoading;
     private Guid? _pendingScrollId;
 
+    private string? _sortColumn;
+    private int _sortDirection;
+
     private bool IsDesignerStale =>
         QueryResult is not null &&
         CurrentSignature != QueryResult.Signature;
@@ -503,6 +650,33 @@ transform: rotate(0deg);
         return QueryResult is null ||
                group.QueryId != QueryResult.QueryId ||
                IsDesignerStale;
+    }
+
+    private void SortBy(string column)
+    {
+        if (_sortColumn != column)
+        {
+            _sortColumn = column;
+            _sortDirection = 1;
+            return;
+        }
+
+        _sortDirection = (_sortDirection + 1) % 3;
+
+        if (_sortDirection == 0)
+        {
+            _sortColumn = null;
+        }
+    }
+
+    private string SortIndicator(string column)
+    {
+        if (_sortColumn != column)
+        {
+            return "";
+        }
+
+        return _sortDirection == 1 ? "▲" : "▼";
     }
 
     private void ToggleGroup(ProfileGroup group)
@@ -515,7 +689,8 @@ transform: rotate(0deg);
         _groups.Remove(group);
     }
 
-    public async Task ProfileAttributeAsync(string attributeName)
+    public async Task ProfileAttributeAsync(
+        string attributeName)
     {
         if (QueryResult is null ||
             _isLoading ||
@@ -593,7 +768,8 @@ transform: rotate(0deg);
         }
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override async Task OnAfterRenderAsync(
+        bool firstRender)
     {
         if (_pendingScrollId is null)
         {
@@ -613,7 +789,9 @@ transform: rotate(0deg);
             $"profile-{id:N}");
     }
 
-    private static double BarWidth(double magnitude, double maximum)
+    private static double BarWidth(
+        double magnitude,
+        double maximum)
     {
         if (maximum <= 0)
         {
@@ -651,15 +829,18 @@ transform: rotate(0deg);
         long universeCount,
         long selectionCount)
     {
-        public string AttributeName { get; } = attributeName;
+        public string AttributeName { get; } =
+            attributeName;
 
         public Guid QueryId { get; } = queryId;
 
         public ProfileResultDto Result { get; } = result;
 
-        public long UniverseCount { get; } = universeCount;
+        public long UniverseCount { get; } =
+            universeCount;
 
-        public long SelectionCount { get; } = selectionCount;
+        public long SelectionCount { get; } =
+            selectionCount;
 
         public bool IsExpanded { get; set; } = true;
 
@@ -683,15 +864,16 @@ transform: rotate(0deg);
                     SelectionCount,
                     SelectionSum);
 
-                if (z > 0)
+                switch (z)
                 {
-                    MaxPositiveZScore =
-                        Math.Max(MaxPositiveZScore, z);
-                }
-                else if (z < 0)
-                {
-                    MaxNegativeZScore =
-                        Math.Max(MaxNegativeZScore, -z);
+                    case > 0:
+                        MaxPositiveZScore =
+                            Math.Max(MaxPositiveZScore, z);
+                        break;
+                    case < 0:
+                        MaxNegativeZScore =
+                            Math.Max(MaxNegativeZScore, -z);
+                        break;
                 }
             }
         }
