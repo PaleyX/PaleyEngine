@@ -201,6 +201,10 @@ public class Program
                     });
             });
 
+        app.MapGet(
+            "/filters",
+            (PaleyEngine engine) => engine.GetFilters());
+
         app.Run();
     }
 

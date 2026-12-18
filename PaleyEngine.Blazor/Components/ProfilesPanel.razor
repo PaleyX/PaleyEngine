@@ -7,7 +7,6 @@
 @using PaleyEngine.Blazor.Tools
 
 @inject DesignerSession DesignerSession
-@inject QueryBuilder QueryBuilder
 @inject ProfileService ProfileService
 
 <div class="profiles-container">
@@ -516,8 +515,7 @@ transform: rotate(0deg);
         _groups.Remove(group);
     }
 
-    public async Task ProfileAttributeAsync(
-        string attributeName)
+    public async Task ProfileAttributeAsync(string attributeName)
     {
         if (QueryResult is null ||
             _isLoading ||
@@ -527,17 +525,6 @@ transform: rotate(0deg);
         }
 
         _error = null;
-
-        var signature = QueryBuilder.BuildSignature(
-            DesignerSession.RootCanvas);
-
-        if (signature != QueryResult.Signature)
-        {
-            _error = "The query has changed. Run it before profiling.";
-
-            await InvokeAsync(StateHasChanged);
-            return;
-        }
 
         try
         {

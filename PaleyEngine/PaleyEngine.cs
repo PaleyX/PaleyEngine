@@ -86,6 +86,17 @@ public sealed class PaleyEngine
     }
 
     /// <summary>
+    /// Returns the filter descriptions
+    /// </summary>
+    /// <returns>
+    /// A sequence of filter descriptions
+    /// </returns>
+    public IEnumerable<string> GetFilters()
+    {
+        return _database.GetFilters();
+    }
+
+    /// <summary>
     /// Returns the values defined by the database for the given
     /// attribute description.
     /// The returned definitions contain only metadata required by

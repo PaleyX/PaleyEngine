@@ -1,11 +1,13 @@
 ﻿@inject DesignerSession DesignerSession
 @inject QueryRunner QueryRunner
 @inject QueryBuilder QueryBuilder
+@inject MetadataService MetadataService
 
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Tools
 @using PaleyEngine.Blazor.Components.Icons
+@using PaleyEngine.Blazor.Services
 
 @page "/"
 
@@ -51,6 +53,27 @@
             <Run />
             <span>Run</span>
         </button>
+        
+        <div class="filter-selector">
+            <label for="query-filter">Filter:</label>
+
+            <select id="query-filter"
+                    @bind="_selectedFilter">
+
+                <option value="individuals">
+                    Individuals
+                </option>
+
+                @foreach (var filter in _filters)
+                {
+                    <option value="@filter">
+                        @filter
+                    </option>
+                }
+
+            </select>
+        </div>
+
         
         <div class="toolbar-separator"></div>
 
@@ -120,11 +143,12 @@
 
                 <div class="workspace-panel"
                      style="visibility: @(ActiveTab == "Profiles" ? "visible" : "hidden")">
-
                     <ProfilesPanel
                         @ref="_profilesPanel"
                         QueryResult="QueryResult"
-                        CurrentSignature="@QueryBuilder.BuildSignature(RootCanvas)" />
+                        CurrentSignature="@QueryBuilder.BuildSignature(
+                                              RootCanvas,
+                                              _selectedFilter)" />
                 </div>
 
             </div>
@@ -296,6 +320,24 @@
                 stroke: #c62828;
             }
 
+    .filter-selector {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 6px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+        .filter-selector select {
+            max-width: 180px;
+            padding: 3px 6px;
+            border: 1px solid #c8c8c8;
+            border-radius: 3px;
+            background: white;
+            color: #30465b;
+            font: inherit;
+        }
 
 </style>
 
@@ -304,6 +346,9 @@
     private QueryExecutionResult? QueryResult;
     private bool IsExecuting;
     private string ActiveTab = "Designer";
+
+    private readonly List<string> _filters = [];
+    private string _selectedFilter = "individuals";
 
     private ProfilesPanel? _profilesPanel;
 
@@ -374,7 +419,8 @@
         {
             QueryResult =
                 await QueryRunner.RunAsync(
-                    RootCanvas);
+                    RootCanvas,
+                    _selectedFilter);
         }
         finally
         {
@@ -1204,5 +1250,10 @@
         EditingAttribute = null;
 
         RefreshBounds();
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _filters.AddRange(await MetadataService.GetFiltersAsync());
     }
 }

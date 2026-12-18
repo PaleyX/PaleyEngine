@@ -11,11 +11,16 @@ public sealed class QueryRunner(
     DesignerSession designerSession)
 {
     public async Task<QueryExecutionResult> RunAsync(
-        DesignCanvas canvas)
+        DesignCanvas canvas,
+        string filter = "individuals")
     {
-        var xml = queryBuilder.Build(canvas);
+        var xml = queryBuilder.Build(
+            canvas,
+            filter);
 
-        var signature = queryBuilder.BuildSignature(canvas);
+        var signature = queryBuilder.BuildSignature(
+            canvas,
+            filter);
 
         var sw = Stopwatch.StartNew();
 

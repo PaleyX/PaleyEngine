@@ -5,7 +5,7 @@ namespace PaleyEngine.Blazor.Tools;
 
 public sealed class QueryBuilder
 {
-    public string Build(DesignCanvas canvas)
+    public string Build(DesignCanvas canvas, string filter = "individuals")
     {
         var document =
             new XDocument(
@@ -14,7 +14,7 @@ public sealed class QueryBuilder
 
                     new XAttribute(
                         "lev",
-                        "individuals"),
+                        filter),
 
                     new XAttribute(
                         "ver",
@@ -37,10 +37,20 @@ public sealed class QueryBuilder
         return document.ToString();
     }
 
-    public string BuildSignature(DesignCanvas canvas)
+    public string BuildSignature(DesignCanvas canvas, string filter = "individuals")
     {
-        return BuildSignatureSelection(canvas)
-            .ToString(SaveOptions.DisableFormatting);
+        var signature =
+            new XElement(
+                "Count",
+
+                new XAttribute(
+                    "lev",
+                    filter),
+
+                BuildSignatureSelection(canvas));
+
+        return signature.ToString(
+            SaveOptions.DisableFormatting);
     }
 
     private XElement BuildSignatureSelection(DesignCanvas canvas)
