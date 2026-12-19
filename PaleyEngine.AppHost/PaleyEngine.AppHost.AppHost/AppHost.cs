@@ -1,22 +1,45 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-Console.WriteLine(
-    $"Aspire Run Mode: {builder.ExecutionContext.IsRunMode}");
+if (builder.ExecutionContext.IsRunMode)
+{
+    // Local development: run the .NET projects.
+    var api =
+        builder.AddDotnetProject(
+            "api",
+            "../../PaleyEngine.Api/PaleyEngine.Api.csproj");
 
-Console.WriteLine(
-    $"Aspire Publish Mode: {builder.ExecutionContext.IsPublishMode}");
-
-builder.AddAzureContainerAppEnvironment("azure");
-
-var api =
     builder.AddDotnetProject(
-        "api",
-        "../../PaleyEngine.Api/PaleyEngine.Api.csproj");
+            "ui",
+            "../../PaleyEngine.Blazor/PaleyEngine.Blazor.csproj")
+        .WithReference(api)
+        .WaitFor(api);
+}
+else
+{
+    // Publishing: describe the container deployment.
+    builder.AddAzureContainerAppEnvironment("azure");
 
-builder.AddDotnetProject(
-        "ui",
-        "../../PaleyEngine.Blazor/PaleyEngine.Blazor.csproj")
-    .WithReference(api)
-    .WaitFor(api);
+    var api =
+        builder.AddContainer(
+                "api",
+                "paleyengine-api-azure",
+                "local")
+            .WithHttpEndpoint(targetPort: 8080)
+            .WithEnvironment(
+                "PaleyEngine__DatabasePath",
+                "/database/info.lki");
+
+    builder.AddContainer(
+            "ui",
+            "paleyengine-blazor",
+            "latest")
+        .WithHttpEndpoint(targetPort: 8080)
+        .WithExternalHttpEndpoints()
+        .WithEnvironment(
+            "PaleyEngineApi__BaseAddress",
+            api.GetEndpoint("http"))
+        .WithReference(api.GetEndpoint("http"))
+        .WaitFor(api);
+}
 
 builder.Build().Run();
