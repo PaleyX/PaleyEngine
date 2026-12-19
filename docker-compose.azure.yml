@@ -1,0 +1,16 @@
+name: paleyengine-azure-test
+
+services:
+  api:
+    image: paleyengine-api-azure:local
+    environment:
+      PaleyEngine__DatabasePath: /database/info.lki
+
+  blazor:
+    image: paleyengine-blazor
+    ports:
+      - "127.0.0.1:8083:8080"
+    environment:
+      PaleyEngineApi__BaseAddress: http://api:8080
+    depends_on:
+      - api

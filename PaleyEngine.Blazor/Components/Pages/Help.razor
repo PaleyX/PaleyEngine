@@ -1,0 +1,77 @@
+﻿@page "/help"
+
+<div class="pe-help">
+
+    <header class="help-header"><h1>PaleyEngine Help</h1><p>A beginner’s guide to building queries and exploring profiles</p></header>
+    <div class="layout">
+        <nav class="help-nav" aria-label="On this page">
+            <strong>Contents</strong>
+
+            <a href="/help#overview">Getting started</a>
+            <a href="/help#queries">Build a query</a>
+            <a href="/help#logic">AND, OR and NOT</a>
+            <a href="/help#run">Run a query</a>
+            <a href="/help#profiles">Explore profiles</a>
+            <a href="/help#interpret">Understand results</a>
+            <a href="/help#tips">Tips and troubleshooting</a>
+        </nav>
+        <main class="help-main">
+            <section id="overview">
+                <h2>1. Getting started</h2>
+                <p>PaleyEngine lets you build a selection of records visually, then explore how that selection compares with the wider database.</p>
+                <p>The <strong>Attribute Tree</strong> on the left lists the available attributes. The main workspace has a <strong>Designer</strong> tab for building queries and a <strong>Profiles</strong> tab for examining results. The toolbar contains commands such as <strong>Run</strong>, while the status area shows query information.</p>
+                <div class="note">Start with a simple query containing one attribute. Once that works, add more conditions and explore the results.</div></section>
+            <section id="queries">
+                <h2>2. Build your first query</h2><ol><li>Open the <strong>Designer</strong> tab.</li><li>Find an attribute in the tree on the left.</li><li>Drag the attribute onto the designer canvas.</li><li>In the value-selection dialog, tick one or more values that interest you.</li><li>Review the <strong>Selected</strong> count and <strong>Tally</strong>, then choose <strong>OK</strong>.</li><li>The attribute appears as a box in your query.</li></ol>
+                <p>You can drag attribute boxes to reposition them. To change a query, adjust its attributes and logic, then run it again.</p>
+                <div class="note">The <strong>OK</strong> button is disabled until at least one value is selected. Choose <strong>Cancel</strong> if you do not want to add the attribute.</div></section>
+            <section id="logic">
+                <h2>3. Combine conditions with AND, OR and NOT</h2>
+                <p>Use logic boxes to express more interesting questions. Logic boxes can contain attributes and other logic boxes.</p><ul><li><strong>AND:</strong> Find records meeting all conditions in the group.</li><li><strong>OR:</strong> Find records meeting at least one condition in the group.</li><li><strong>NOT:</strong> Exclude records matching the conditions inside the group.</li></ul>
+                <div class="example"><strong>Example:</strong> To find people matching a particular town <em>and</em> a chosen category, add both attributes to the same AND context. Use an OR group when either of two alternatives should qualify.</div>
+                <p>Drag boxes to organise the query. Nested logic lets you combine groups of conditions without writing XML yourself.</p></section>
+            <section id="run">
+                <h2>4. Run the query</h2><ol><li>Check that your attribute selections and logic are correct.</li><li>Choose <strong>Run</strong> on the toolbar.</li><li>Read the result in the status area.</li></ol><ul><li><strong>Universe:</strong> The total population available for the query.</li><li><strong>Selection:</strong> The number of records matching your query.</li><li><strong>Percentage:</strong> The selection as a proportion of the universe.</li><li><strong>Execution time:</strong> How long the query took to run.</li></ul>
+                <div class="note warning"><strong>Important:</strong> The tally in the value-selection dialog is the sum of the tallies of ticked values. Values can overlap, so this sum can exceed the universe count. It is not necessarily the number of distinct records your query will return.</div></section>
+            <section id="profiles">
+                <h2>5. Explore profiles</h2>
+                <p>Profiles help answer a different question: <strong>What makes my selected records different from the overall universe?</strong></p><ol><li>Build and run a query in <strong>Designer</strong>.</li><li>Switch to the <strong>Profiles</strong> tab.</li><li>Drag an attribute from the Attribute Tree into the profile area to request its breakdown.</li><li>Use <strong>Refresh Profiles</strong> when you want profile figures calculated against the current query selection.</li><li>Expand or collapse attribute groups to focus on the values that matter.</li></ol>
+                <p>Several attribute profiles can appear together in one grid. Use <strong>Clear Profiles</strong> when you want to remove the displayed profile results.</p>
+                <div class="note warning"><strong>Watch for stale results:</strong> Profiles are not automatically recalculated every time you change or run a query. Existing figures can remain visible for comparison. Refresh explicitly when you want them to reflect the latest selection.</div></section>
+            <section id="interpret">
+                <h2>6. Read the profile grid</h2><ul><li><strong>Value / Description:</strong> The attribute value and its readable label.</li><li><strong>Universe:</strong> Records in the full population matching that value.</li><li><strong>Selection:</strong> Records in your query selection matching that value.</li><li><strong>Universe %:</strong> How common the value is in the universe.</li><li><strong>Selection %:</strong> How common the value is within your selection.</li><li><strong>Index:</strong> Selection percentage divided by universe percentage. Above 1 indicates over-representation; below 1 indicates under-representation.</li><li><strong>Z-score:</strong> A statistical indication of how strongly the selected proportion differs from the universe proportion.</li><li><strong>Bars:</strong> In-cell graphics help you compare percentages and spot positive or negative differences quickly.</li></ul>
+                <div class="example"><strong>Example:</strong> If a value appears in 10% of the universe but 20% of the selection, its index is 2.0. It is twice as prevalent in the selected group.</div>
+                <p>When values overlap, their counts or percentages should not be assumed to add up to a unique population total.</p></section>
+            <section id="tips">
+                <h2>7. Useful tips</h2><ul><li><strong>Work incrementally:</strong> Start with one attribute, run it, then add another.</li><li><strong>Check grouping:</strong> AND and OR produce different results, especially inside nested logic boxes.</li><li><strong>Use profiles to investigate:</strong> A query tells you <em>how many</em>; profiles help explain <em>who or what is represented</em>.</li><li><strong>Refresh deliberately:</strong> If profile figures do not reflect your latest query, use Refresh Profiles.</li><li><strong>Unexpected counts?</strong> Check selected values, overlapping categories and the current logic structure.</li><li><strong>No matching records?</strong> Try removing one condition to identify which restriction is excluding the population.</li></ul>
+                <p>Once you are comfortable with a simple query, experiment with nested logic and multiple profile attributes to explore more complex questions.</p></section>
+        </main>
+    </div><footer class="help-footer">PaleyEngine · Query Designer and Profiles Help</footer>
+</div>
+
+<style>
+
+    .pe-help { font-family: 'Segoe UI', Arial, sans-serif; color: #26394b; background: #f4f7fa; line-height: 1.6; min-height: 100%; }
+    .pe-help * { box-sizing: border-box; }
+    .pe-help .help-header { background: #284d6a; color: white; padding: 2rem max(1.5rem, calc((100vw - 1050px)/2)); }
+    .pe-help .help-header h1 { margin: 0; font-size: 2rem; }
+    .pe-help .help-header p { margin: .4rem 0 0; color: #dce9f3; }
+    .pe-help .layout { max-width: 1050px; margin: 2rem auto; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; padding: 0 20px; }
+    .pe-help .help-nav { align-self: start; position: sticky; top: 20px; background: white; border: 1px solid #d6e0e8; border-radius: 8px; padding: 15px; }
+    .pe-help .help-nav a { display: block; padding: 7px 8px; color: #285f87; text-decoration: none; border-radius: 4px; }
+    .pe-help .help-nav a:hover { background: #eaf3f9; }
+    .pe-help .help-main section { background: white; border: 1px solid #d6e0e8; border-radius: 8px; padding: 22px 28px; margin-bottom: 18px; scroll-margin-top: 20px; }
+    .pe-help h2 { margin-top: 0; color: #245b80; }
+    .pe-help ol, .pe-help ul { padding-left: 1.5rem; }
+    .pe-help li { margin: .45rem 0; }
+    .pe-help .note { background: #edf6fb; border-left: 4px solid #4c9dcc; padding: 12px 15px; margin: 16px 0; }
+    .pe-help .warning { background: #fff7e9; border-left-color: #e1a44c; }
+    .pe-help .example { background: #f4f7fa; border: 1px solid #d9e3eb; padding: 12px 16px; border-radius: 5px; }
+    .pe-help .help-footer { text-align: center; color: #62788a; padding: 20px; }
+    @@media (max-width: 720px) {
+        .pe-help .layout { display: block; }
+        .pe-help .help-nav { position: static; margin-bottom: 18px; }
+        .pe-help .help-main section { padding: 18px; }
+        .pe-help .help-header { padding: 24px; }
+    }
+</style>

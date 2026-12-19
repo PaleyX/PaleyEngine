@@ -1,10 +1,11 @@
-﻿using System.Net;
-using System.Text;
-using FluentAssertions;
+﻿using FluentAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
-using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PaleyEngine.Api.Query;
+using System.Net;
+using System.Text;
+using System.Text.Json;
 
 namespace PaleyEngine.Api.Tests;
 
@@ -14,10 +15,34 @@ public sealed class QueryEndpointTests :
     private readonly HttpClient _client;
     private readonly WebApplicationFactory<Program> _factory;
 
-    public QueryEndpointTests(WebApplicationFactory<Program> factory)
+    public QueryEndpointTests(
+        WebApplicationFactory<Program> factory)
     {
-        _factory = factory;
-        _client = factory.CreateClient();
+        _factory = factory.WithWebHostBuilder(builder =>
+        {
+            // Override the database path in Api AppSettings
+            builder.ConfigureAppConfiguration(
+                (context, config) =>
+                {
+                    var databasePath = Path.GetFullPath(
+                        Path.Combine(
+                            context.HostingEnvironment.ContentRootPath,
+                            "..",
+                            "RegressionTests",
+                            "Data",
+                            "Million7",
+                            "info.lki"));
+
+                    config.AddInMemoryCollection(
+                        new Dictionary<string, string?>
+                        {
+                            ["PaleyEngine:DatabasePath"] =
+                                databasePath
+                        });
+                });
+        });
+
+        _client = _factory.CreateClient();
     }
 
     [Fact]
