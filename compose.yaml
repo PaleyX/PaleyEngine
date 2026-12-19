@@ -7,7 +7,7 @@ services:
       PaleyEngine__DatabasePath: /database/info.lki
     volumes:
       - type: bind
-        source: "C:/Users/jonat/source/repos/FreshCount - Original/DB"
+        source: "C:/Users/jonat/source/repos/FreshCount - Original/DBNEW"
         target: /database
         read_only: true
 

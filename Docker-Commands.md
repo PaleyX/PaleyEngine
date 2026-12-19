@@ -36,7 +36,7 @@ No Windows database mount is required.
 
 Run from the solution directory:
 
-`.\Build-AzureApi.ps1 -DatabasePath "C:\Users\jonat\source\repos\FreshCount - Original\DB"`
+`.\Build-AzureApi.ps1 -DatabasePath "C:\Users\jonat\source\repos\FreshCount - Original\DBNEW"`
 
 This creates or updates:
 
