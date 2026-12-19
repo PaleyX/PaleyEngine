@@ -21,7 +21,7 @@ resource api 'Microsoft.App/containerApps@2025-07-01' = {
     template: {
       containers: [
         {
-          image: 'paleyengine-api-azure:local'
+          image: 'azureacr5vkkvco4csv4a.azurecr.io/paleyengine-api-azure:v1'
           name: 'api'
           env: [
             {

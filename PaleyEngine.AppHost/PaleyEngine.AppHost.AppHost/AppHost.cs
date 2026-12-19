@@ -22,8 +22,8 @@ else
     var api =
         builder.AddContainer(
                 "api",
-                "paleyengine-api-azure",
-                "local")
+                "azureacr5vkkvco4csv4a.azurecr.io/paleyengine-api-azure",
+                "v1")
             .WithHttpEndpoint(targetPort: 8080)
             .WithEnvironment(
                 "PaleyEngine__DatabasePath",
@@ -31,8 +31,8 @@ else
 
     builder.AddContainer(
             "ui",
-            "paleyengine-blazor",
-            "latest")
+            "azureacr5vkkvco4csv4a.azurecr.io/paleyengine-blazor",
+            "v1")
         .WithHttpEndpoint(targetPort: 8080)
         .WithExternalHttpEndpoints()
         .WithEnvironment(

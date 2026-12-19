@@ -21,7 +21,7 @@ resource ui 'Microsoft.App/containerApps@2025-07-01' = {
     template: {
       containers: [
         {
-          image: 'paleyengine-blazor:latest'
+          image: 'azureacr5vkkvco4csv4a.azurecr.io/paleyengine-blazor:v1'
           name: 'ui'
           env: [
             {
