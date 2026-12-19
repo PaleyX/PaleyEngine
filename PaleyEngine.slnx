@@ -2,6 +2,7 @@
   <Folder Name="/Solution Items/">
     <File Path="Build-AzureApi.ps1" />
     <File Path="compose.yaml" />
+    <File Path="Docker-Commands.md" />
     <File Path="docker-compose.azure.yml" />
   </Folder>
   <Project Path="Benchmarks/Benchmarks.csproj" Id="4b16579e-e97f-49a5-bb7f-4d85206e8e39" />
