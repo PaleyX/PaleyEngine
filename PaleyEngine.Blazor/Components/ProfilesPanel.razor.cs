@@ -44,6 +44,21 @@ public partial class ProfilesPanel
     private string? _sortColumn;
     private int _sortDirection;
 
+    private readonly int[] _columnWidths =
+    [
+        65,   // Value
+        250,  // Description
+        90,   // Universe
+        90,   // Selection
+        110,  // % Universe
+        110,  // % Selection
+        75,   // Index
+        140   // ZScore
+    ];
+
+    private int TotalColumnWidth =>
+        _columnWidths.Sum();
+
     private bool IsDesignerStale =>
         QueryResult is not null &&
         CurrentSignature != QueryResult.Signature;
@@ -79,12 +94,15 @@ public partial class ProfilesPanel
             return "";
         }
 
-        return _sortDirection == 1 ? "▲" : "▼";
+        return _sortDirection == 1
+            ? "ascending"
+            : "descending";
     }
 
-    private IEnumerable<ProfileItemDto> GetSortedItems(ProfileGroup group)
+    private IEnumerable<ProfileRow> GetSortedItems(
+        ProfileGroup group)
     {
-        var items = group.Result.Items.AsEnumerable();
+        var items = group.Rows.AsEnumerable();
 
         if (_sortColumn is null)
         {
@@ -99,12 +117,9 @@ public partial class ProfilesPanel
         if (_sortColumn == "Value")
         {
             return _sortDirection == 1
-                ? items.OrderBy(
-                    x => x.Value,
-                    comparer)
+                ? items.OrderBy(x => x.Value, comparer)
                 : items.OrderByDescending(
-                    x => x.Value,
-                    comparer);
+                    x => x.Value, comparer);
         }
 
         if (_sortColumn == "Description")
@@ -114,61 +129,16 @@ public partial class ProfilesPanel
                 : items.OrderByDescending(x => x.Description);
         }
 
-        double SortValue(ProfileItemDto item)
+        double SortValue(ProfileRow item)
         {
             return _sortColumn switch
             {
-                "Universe" =>
-                    item.Universe,
-
-                "Selection" =>
-                    item.Selection,
-
-                "UniversePct" =>
-                    Stats.Percentage(
-                        item.Universe,
-                        group.UniverseCount),
-
-                "SelectionPct" =>
-                    Stats.Percentage(
-                        item.Selection,
-                        group.SelectionCount),
-
-                "Index" =>
-                    Stats.Index(
-                        item.Universe,
-                        item.Selection,
-                        group.UniverseCount,
-                        group.SelectionCount),
-
-                "ZScore" =>
-                    Stats.ZScore(
-                        item.Universe,
-                        item.Selection,
-                        group.UniverseCount,
-                        group.SelectionCount,
-                        group.SelectionSum),
-
-                "Negative" =>
-                    Math.Max(
-                        0,
-                        -Stats.ZScore(
-                            item.Universe,
-                            item.Selection,
-                            group.UniverseCount,
-                            group.SelectionCount,
-                            group.SelectionSum)),
-
-                "Positive" =>
-                    Math.Max(
-                        0,
-                        Stats.ZScore(
-                            item.Universe,
-                            item.Selection,
-                            group.UniverseCount,
-                            group.SelectionCount,
-                            group.SelectionSum)),
-
+                "Universe" => item.Universe,
+                "Selection" => item.Selection,
+                "UniversePct" => item.UniversePct,
+                "SelectionPct" => item.SelectionPct,
+                "Index" => item.Index,
+                "ZScore" => item.ZScore,
                 _ => 0
             };
         }
@@ -334,46 +304,99 @@ public partial class ProfilesPanel
         public Guid QueryId { get; } = queryId;
 
         public ProfileResultDto Result { get; } = result;
-
-        public long UniverseCount { get; } =
-            universeCount;
-
-        public long SelectionCount { get; } =
-            selectionCount;
+        public List<ProfileRow> Rows { get; } = [];
 
         public bool IsExpanded { get; set; } = true;
 
         public Guid Id { get; } = Guid.NewGuid();
 
-        public long SelectionSum { get; } =
+        private long SelectionSum { get; } =
             result.Items.Sum(x => x.Selection);
 
-        public double MaxPositiveZScore { get; private set; }
-
-        public double MaxNegativeZScore { get; private set; }
+        private double _maxPositiveZScore;
+        private double _maxNegativeZScore;
 
         public void CalculateBarRanges()
         {
+            Rows.Clear();
+
+            _maxPositiveZScore = 0;
+            _maxNegativeZScore = 0;
+
+            // First pass: determine Z-score ranges.
+
             foreach (var item in Result.Items)
             {
-                var z = Stats.ZScore(
+                var zScore = Stats.ZScore(
                     item.Universe,
                     item.Selection,
-                    UniverseCount,
-                    SelectionCount,
+                    universeCount,
+                    selectionCount,
                     SelectionSum);
 
-                switch (z)
+                _maxPositiveZScore = Math.Max(
+                    _maxPositiveZScore,
+                    zScore);
+
+                _maxNegativeZScore = Math.Max(
+                    _maxNegativeZScore,
+                    -zScore);
+            }
+
+            // Second pass: prepare the display rows.
+
+            foreach (var item in Result.Items)
+            {
+                var zScore = Stats.ZScore(
+                    item.Universe,
+                    item.Selection,
+                    universeCount,
+                    selectionCount,
+                    SelectionSum);
+
+                var universePct = Stats.Percentage(
+                    item.Universe,
+                    universeCount);
+
+                var selectionPct = Stats.Percentage(
+                    item.Selection,
+                    selectionCount);
+
+                var index = Stats.Index(
+                    item.Universe,
+                    item.Selection,
+                    universeCount,
+                    selectionCount);
+
+                Rows.Add(new ProfileRow
                 {
-                    case > 0:
-                        MaxPositiveZScore =
-                            Math.Max(MaxPositiveZScore, z);
-                        break;
-                    case < 0:
-                        MaxNegativeZScore =
-                            Math.Max(MaxNegativeZScore, -z);
-                        break;
-                }
+                    Value = item.Value,
+                    Description = item.Description,
+
+                    Universe = item.Universe,
+                    Selection = item.Selection,
+
+                    UniversePct = universePct,
+                    SelectionPct = selectionPct,
+
+                    Index = index,
+                    ZScore = zScore,
+
+                    IndexBarWidth = IndexBarWidth(index),
+                    IndexBarClass = IndexBarClass(index),
+
+                    NegativeBarWidth = zScore < 0
+                        ? BarWidth(
+                            -zScore,
+                            _maxNegativeZScore)
+                        : 0,
+
+                    PositiveBarWidth = zScore > 0
+                        ? BarWidth(
+                            zScore,
+                            _maxPositiveZScore)
+                        : 0
+                });
             }
         }
     }

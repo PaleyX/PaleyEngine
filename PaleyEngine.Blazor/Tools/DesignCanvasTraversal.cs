@@ -21,12 +21,6 @@ public static class DesignCanvasTraversal
             return canvas.Find<AttributeNode>(id);
         }
 
-        public DesignCanvas? FindAttributeCanvas(Guid attributeId)
-        {
-            return canvas.FindCanvas<AttributeNode>(
-                attributeId);
-        }
-
         public IEnumerable<LogicNode> Descendants()
         {
             return Descendants(canvas.LogicNodes);

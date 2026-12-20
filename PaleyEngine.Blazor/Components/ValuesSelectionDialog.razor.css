@@ -1,0 +1,296 @@
+/* CSS for ValuesSelectionDialog component */
+
+.dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000000;
+    background: rgba(0,0,0,0.25);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.dialog-window {
+    position: relative;
+    z-index: 1000001;
+    display: flex;
+    flex-direction: column;
+    background: white;
+    border: 4px solid #8c9eaf;
+    border-radius: 4px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+    padding: 16px;
+    height: 550px;
+    width: 800px;
+    max-width: 90vw;
+}
+
+/* Header */
+
+.dialog-header {
+    display: flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 0 12px;
+    margin-bottom: 12px;
+    background: #edf2f7;
+    border-bottom: 1px solid #c5d0db;
+    border-radius: 2px;
+}
+
+.dialog-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #34495e;
+}
+
+/* Toolbar */
+
+.values-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    margin-bottom: 8px;
+}
+
+    .values-toolbar button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 30px;
+        padding: 4px 12px;
+        background: #f3f6f9;
+        border: 1px solid #c5d0db;
+        border-radius: 3px;
+        color: #365675;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+        .values-toolbar button:hover:not(:disabled) {
+            background: #e1edf5;
+        }
+
+        .values-toolbar button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+/* Grid container */
+
+.values-grid-container {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid #d0d0d0;
+}
+
+.values-loading {
+    padding: 16px;
+    color: #666;
+}
+
+/* Grid */
+
+.values-grid {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+    .values-grid th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #edf3f8;
+        color: #365675;
+        font-weight: 600;
+        text-align: left;
+        padding: 4px 8px;
+        border-bottom: 2px solid #7ba6c6;
+        white-space: nowrap;
+    }
+
+    .values-grid td {
+        padding: 3px 8px;
+        height: 25px;
+        border-bottom: 1px solid #e5edf3;
+    }
+
+        /* Numeric columns */
+
+        .values-grid td.number {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+    .values-grid th.number .sort-heading {
+        text-align: right;
+    }
+
+    .values-grid tbody tr:nth-child(odd) {
+        background: #f5f9fc;
+    }
+
+    .values-grid tbody tr:hover {
+        background: #e1f0fa;
+    }
+
+    .values-grid tbody tr {
+        cursor: pointer;
+    }
+
+        .values-grid tbody tr.selected-row {
+            background: #dcecf7;
+        }
+
+            .values-grid tbody tr.selected-row:hover {
+                background: #c9e3f3;
+            }
+
+    /* Column widths */
+
+    .values-grid th:nth-child(1),
+    .values-grid td:nth-child(1) {
+        width: 40px;
+    }
+
+    .values-grid th:nth-child(2),
+    .values-grid td:nth-child(2) {
+        width: 100px;
+    }
+
+    .values-grid th:nth-child(4),
+    .values-grid td:nth-child(4) {
+        width: 100px;
+    }
+
+/* Text truncation */
+
+.truncated-text {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Sorting - matches Profiles */
+
+.sort-heading {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: inherit;
+    cursor: pointer;
+}
+
+    .sort-heading:hover {
+        color: #1b6ec2;
+    }
+
+.sort-label {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.sort-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 6px;
+}
+
+    .sort-indicator svg {
+        width: 10px;
+        height: 4px;
+        fill: none;
+        stroke: #4878a8;
+        stroke-width: 1.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+        .sort-indicator svg.descending {
+            transform: rotate(180deg);
+        }
+
+/* Footer */
+
+.dialog-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    margin-top: 8px;
+}
+
+.values-summary {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    color: #555;
+    font-size: 13px;
+}
+
+.dialog-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+    .dialog-buttons button {
+        min-width: 80px;
+        height: 32px;
+        padding: 4px 14px;
+        border: 1px solid;
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s ease;
+    }
+
+    .dialog-buttons .dialog-ok {
+        background: #dcecfb;
+        border-color: #8bb5df;
+        color: #244b70;
+    }
+
+        .dialog-buttons .dialog-ok:hover:not(:disabled) {
+            background: #c7e0f7;
+        }
+
+    .dialog-buttons .dialog-cancel {
+        background: #f3f3f3;
+        border-color: #c8c8c8;
+        color: #444;
+    }
+
+        .dialog-buttons .dialog-cancel:hover {
+            background: #e5e5e5;
+        }
+
+    .dialog-buttons button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
+    .dialog-buttons button:focus-visible {
+        outline: 2px solid #5b9bd5;
+        outline-offset: 2px;
+    }

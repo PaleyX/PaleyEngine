@@ -48,8 +48,7 @@ public static class Stats
         var selectionPct =
             (double)selection / selectionCount;
 
-        if (universePct <= 0 ||
-            universePct >= 1)
+        if (universePct is <= 0 or >= 1)
         {
             return 0;
         }

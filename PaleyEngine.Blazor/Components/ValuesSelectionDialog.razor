@@ -1,7 +1,4 @@
-﻿@using PaleyEngine.Blazor.Models
-@using PaleyEngine.Blazor.Services
-
-@inject MetadataService MetadataService
+﻿@using PaleyEngine.Blazor.Components.Icons
 
 @if (Visible)
 {
@@ -12,6 +9,22 @@
                 <span class="dialog-title">
                     @AttributeName
                 </span>
+            </div>
+
+            <div class="values-toolbar">
+
+                <button @onclick="AddAll"
+                        disabled="@IsLoading">
+                    <AddAll />
+                    <span>Add All</span>
+                </button>
+
+                <button @onclick="ClearAll"
+                        disabled="@IsLoading">
+                    <ClearAll />
+                    <span>Clear All</span>
+                </button>
+
             </div>
 
             <div class="values-grid-container">
@@ -29,29 +42,93 @@
                         <thead>
                             <tr>
                                 <th></th>
-                                <th>Value</th>
-                                <th>Description</th>
-                                <th>Tally</th>
+
+                                <th>
+                                    <button class="sort-heading"
+                                            @onclick='() => SortBy("Value")'>
+                                        <span class="sort-label">Value</span>
+                                        <span class="sort-indicator">
+                                            @if (_sortColumn == "Value")
+                                            {
+                                                <svg viewBox="0 0 10 4"
+                                                     class="@(_sortAscending ? "" : "descending")">
+                                                    <path d="M1 3 L5 1 L9 3" />
+                                                </svg>
+                                            }
+                                        </span>
+                                    </button>
+                                </th>
+
+                                <th>
+                                    <button class="sort-heading"
+                                            @onclick='() => SortBy("Description")'>
+                                        <span class="sort-label">Description</span>
+                                        <span class="sort-indicator">
+                                            @if (_sortColumn == "Description")
+                                            {
+                                                <svg viewBox="0 0 10 4"
+                                                     class="@(_sortAscending ? "" : "descending")">
+                                                    <path d="M1 3 L5 1 L9 3" />
+                                                </svg>
+                                            }
+                                        </span>
+                                    </button>
+                                </th>
+
+                                <th class="number">
+                                    <button class="sort-heading"
+                                            @onclick='() => SortBy("Tally")'>
+                                        <span class="sort-label">Tally</span>
+                                        <span class="sort-indicator">
+                                            @if (_sortColumn == "Tally")
+                                            {
+                                                <svg viewBox="0 0 10 4"
+                                                     class="@(_sortAscending ? "" : "descending")">
+                                                    <path d="M1 3 L5 1 L9 3" />
+                                                </svg>
+                                            }
+                                        </span>
+                                    </button>
+                                </th>
                             </tr>
                         </thead>
 
                         <tbody>
-                            @foreach (var value in _values)
+                            @foreach (var value in SortedValues)
                             {
-                                <tr>
+                                <tr @key="value.Value"
+                                    class="@(_selectedValues.Contains(value.Value)
+                                        ? "selected-row" : "")"
+                                    @onclick="() => ToggleRow(value.Value)">
+
                                     <td>
                                         <input type="checkbox"
-                                               checked="@_selectedValues.Contains(
-                                                value.Value)"
+                                               checked="@_selectedValues.Contains(value.Value)"
+                                               @onclick:stopPropagation="true"
                                                @onchange="args =>
-                                                ToggleValue(
-                                                    value.Value,
-                                                    (bool?)args.Value == true)" />
+                                                   ToggleValue(
+                                                       value.Value,
+                                                       (bool?)args.Value == true)" />
 </td>
 
-                                    <td>@value.Value</td>
-                                    <td>@value.Description</td>
-                                    <td>@value.Tally</td>
+                                    <td>
+                                        <span class="truncated-text"
+                                              title="@value.Value">
+                                            @value.Value
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="truncated-text"
+                                              title="@value.Description">
+                                            @value.Description
+                                        </span>
+                                    </td>
+
+                                    <td class="number">
+                                        @value.Tally.ToString("N0")
+                                    </td>
+
                                 </tr>
                             }
                         </tbody>
@@ -64,32 +141,24 @@
             <div class="dialog-footer">
 
                 <div class="values-summary">
-                    <span>
-                        Loaded @_values.Count values
-                    </span>
-
-                    <span>
-                        Selected @_selectedValues.Count values
-                    </span>
-
-                    <span>
-                        Tally @SelectedTally
-                    </span>
+                    <span>Loaded @_values.Count values</span>
+                    <span>Selected @_selectedValues.Count values</span>
+                    <span>Tally @SelectedTally</span>
                 </div>
 
                 <div class="dialog-buttons">
-                    <button
-                        class="dialog-ok"
-                        @onclick="Ok"
-                        disabled="@(_selectedValues.Count == 0)">
+
+                    <button class="dialog-ok"
+                            @onclick="Ok"
+                            disabled="@(_selectedValues.Count == 0)">
                         OK
                     </button>
 
-                    <button
-                        class="dialog-cancel"
-                        @onclick="Cancel">
+                    <button class="dialog-cancel"
+                            @onclick="Cancel">
                         Cancel
                     </button>
+
                 </div>
 
             </div>
@@ -97,240 +166,3 @@
         </div>
     </div>
 }
-
-@code
-{
-    [Parameter]
-    public bool Visible { get; set; }
-
-    [Parameter]
-    public string AttributeName { get; set; } = "";
-
-    [Parameter]
-    public EventCallback CancelRequested { get; set; }
-
-    [Parameter]
-    public EventCallback<List<string>> OkRequested { get; set; }
-
-    private readonly List<ValueDefinition> _values = [];
-    private readonly HashSet<string> _selectedValues = [];
-
-    private bool IsLoading;
-    private bool _wasVisible;
-
-    protected override async Task OnParametersSetAsync()
-    {
-        if (!Visible || _wasVisible)
-        {
-            return;
-        }
-
-        _wasVisible = true;
-        IsLoading = true;
-
-        try
-        {
-            _values.Clear();
-            _selectedValues.Clear();
-
-            _values.AddRange(
-                await MetadataService.GetValuesAsync(
-                    AttributeName));
-        }
-        finally
-        {
-            IsLoading = false;
-        }
-    }
-
-    private async Task Cancel()
-    {
-        _wasVisible = false;
-
-        await CancelRequested.InvokeAsync();
-    }
-    private async Task Ok()
-    {
-        if (_selectedValues.Count == 0)
-        {
-            return;
-        }
-
-        _wasVisible = false;
-
-        await OkRequested.InvokeAsync([.. _selectedValues]);
-    }
-
-    private void ToggleValue(string value, bool selected)
-    {
-        if (selected)
-        {
-            _selectedValues.Add(value);
-        }
-        else
-        {
-            _selectedValues.Remove(value);
-        }
-    }
-
-    private string SelectedTally =>
-        _values
-            .Where(v => _selectedValues.Contains(v.Value))
-            .Sum(v => v.Tally)
-            .ToString("N0");
-}
-
-<style>
-    .dialog-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 1000000;
-        background: rgba(0,0,0,0.25);
-        display: flex;
-        justify-content: center;
-        align-items: center;
-    }
-
-    .dialog-window {
-        position: relative;
-        z-index: 1000001;
-        display: flex;
-        flex-direction: column;
-        background: white;
-        border: 4px solid #8c9eaf;
-        border-radius: 4px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
-        padding: 16px;
-        height: 550px;
-        width: 800px;
-        max-width: 90vw;
-    }
-
-    .dialog-header {
-        display: flex;
-        align-items: center;
-        min-height: 42px;
-        padding: 0 12px;
-        margin-bottom: 12px;
-        background: #edf2f7;
-        border-bottom: 1px solid #c5d0db;
-        border-radius: 2px;
-    }
-
-    .dialog-title {
-        font-size: 18px;
-        font-weight: 600;
-        color: #34495e;
-    }
-
-    .dialog-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        min-height: 48px;
-        margin-top: 8px;
-    }
-
-    .values-summary {
-        display: flex;
-        align-items: center;
-        gap: 24px;
-        color: #555;
-        font-size: 13px;
-    }
-
-    .dialog-buttons {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-        .dialog-buttons button {
-            min-width: 80px;
-            height: 32px;
-            padding: 4px 14px;
-            border: 1px solid;
-            border-radius: 4px;
-            font-size: 13px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: background 0.15s ease;
-        }
-
-        .dialog-buttons .dialog-ok {
-            background: #dcecfb;
-            border-color: #8bb5df;
-            color: #244b70;
-        }
-
-            .dialog-buttons .dialog-ok:hover:not(:disabled) {
-                background: #c7e0f7;
-            }
-
-        .dialog-buttons .dialog-cancel {
-            background: #f3f3f3;
-            border-color: #c8c8c8;
-            color: #444;
-        }
-
-            .dialog-buttons .dialog-cancel:hover {
-                background: #e5e5e5;
-            }
-
-        .dialog-buttons button:disabled {
-            opacity: 0.4;
-            cursor: not-allowed;
-        }
-
-        .dialog-buttons button:focus-visible {
-            outline: 2px solid #5b9bd5;
-            outline-offset: 2px;
-        }
-
-    .values-grid-container {
-        flex: 1;
-        min-height: 0;
-        overflow: auto;
-        border: 1px solid #d0d0d0;
-    }
-
-    .values-loading {
-        padding: 16px;
-        color: #666;
-    }
-
-    .values-grid {
-        width: 100%;
-        border-collapse: collapse;
-        table-layout: fixed;
-    }
-
-        .values-grid th {
-            position: sticky;
-            top: 0;
-            background: white;
-            border-bottom: 1px solid #d0d0d0;
-            text-align: left;
-            padding: 4px 8px;
-        }
-
-        .values-grid td {
-            padding: 4px 8px;
-            border-bottom: 1px solid #eeeeee;
-        }
-
-            .values-grid th:nth-child(1),
-            .values-grid td:nth-child(1) {
-                width: 40px;
-            }
-
-            .values-grid th:nth-child(2),
-            .values-grid td:nth-child(2) {
-                width: 220px;
-            }
-
-            .values-grid th:nth-child(4),
-            .values-grid td:nth-child(4) {
-                width: 100px;
-            }
-</style>

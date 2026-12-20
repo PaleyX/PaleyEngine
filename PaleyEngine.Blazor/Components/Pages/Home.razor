@@ -718,9 +718,6 @@
 
         if (attribute is not null)
         {
-            var rootCanvas =
-                CanvasBounds[Guid.Empty];
-
             Designer.GhostAttribute =
                 new AttributeNode
                 {
@@ -994,27 +991,6 @@
         {
             return;
         }
-
-        // DesignCanvas targetCanvas;
-
-        // if (LastDropTargetId == Guid.Empty)
-        // {
-        //     targetCanvas = RootCanvas;
-        // }
-        // else
-        // {
-        //     var targetNode =
-        //         RootCanvas.FindNode(
-        //             LastDropTargetId!.Value);
-
-        //     if (targetNode is null)
-        //     {
-        //         return;
-        //     }
-
-        //     targetCanvas =
-        //         targetNode.Canvas;
-        // }
 
         var targetCanvas = GetDropCanvas();
 

@@ -1,7 +1,4 @@
-﻿@using PaleyEngine.Blazor.Models
-@using PaleyEngine.Blazor.Tools
-
-<div class="profiles-container">
+﻿<div class="profiles-container">
 
     @if (QueryResult is null)
     {
@@ -40,18 +37,12 @@
     {
         <div class="profiles-grid">
 
-            <table>
+            <table style="width:@(TotalColumnWidth)px">
                 <colgroup>
-                    <col style="width:65px" />
-                    <col />
-                    <col style="width:90px" />
-                    <col style="width:90px" />
-                    <col style="width:110px" />
-                    <col style="width:110px" />
-                    <col style="width:75px" />
-                    <col style="width:85px" />
-                    <col style="width:90px" />
-                    <col style="width:90px" />
+                    @foreach (var width in _columnWidths)
+                    {
+                        <col style="width:@(width)px" />
+                    }
                 </colgroup>
 
                 <thead>
@@ -65,9 +56,7 @@
                             ("UniversePct", "% Universe", true),
                             ("SelectionPct", "% Selection", true),
                             ("Index", "Index", true),
-                            ("ZScore", "ZScore", true),
-                            ("Negative", "Negative", false),
-                            ("Positive", "Positive", false)
+                            ("ZScore", "ZScore", true)
                         })
                         {
                             <th class="@(column.Item3 ? "number" : "")">
@@ -79,7 +68,14 @@
                                     </span>
 
                                     <span class="sort-indicator">
-                                        @SortIndicator(column.Item1)
+                                        @if (!string.IsNullOrEmpty(SortIndicator(column.Item1)))
+                                        {
+                                            <svg class="@SortIndicator(column.Item1)"
+                                                 viewBox="0 0 12 5"
+                                                 aria-hidden="true">
+                                                <polyline points="1,4 6,1 11,4" />
+                                            </svg>
+                                        }
                                     </span>
 
                                 </button>
@@ -95,7 +91,7 @@
                         <tr class="profile-group"
                             id="@($"profile-{group.Id:N}")">
 
-                            <td colspan="10">
+                            <td colspan="8">
 
                                 <button class="collapse-button"
                                         title="Expand or collapse"
@@ -137,27 +133,6 @@
                         {
                             @foreach (var item in GetSortedItems(group))
                             {
-                                var zScore = Stats.ZScore(
-                                    item.Universe,
-                                    item.Selection,
-                                    group.UniverseCount,
-                                    group.SelectionCount,
-                                    group.SelectionSum);
-
-                                var universePct = Stats.Percentage(
-                                    item.Universe,
-                                    group.UniverseCount);
-
-                                var selectionPct = Stats.Percentage(
-                                    item.Selection,
-                                    group.SelectionCount);
-
-                                var index = Stats.Index(
-                                    item.Universe,
-                                    item.Selection,
-                                    group.UniverseCount,
-                                    group.SelectionCount);
-
                                 <tr>
                                     <td>
                                         <span class="truncated-text"
@@ -184,13 +159,13 @@
                                     <td class="number">
                                         <div class="metric-cell">
                                             <div class="metric-fill percentage"
-                                                 style="width: @(universePct.ToString(
-                                                     "0.##",
-                                                     System.Globalization.CultureInfo.InvariantCulture))%">
+                                                 style="width:@(item.UniversePct.ToString(
+                                                                  "0.##",
+                                                                  System.Globalization.CultureInfo.InvariantCulture))%">
                                             </div>
 
                                             <span class="metric-value">
-                                                @universePct.ToString("N2")%
+                                                @item.UniversePct.ToString("N2")%
                                             </span>
                                         </div>
                                     </td>
@@ -198,58 +173,59 @@
                                     <td class="number">
                                         <div class="metric-cell">
                                             <div class="metric-fill percentage"
-                                                 style="width: @(selectionPct.ToString(
-                                                     "0.##",
-                                                     System.Globalization.CultureInfo.InvariantCulture))%">
+                                                 style="width:@(item.SelectionPct.ToString(
+                                                                  "0.##",
+                                                                  System.Globalization.CultureInfo.InvariantCulture))%">
                                             </div>
 
                                             <span class="metric-value">
-                                                @selectionPct.ToString("N2")%
+                                                @item.SelectionPct.ToString("N2")%
                                             </span>
                                         </div>
                                     </td>
 
                                     <td class="number">
                                         <div class="metric-cell">
-                                            <div class="metric-fill @IndexBarClass(index)"
-                                                 style="width: @(IndexBarWidth(index).ToString(
-                                                     "0.##",
-                                                     System.Globalization.CultureInfo.InvariantCulture))%">
+                                            <div class="metric-fill @item.IndexBarClass"
+                                                 style="width:@(item.IndexBarWidth.ToString(
+                                                                  "0.##",
+                                                                  System.Globalization.CultureInfo.InvariantCulture))%">
                                             </div>
 
                                             <span class="metric-value">
-                                                @index.ToString("N2")
+                                                @item.Index.ToString("N2")
                                             </span>
                                         </div>
                                     </td>
 
-                                    <td class="number">
-                                        @zScore.ToString("N2")
-                                    </td>
+                                    <td class="number zscore-cell">
+                                        <div class="zscore-metric">
 
-                                    <td class="bar-cell">
-                                        <div class="bar-container negative">
-                                            @if (zScore < 0)
-                                            {
-                                                <div class="zscore-bar"
-                                                     style="width: @(BarWidth(
-                                                         -zScore,
-                                                         group.MaxNegativeZScore))%">
-                                                </div>
-                                            }
-                                        </div>
-                                    </td>
+                                            <div class="zscore-chart">
+                                                <div class="zscore-zero-line"></div>
 
-                                    <td class="bar-cell">
-                                        <div class="bar-container positive">
-                                            @if (zScore > 0)
-                                            {
-                                                <div class="zscore-bar"
-                                                     style="width: @(BarWidth(
-                                                         zScore,
-                                                         group.MaxPositiveZScore))%">
-                                                </div>
-                                            }
+                                                @if (item.ZScore < 0)
+                                                {
+                                                    <div class="zscore-fill negative"
+                                                         style="width:@((item.NegativeBarWidth / 2).ToString(
+                                                                          "0.##",
+                                                                          System.Globalization.CultureInfo.InvariantCulture))%">
+                                                    </div>
+                                                }
+                                                else if (item.ZScore > 0)
+                                                {
+                                                    <div class="zscore-fill positive"
+                                                         style="width:@((item.PositiveBarWidth / 2).ToString(
+                                                                          "0.##",
+                                                                          System.Globalization.CultureInfo.InvariantCulture))%">
+                                                    </div>
+                                                }
+                                            </div>
+
+                                            <span class="zscore-value">
+                                                @item.ZScore.ToString("N2")
+                                            </span>
+
                                         </div>
                                     </td>
                                 </tr>
