@@ -138,27 +138,6 @@
                         {
                             @foreach (var item in GetSortedItems(group))
                             {
-                                var zScore = Stats.ZScore(
-                                    item.Universe,
-                                    item.Selection,
-                                    group.UniverseCount,
-                                    group.SelectionCount,
-                                    group.SelectionSum);
-
-                                var universePct = Stats.Percentage(
-                                    item.Universe,
-                                    group.UniverseCount);
-
-                                var selectionPct = Stats.Percentage(
-                                    item.Selection,
-                                    group.SelectionCount);
-
-                                var index = Stats.Index(
-                                    item.Universe,
-                                    item.Selection,
-                                    group.UniverseCount,
-                                    group.SelectionCount);
-
                                 <tr>
                                     <td>
                                         <span class="truncated-text"
@@ -185,13 +164,13 @@
                                     <td class="number">
                                         <div class="metric-cell">
                                             <div class="metric-fill percentage"
-                                                 style="width: @(universePct.ToString(
-                                                     "0.##",
-                                                     System.Globalization.CultureInfo.InvariantCulture))%">
+                                                 style="width:@(item.UniversePct.ToString(
+                                                                  "0.##",
+                                                                  System.Globalization.CultureInfo.InvariantCulture))%">
                                             </div>
 
                                             <span class="metric-value">
-                                                @universePct.ToString("N2")%
+                                                @item.UniversePct.ToString("N2")%
                                             </span>
                                         </div>
                                     </td>
@@ -199,43 +178,43 @@
                                     <td class="number">
                                         <div class="metric-cell">
                                             <div class="metric-fill percentage"
-                                                 style="width: @(selectionPct.ToString(
-                                                     "0.##",
-                                                     System.Globalization.CultureInfo.InvariantCulture))%">
+                                                 style="width:@(item.SelectionPct.ToString(
+                                                                  "0.##",
+                                                                  System.Globalization.CultureInfo.InvariantCulture))%">
                                             </div>
 
                                             <span class="metric-value">
-                                                @selectionPct.ToString("N2")%
+                                                @item.SelectionPct.ToString("N2")%
                                             </span>
                                         </div>
                                     </td>
 
                                     <td class="number">
                                         <div class="metric-cell">
-                                            <div class="metric-fill @IndexBarClass(index)"
-                                                 style="width: @(IndexBarWidth(index).ToString(
-                                                     "0.##",
-                                                     System.Globalization.CultureInfo.InvariantCulture))%">
+                                            <div class="metric-fill @item.IndexBarClass"
+                                                 style="width:@(item.IndexBarWidth.ToString(
+                                                                  "0.##",
+                                                                  System.Globalization.CultureInfo.InvariantCulture))%">
                                             </div>
 
                                             <span class="metric-value">
-                                                @index.ToString("N2")
+                                                @item.Index.ToString("N2")
                                             </span>
                                         </div>
                                     </td>
 
                                     <td class="number">
-                                        @zScore.ToString("N2")
+                                        @item.ZScore.ToString("N2")
                                     </td>
-
+                                    
                                     <td class="bar-cell">
                                         <div class="bar-container negative">
-                                            @if (zScore < 0)
+                                            @if (item.ZScore < 0)
                                             {
                                                 <div class="zscore-bar"
-                                                     style="width: @(BarWidth(
-                                                         -zScore,
-                                                         group.MaxNegativeZScore))%">
+                                                     style="width:@(item.NegativeBarWidth.ToString(
+                                                                      "0.##",
+                                                                      System.Globalization.CultureInfo.InvariantCulture))%">
                                                 </div>
                                             }
                                         </div>
@@ -243,12 +222,13 @@
 
                                     <td class="bar-cell">
                                         <div class="bar-container positive">
-                                            @if (zScore > 0)
+                                            @if (item.ZScore > 0)
                                             {
                                                 <div class="zscore-bar"
-                                                     style="width: @(BarWidth(
-                                                         zScore,
-                                                         group.MaxPositiveZScore))%">
+                                                     style="width:@(item.PositiveBarWidth.ToString(
+                                                                      "0.##",
+                                                                      System.Globalization.CultureInfo.InvariantCulture))%"
+                                                >
                                                 </div>
                                             }
                                         </div>
