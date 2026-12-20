@@ -79,7 +79,14 @@
                                     </span>
 
                                     <span class="sort-indicator">
-                                        @SortIndicator(column.Item1)
+                                        @if (!string.IsNullOrEmpty(SortIndicator(column.Item1)))
+                                        {
+                                            <svg class="@SortIndicator(column.Item1)"
+                                                 viewBox="0 0 12 5"
+                                                 aria-hidden="true">
+                                                <polyline points="1,4 6,1 11,4" />
+                                            </svg>
+                                        }
                                     </span>
 
                                 </button>

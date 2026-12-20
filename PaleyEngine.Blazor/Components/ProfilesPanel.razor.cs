@@ -79,7 +79,9 @@ public partial class ProfilesPanel
             return "";
         }
 
-        return _sortDirection == 1 ? "▲" : "▼";
+        return _sortDirection == 1
+            ? "ascending"
+            : "descending";
     }
 
     private IEnumerable<ProfileItemDto> GetSortedItems(ProfileGroup group)

@@ -42,7 +42,7 @@
         color: #365675;
         font-weight: 600;
         text-align: left;
-        padding: 5px 8px;
+        padding: 3px 8px 5px;
         border-bottom: 2px solid #7ba6c6;
         white-space: nowrap;
     }
@@ -222,8 +222,9 @@
 
 .sort-heading {
     display: flex;
-    align-items: center;
-    gap: 3px;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    justify-content: center;
     width: 100%;
     min-width: 0;
     padding: 0;
@@ -240,6 +241,7 @@
     }
 
 .sort-label {
+    display: block;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -247,12 +249,26 @@
 }
 
 .sort-indicator {
-    flex: 0 0 10px;
-    font-size: 10px;
-    color: #4878a8;
-    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 6px;
 }
 
+    .sort-indicator svg {
+        width: 10px;
+        height: 4px;
+        fill: none;
+        stroke: #4878a8;
+        stroke-width: 1.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+        .sort-indicator svg.descending {
+            transform: rotate(180deg);
+        }
+
 .profiles-grid th.number .sort-heading {
-    justify-content: flex-end;
+    text-align: right;
 }
