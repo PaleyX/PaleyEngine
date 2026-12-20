@@ -38,11 +38,8 @@ public sealed class DesignCanvas
         return Extract<LogicNode>(id);
     }
 
-    public int NodeCount =>
-        _logicNodes.Count;
+    public int NodeCount => _logicNodes.Count;
 
-    public int AttributeCount =>
-        _attributes.Count;
     public int MaxZIndex =>
         this.DescendantNodes()
             .Select(n => n.ZIndex)
