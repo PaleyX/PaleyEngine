@@ -12,6 +12,7 @@
   <Project Path="PaleyEngine.Api/PaleyEngine.Api.csproj" Id="25561f57-5724-4a99-9190-a658dfe23763" />
   <Project Path="PaleyEngine.AppHost/PaleyEngine.AppHost.AppHost/PaleyEngine.AppHost.AppHost.csproj" Id="6d6fc51b-fb07-4b2c-b829-904d83670caf" />
   <Project Path="PaleyEngine.AppHost/PaleyEngine.AppHost.ServiceDefaults/PaleyEngine.AppHost.ServiceDefaults.csproj" />
+  <Project Path="PaleyEngine.Blazor.E2ETests/PaleyEngine.Blazor.E2ETests.csproj" Id="aab1dc5e-451c-47fe-b91d-87b54e2dfd87" />
   <Project Path="PaleyEngine.Blazor.Tests/PaleyEngine.Blazor.Tests.csproj" Id="750f9b2e-16de-46cb-ae54-f8b5c049d176" />
   <Project Path="PaleyEngine.Blazor/PaleyEngine.Blazor.csproj" />
   <Project Path="PaleyEngine/PaleyEngine.csproj" />
