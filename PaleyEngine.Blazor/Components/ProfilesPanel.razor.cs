@@ -53,9 +53,7 @@ public partial class ProfilesPanel
         110,  // % Universe
         110,  // % Selection
         75,   // Index
-        85,   // ZScore
-        90,   // Negative
-        90    // Positive
+        140   // ZScore
     ];
 
     private int TotalColumnWidth =>
@@ -141,8 +139,6 @@ public partial class ProfilesPanel
                 "SelectionPct" => item.SelectionPct,
                 "Index" => item.Index,
                 "ZScore" => item.ZScore,
-                "Negative" => Math.Max(0, -item.ZScore),
-                "Positive" => Math.Max(0, item.ZScore),
                 _ => 0
             };
         }

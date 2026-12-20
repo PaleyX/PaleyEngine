@@ -146,33 +146,6 @@
     }
 }
 
-.profiles-grid td.bar-cell {
-    padding: 2px 3px;
-}
-
-.bar-container {
-    display: flex;
-    width: 100%;
-    height: 18px;
-    align-items: center;
-}
-
-    .bar-container.negative {
-        justify-content: flex-end;
-        border-right: 1px solid #a9c9d8;
-    }
-
-    .bar-container.positive {
-        justify-content: flex-start;
-        border-left: 1px solid #a9c9d8;
-    }
-
-.zscore-bar {
-    height: 14px;
-    background: #9ed4e8;
-    border-radius: 1px;
-}
-
 .metric-cell {
     position: relative;
     width: 100%;
@@ -269,4 +242,51 @@
 
 .profiles-grid th.number .sort-heading {
     text-align: right;
+}
+
+.zscore-metric {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 19px;
+    gap: 6px;
+}
+
+.zscore-chart {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 19px;
+}
+
+.zscore-zero-line {
+    position: absolute;
+    left: 50%;
+    top: 2px;
+    bottom: 2px;
+    width: 1px;
+    background: #a9c9d8;
+}
+
+.zscore-fill {
+    position: absolute;
+    top: 2px;
+    height: 15px;
+    opacity: 0.75;
+}
+
+    .zscore-fill.negative {
+        right: 50%;
+        background: #f2a282;
+    }
+
+    .zscore-fill.positive {
+        left: 50%;
+        background: #b8dfb8;
+    }
+
+.zscore-value {
+    flex: 0 0 60px;
+    text-align: right;
+    white-space: nowrap;
 }
