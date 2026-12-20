@@ -40,18 +40,12 @@
     {
         <div class="profiles-grid">
 
-            <table>
+            <table style="width:@(TotalColumnWidth)px">
                 <colgroup>
-                    <col style="width:65px" />
-                    <col />
-                    <col style="width:90px" />
-                    <col style="width:90px" />
-                    <col style="width:110px" />
-                    <col style="width:110px" />
-                    <col style="width:75px" />
-                    <col style="width:85px" />
-                    <col style="width:90px" />
-                    <col style="width:90px" />
+                    @foreach (var width in _columnWidths)
+                    {
+                        <col style="width:@(width)px" />
+                    }
                 </colgroup>
 
                 <thead>

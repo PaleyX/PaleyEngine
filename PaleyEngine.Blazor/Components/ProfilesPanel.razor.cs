@@ -44,6 +44,23 @@ public partial class ProfilesPanel
     private string? _sortColumn;
     private int _sortDirection;
 
+    private readonly int[] _columnWidths =
+    [
+        65,   // Value
+        250,  // Description
+        90,   // Universe
+        90,   // Selection
+        110,  // % Universe
+        110,  // % Selection
+        75,   // Index
+        85,   // ZScore
+        90,   // Negative
+        90    // Positive
+    ];
+
+    private int TotalColumnWidth =>
+        _columnWidths.Sum();
+
     private bool IsDesignerStale =>
         QueryResult is not null &&
         CurrentSignature != QueryResult.Signature;
