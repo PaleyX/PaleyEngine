@@ -12,27 +12,22 @@
                     @AttributeName
                 </span>
             </div>
-            
+
             <div class="values-toolbar">
 
                 <button @onclick="AddAll"
                         disabled="@IsLoading">
-
                     <AddAll />
                     <span>Add All</span>
-
                 </button>
 
                 <button @onclick="ClearAll"
                         disabled="@IsLoading">
-
                     <ClearAll />
                     <span>Clear All</span>
-
                 </button>
 
             </div>
-
 
             <div class="values-grid-container">
 
@@ -49,29 +44,93 @@
                         <thead>
                             <tr>
                                 <th></th>
-                                <th>Value</th>
-                                <th>Description</th>
-                                <th>Tally</th>
+
+                                <th>
+                                    <button class="sort-heading"
+                                            @onclick='() => SortBy("Value")'>
+                                        <span class="sort-label">Value</span>
+                                        <span class="sort-indicator">
+                                            @if (_sortColumn == "Value")
+                                            {
+                                                <svg viewBox="0 0 10 4"
+                                                     class="@(_sortAscending ? "" : "descending")">
+                                                    <path d="M1 3 L5 1 L9 3" />
+                                                </svg>
+                                            }
+                                        </span>
+                                    </button>
+                                </th>
+
+                                <th>
+                                    <button class="sort-heading"
+                                            @onclick='() => SortBy("Description")'>
+                                        <span class="sort-label">Description</span>
+                                        <span class="sort-indicator">
+                                            @if (_sortColumn == "Description")
+                                            {
+                                                <svg viewBox="0 0 10 4"
+                                                     class="@(_sortAscending ? "" : "descending")">
+                                                    <path d="M1 3 L5 1 L9 3" />
+                                                </svg>
+                                            }
+                                        </span>
+                                    </button>
+                                </th>
+
+                                <th class="number">
+                                    <button class="sort-heading"
+                                            @onclick='() => SortBy("Tally")'>
+                                        <span class="sort-label">Tally</span>
+                                        <span class="sort-indicator">
+                                            @if (_sortColumn == "Tally")
+                                            {
+                                                <svg viewBox="0 0 10 4"
+                                                     class="@(_sortAscending ? "" : "descending")">
+                                                    <path d="M1 3 L5 1 L9 3" />
+                                                </svg>
+                                            }
+                                        </span>
+                                    </button>
+                                </th>
                             </tr>
                         </thead>
 
                         <tbody>
-                            @foreach (var value in _values)
+                            @foreach (var value in SortedValues)
                             {
-                                <tr>
+                                <tr @key="value.Value"
+                                    class="@(_selectedValues.Contains(value.Value)
+                                        ? "selected-row" : "")"
+                                    @onclick="() => ToggleRow(value.Value)">
+
                                     <td>
                                         <input type="checkbox"
-                                               checked="@_selectedValues.Contains(
-                                                value.Value)"
+                                               checked="@_selectedValues.Contains(value.Value)"
+                                               @onclick:stopPropagation="true"
                                                @onchange="args =>
-                                                ToggleValue(
-                                                    value.Value,
-                                                    (bool?)args.Value == true)" />
+                                                   ToggleValue(
+                                                       value.Value,
+                                                       (bool?)args.Value == true)" />
 </td>
 
-                                    <td>@value.Value</td>
-                                    <td>@value.Description</td>
-                                    <td>@value.Tally</td>
+                                    <td>
+                                        <span class="truncated-text"
+                                              title="@value.Value">
+                                            @value.Value
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="truncated-text"
+                                              title="@value.Description">
+                                            @value.Description
+                                        </span>
+                                    </td>
+
+                                    <td class="number">
+                                        @value.Tally.ToString("N0")
+                                    </td>
+
                                 </tr>
                             }
                         </tbody>
@@ -84,32 +143,24 @@
             <div class="dialog-footer">
 
                 <div class="values-summary">
-                    <span>
-                        Loaded @_values.Count values
-                    </span>
-
-                    <span>
-                        Selected @_selectedValues.Count values
-                    </span>
-
-                    <span>
-                        Tally @SelectedTally
-                    </span>
+                    <span>Loaded @_values.Count values</span>
+                    <span>Selected @_selectedValues.Count values</span>
+                    <span>Tally @SelectedTally</span>
                 </div>
 
                 <div class="dialog-buttons">
-                    <button
-                        class="dialog-ok"
-                        @onclick="Ok"
-                        disabled="@(_selectedValues.Count == 0)">
+
+                    <button class="dialog-ok"
+                            @onclick="Ok"
+                            disabled="@(_selectedValues.Count == 0)">
                         OK
                     </button>
 
-                    <button
-                        class="dialog-cancel"
-                        @onclick="Cancel">
+                    <button class="dialog-cancel"
+                            @onclick="Cancel">
                         Cancel
                     </button>
+
                 </div>
 
             </div>
