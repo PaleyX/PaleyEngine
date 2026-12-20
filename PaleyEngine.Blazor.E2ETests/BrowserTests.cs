@@ -4,7 +4,8 @@ using Microsoft.Playwright.Xunit.v3;
 
 namespace PaleyEngine.Blazor.E2ETests;
 
-public class BrowserTests(AspireFixture fixture) : PageTest, IClassFixture<AspireFixture>
+[Collection("Aspire")]
+public class BrowserTests(AspireFixture fixture) : PageTest
 {
     [Fact]
     public async Task CanOpenPaleyEngine()
