@@ -412,6 +412,61 @@ public class QueryExecutionTests(
             .ToHaveTextAsync("1,000,007");
     }
 
+    [Fact]
+    public async Task DeletingAttributeRestoresEntireUniverse()
+    {
+        // Open PaleyEngine.
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Add Gender to the Designer.
+        await DragTools.DragAttributeToDesignerAsync(
+            Page,
+            "Gender");
+
+        var dialog = Page.Locator(".dialog-window");
+
+        await Expect(dialog).ToBeVisibleAsync();
+
+        // Select Female.
+        await SelectValue(dialog, "Female");
+
+        await dialog.Locator(".dialog-ok").ClickAsync();
+
+        await Expect(dialog).Not.ToBeVisibleAsync();
+
+        // Verify the attribute exists.
+        var attribute = Page
+            .Locator(".workspace-panel")
+            .First
+            .Locator(".attribute-box");
+
+        await Expect(attribute).ToHaveCountAsync(1);
+
+        await Expect(attribute.Locator(".attribute-name"))
+            .ToHaveTextAsync("Gender");
+
+        // Execute the Gender = Female query.
+        await QueryTools.RunQueryAsync(Page);
+
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("499,372");
+
+        // Delete Gender.
+        await attribute.Locator(".attribute-close")
+            .ClickAsync();
+
+        await Expect(attribute).ToHaveCountAsync(0);
+
+        // Execute the now-empty query.
+        await QueryTools.RunQueryAsync(Page);
+
+        // Entire universe should be selected.
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("1,000,007");
+    }
+
     // Select a value by its exact Value-column text.
     private async Task SelectValue(
         ILocator dialog,

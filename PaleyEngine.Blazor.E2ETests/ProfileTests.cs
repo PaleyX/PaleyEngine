@@ -544,4 +544,120 @@ public class ProfileTests(AspireFixture fixture) : PageTest
         await Expect(male.Locator("td").Nth(3))
             .ToHaveTextAsync("500,635");
     }
+
+    [Fact]
+    public async Task RefreshingMultipleProfileGroupsUpdatesBoth()
+    {
+        // Open PaleyEngine.
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Run the Individuals query.
+        await QueryTools.RunQueryAsync(Page);
+
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("1,000,007");
+
+        // Switch to Profiles.
+        await ProfileTools.OpenProfilesAsync(Page);
+
+        // Add Gender and Age.
+        await ProfileTools.AddProfileAsync(
+            Page,
+            "Gender");
+
+        // Wait until Gender has been created.
+        await Expect(
+                ProfileTools.GetProfileGroup(Page, "Gender"))
+            .ToBeVisibleAsync();
+
+        await ProfileTools.AddProfileAsync(
+            Page,
+            "Age");
+
+        var gender = ProfileTools.GetProfileGroup(
+            Page,
+            "Gender");
+
+        var age = ProfileTools.GetProfileGroup(
+            Page,
+            "Age");
+
+        await Expect(gender).ToBeVisibleAsync();
+        await Expect(age).ToBeVisibleAsync();
+
+        // Locate representative rows.
+        var female = ProfileTools.GetProfileRow(
+            Page,
+            gender,
+            "Female");
+
+        var age20 = ProfileTools.GetProfileRow(
+            Page,
+            age,
+            "20");
+
+        // Verify original Individuals counts.
+        await Expect(female.Locator("td").Nth(3))
+            .ToHaveTextAsync("499,372");
+
+        await Expect(age20.Locator("td").Nth(3))
+            .ToHaveTextAsync("12,020");
+
+        // Change to One per household.
+        var filter = Page.Locator("#query-filter");
+
+        await filter.SelectOptionAsync(
+            new SelectOptionValue
+            {
+                Label = "One per household"
+            });
+
+        // Execute the modified query.
+        await QueryTools.RunQueryAsync(Page);
+
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("425,916");
+
+        // Both profiles must retain historical counts.
+        await Expect(female.Locator("td").Nth(3))
+            .ToHaveTextAsync("499,372");
+
+        await Expect(age20.Locator("td").Nth(3))
+            .ToHaveTextAsync("12,020");
+
+        // Both groups must be marked stale.
+        await Expect(gender.Locator(".stale-marker"))
+            .ToHaveTextAsync("Out of date");
+
+        await Expect(age.Locator(".stale-marker"))
+            .ToHaveTextAsync("Out of date");
+
+        // Explicitly refresh both profiles.
+        var refresh = Page.Locator(".refresh-button");
+
+        await Expect(refresh).ToBeEnabledAsync();
+
+        await refresh.ClickAsync();
+
+        // Both Selection counts must be recalculated.
+        await Expect(female.Locator("td").Nth(3))
+            .Not.ToHaveTextAsync("499,372");
+
+        await Expect(age20.Locator("td").Nth(3))
+            .Not.ToHaveTextAsync("12,020");
+
+        // Both stale indicators must disappear.
+        await Expect(gender.Locator(".stale-marker"))
+            .ToHaveCountAsync(0);
+
+        await Expect(age.Locator(".stale-marker"))
+            .ToHaveCountAsync(0);
+
+        // Both profile groups must still exist.
+        await Expect(
+            Page.Locator(".profiles-container .profile-group"))
+            .ToHaveCountAsync(2);
+    }
 }

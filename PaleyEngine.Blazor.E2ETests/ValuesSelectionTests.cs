@@ -268,6 +268,47 @@ public class ValuesSelectionTests(
         }
     }
 
+    [Fact]
+    public async Task CancellingValuesDialogRemovesAttribute()
+    {
+        // Open PaleyEngine.
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Drag Gender into the Designer.
+        await DragTools.DragAttributeToDesignerAsync(
+            Page,
+            "Gender");
+
+        var dialog = Page.Locator(".dialog-window");
+
+        await Expect(dialog).ToBeVisibleAsync();
+
+        await Expect(dialog.Locator(".dialog-title"))
+            .ToHaveTextAsync("Gender");
+
+        // Cancel without selecting any values.
+        await dialog.GetByRole(
+                AriaRole.Button,
+                new()
+                {
+                    Name = "Cancel",
+                    Exact = true
+                })
+            .ClickAsync();
+
+        // Dialog should close.
+        await Expect(dialog).Not.ToBeVisibleAsync();
+
+        // No attribute should remain in the Designer.
+        await Expect(
+                Page.Locator(".workspace-panel")
+                    .First
+                    .Locator(".attribute-box"))
+            .ToHaveCountAsync(0);
+    }
+
     // Shared setup for Values Selection tests.
     private async Task<ILocator> OpenGenderDialog()
     {
