@@ -65,7 +65,8 @@
             disabled="@(!CanExportUrns)"
             title="Export selected URNs">
 
-            <span>Export URNs</span>
+            <ExportUrns />
+            <span>Ids</span>
 
         </button>
         
@@ -346,6 +347,18 @@
                 fill: #e57373;
                 stroke: #c62828;
             }
+
+    .export-button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+        .export-button svg {
+            width: 20px;
+            height: 20px;
+            color: var(--pe-primary);
+        }
 
     .filter-selector {
         display: flex;

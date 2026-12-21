@@ -20,7 +20,7 @@ public class UrnExportTests(
             AriaRole.Button,
             new()
             {
-                Name = "Export URNs",
+                Name = "Ids",
                 Exact = true
             });
 
@@ -127,7 +127,7 @@ public class UrnExportTests(
             AriaRole.Button,
             new()
             {
-                Name = "Export URNs",
+                Name = "Ids",
                 Exact = true
             });
 

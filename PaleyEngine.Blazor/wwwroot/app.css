@@ -62,3 +62,20 @@ h1:focus {
 #blazor-error-ui {
     display: none;
 }
+
+/*Mine*/
+:root {
+    /* Primary PaleyEngine blue */
+    --pe-primary: #4878a8;
+    /* Secondary blue */
+    --pe-primary-light: #9fbce2;
+    /* Pale blue backgrounds */
+    --pe-primary-background: #eef5fb;
+    /* Hover background */
+    --pe-primary-hover: #e9f2fb;
+    /* Borders */
+    --pe-border: #cfcfcf;
+    /* Text */
+    --pe-text: #30465b;
+}
+
