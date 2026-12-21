@@ -1,21 +1,19 @@
 ﻿using Microsoft.Playwright;
 using Microsoft.Playwright.Xunit.v3;
+using PaleyEngine.Blazor.E2ETests.Tools;
 
 namespace PaleyEngine.Blazor.E2ETests;
 
 [Collection("Aspire")]
-public class WorkspaceTests(
-    AspireFixture fixture) : PageTest
+public class WorkspaceTests(AspireFixture fixture) : PageTest
 {
     [Fact]
     public async Task CanSwitchBetweenDesignerAndProfiles()
     {
-        // Open PaleyEngine.
-        await Page.GotoAsync(fixture.UiUrl);
-
-        // Wait until Blazor is interactive.
-        await Expect(Page.Locator(".home-page"))
-            .ToHaveAttributeAsync("data-interactive", "true");
+        // Open PaleyEngine and wait for Blazor.
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
 
         // Locate the workspace tabs.
         var designer = Page.Locator(
