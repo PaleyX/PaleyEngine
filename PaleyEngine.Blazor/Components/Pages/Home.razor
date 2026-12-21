@@ -3,6 +3,9 @@
 @inject QueryBuilder QueryBuilder
 @inject MetadataService MetadataService
 @inject BusyState BusyState
+@inject UrnDownloadTicketStore UrnDownloadTicketStore
+@inject NavigationManager Navigation
+
 
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
@@ -54,6 +57,16 @@
             disabled="@IsExecuting">
             <Run />
             <span>Run</span>
+        </button>
+        
+        <button
+            class="export-button"
+            @onclick="ExportUrns"
+            disabled="@(!CanExportUrns)"
+            title="Export selected URNs">
+
+            <span>Export URNs</span>
+
         </button>
         
         <div class="filter-selector">
@@ -1284,6 +1297,34 @@
         await _profilesPanel.RefreshProfilesAsync();
     }
 
+    private void ExportUrns()
+    {
+        // Never export a result if the Designer query or
+        // selected filter has changed since it was executed.
+        if (!CanExportUrns)
+        {
+            return;
+        }
+
+        // Create a short-lived, single-use ticket for the
+        // current, valid query result.
+        var ticketId = UrnDownloadTicketStore.Create(
+            QueryResult!.QueryId,
+            DesignerSession.SessionId);
+
+        // Request the download through the browser.
+        Navigation.NavigateTo(
+            $"/download/urns/{ticketId}",
+            forceLoad: true);
+    }
+
+    private bool CanExportUrns =>
+        QueryResult is not null &&
+        !IsExecuting &&
+        !BusyState.IsBusy &&
+        QueryBuilder.BuildSignature(
+            RootCanvas,
+            _selectedFilter) == QueryResult.Signature;
 
     protected override async Task OnInitializedAsync()
     {

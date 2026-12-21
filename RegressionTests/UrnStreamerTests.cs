@@ -114,4 +114,54 @@ public sealed class UrnStreamerTests(DatabaseFixture fixture)
                 result.Count);
         }
     }
+
+    [Fact]
+    public void GetUrns_Age20_MatchesSourceDatabase()
+    {
+        // Execute Age = 20 against Million7.
+        var query = Tools.CreateDocument(
+            Tools.Attr("Age", "20"));
+
+        var result = _engine.Execute(query);
+
+        Assert.Equal(12_020, result.SelectionCount);
+
+        // Generate permanent URNs using the new streamer.
+        var streamer = new UrnStreamer(_database);
+
+        var actual = streamer.GetUrns(result)
+            .OrderBy(urn => urn)
+            .ToArray();
+
+        // Load the independently generated reference URNs
+        // from the original SQLite database.
+        var referencePath = Path.Combine(
+            "..",
+            "..",
+            "..",
+            "Data",
+            "Urns",
+            "Million7_Age20.txt");
+
+        var expected = File.ReadLines(referencePath)
+            .Select(long.Parse)
+            .OrderBy(urn => urn)
+            .ToArray();
+
+        // Both sources must contain the expected number of URNs.
+        Assert.Equal(12_020, expected.Length);
+        Assert.Equal(12_020, actual.Length);
+
+        // Neither source should contain duplicate URNs.
+        Assert.Equal(
+            expected.Length,
+            expected.Distinct().Count());
+
+        Assert.Equal(
+            actual.Length,
+            actual.Distinct().Count());
+
+        // Compare every permanent URN.
+        Assert.Equal(expected, actual);
+    }
 }
