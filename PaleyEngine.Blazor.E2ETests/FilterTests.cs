@@ -11,49 +11,13 @@ public class FilterTests(
     [Fact]
     public async Task EmptyQueryRespectsSelectedFilter()
     {
-        // Open PaleyEngine and wait for Blazor.
         await PageTools.OpenPaleyEngineAsync(
             Page,
             fixture.UiUrl);
 
-        // Locate the filter dropdown.
         var filter = Page.Locator("#query-filter");
 
-        // Locate the Run button.
-        var run = Page.GetByRole(
-            AriaRole.Button,
-            new()
-            {
-                Name = "Run",
-                Exact = true
-            });
-
-        // Locate the Universe metric.
-        var universe = Page
-            .Locator(".status-metric")
-            .Filter(new()
-            {
-                Has = Page.Locator(
-                    ".status-label",
-                    new() { HasText = "Universe" })
-            })
-            .Locator(".status-value");
-
-        // Locate the Selection metric.
-        var selection = Page
-            .Locator(".status-metric")
-            .Filter(new()
-            {
-                Has = Page.Locator(
-                    ".status-label",
-                    new() { HasText = "Selection" })
-            })
-            .Locator(".status-value");
-
-        // -------------------------------------------------
-        // Individuals: empty query.
-        // -------------------------------------------------
-
+        // Individuals.
         await filter.SelectOptionAsync(
             new SelectOptionValue
             {
@@ -65,38 +29,33 @@ public class FilterTests(
                 "selectedIndex",
                 0);
 
-        await run.ClickAsync();
+        await QueryTools.RunQueryAsync(Page);
 
-        await Expect(universe)
+        await Expect(QueryTools.GetUniverse(Page))
             .ToHaveTextAsync("1,000,007");
 
-        await Expect(selection)
+        await Expect(QueryTools.GetSelection(Page))
             .ToHaveTextAsync("1,000,007");
 
-        await Expect(run).ToBeEnabledAsync();
-
-        // -------------------------------------------------
-        // One per household: empty query.
-        // -------------------------------------------------
-
+        // One per household.
         await filter.SelectOptionAsync(
             new SelectOptionValue
             {
                 Label = "One per household"
             });
 
-        // Verify the browser selected the correct option.
         await Expect(filter)
             .ToHaveJSPropertyAsync(
                 "selectedIndex",
                 1);
 
-        await run.ClickAsync();
+        await QueryTools.RunQueryAsync(Page);
 
-        await Expect(universe)
+        // The filter changes Selection, not Universe.
+        await Expect(QueryTools.GetUniverse(Page))
             .ToHaveTextAsync("1,000,007");
 
-        await Expect(selection)
+        await Expect(QueryTools.GetSelection(Page))
             .ToHaveTextAsync("425,916");
     }
 }

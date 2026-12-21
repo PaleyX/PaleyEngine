@@ -51,30 +51,11 @@ public class QueryExecutionTests(
 
         await Expect(dialog).Not.ToBeVisibleAsync();
 
-        // -------------------------------------------------
-        // Execute query
-        // -------------------------------------------------
+        // Execute query.
+        await QueryTools.RunQueryAsync(Page);
 
-        await Page.GetByRole(
-            AriaRole.Button,
-            new() { Name = "Run", Exact = true })
-            .ClickAsync();
-
-        // -------------------------------------------------
-        // Verify selection count
-        // -------------------------------------------------
-
-        var selectionMetric = Page
-            .Locator(".status-metric")
-            .Filter(new()
-            {
-                Has = Page.Locator(
-                    ".status-label",
-                    new() { HasText = "Selection" })
-            });
-
-        await Expect(
-            selectionMetric.Locator(".status-value"))
+        // Verify selection count.
+        await Expect(QueryTools.GetSelection(Page))
             .ToHaveTextAsync("11,821");
     }
 
@@ -139,30 +120,11 @@ public class QueryExecutionTests(
 
         await Expect(dialog).Not.ToBeVisibleAsync();
 
-        // -------------------------------------------------
-        // Execute query
-        // -------------------------------------------------
+        // Execute query.
+        await QueryTools.RunQueryAsync(Page);
 
-        await Page.GetByRole(
-            AriaRole.Button,
-            new() { Name = "Run", Exact = true })
-            .ClickAsync();
-
-        // -------------------------------------------------
-        // Verify selection count
-        // -------------------------------------------------
-
-        var selectionMetric = Page
-            .Locator(".status-metric")
-            .Filter(new()
-            {
-                Has = Page.Locator(
-                    ".status-label",
-                    new() { HasText = "Selection" })
-            });
-
-        await Expect(
-            selectionMetric.Locator(".status-value"))
+        // Verify selection count.
+        await Expect(QueryTools.GetSelection(Page))
             .ToHaveTextAsync("11,821");
     }
 
@@ -227,30 +189,11 @@ public class QueryExecutionTests(
 
         await Expect(dialog).Not.ToBeVisibleAsync();
 
-        // -------------------------------------------------
-        // Execute query
-        // -------------------------------------------------
+        // Execute query.
+        await QueryTools.RunQueryAsync(Page);
 
-        await Page.GetByRole(
-            AriaRole.Button,
-            new() { Name = "Run", Exact = true })
-            .ClickAsync();
-
-        // -------------------------------------------------
-        // Verify selection count
-        // -------------------------------------------------
-
-        var selectionMetric = Page
-            .Locator(".status-metric")
-            .Filter(new()
-            {
-                Has = Page.Locator(
-                    ".status-label",
-                    new() { HasText = "Selection" })
-            });
-
-        await Expect(
-            selectionMetric.Locator(".status-value"))
+        // Verify selection count.
+        await Expect(QueryTools.GetSelection(Page))
             .ToHaveTextAsync("511,235");
     }
 
@@ -315,30 +258,11 @@ public class QueryExecutionTests(
 
         await Expect(dialog).Not.ToBeVisibleAsync();
 
-        // -------------------------------------------------
-        // Execute query
-        // -------------------------------------------------
+        // Execute query.
+        await QueryTools.RunQueryAsync(Page);
 
-        await Page.GetByRole(
-            AriaRole.Button,
-            new() { Name = "Run", Exact = true })
-            .ClickAsync();
-
-        // -------------------------------------------------
-        // Verify selection count
-        // -------------------------------------------------
-
-        var selectionMetric = Page
-            .Locator(".status-metric")
-            .Filter(new()
-            {
-                Has = Page.Locator(
-                    ".status-label",
-                    new() { HasText = "Selection" })
-            });
-
-        await Expect(
-            selectionMetric.Locator(".status-value"))
+        // Verify selection count.
+        await Expect(QueryTools.GetSelection(Page))
             .ToHaveTextAsync("488,772");
     }
 
@@ -480,33 +404,13 @@ public class QueryExecutionTests(
 
         await Expect(dialog).Not.ToBeVisibleAsync();
 
-        // -------------------------------------------------
-        // Execute the query.
-        // -------------------------------------------------
+        // Execute query.
+        await QueryTools.RunQueryAsync(Page);
 
-        await Page.GetByRole(
-            AriaRole.Button,
-            new() { Name = "Run", Exact = true })
-            .ClickAsync();
-
-        // -------------------------------------------------
         // Verify the entire Million7 universe is selected.
-        // -------------------------------------------------
-
-        var selectionMetric = Page
-            .Locator(".status-metric")
-            .Filter(new()
-            {
-                Has = Page.Locator(
-                    ".status-label",
-                    new() { HasText = "Selection" })
-            });
-
-        await Expect(
-            selectionMetric.Locator(".status-value"))
+        await Expect(QueryTools.GetSelection(Page))
             .ToHaveTextAsync("1,000,007");
     }
-
 
     // Select a value by its exact Value-column text.
     private async Task SelectValue(
