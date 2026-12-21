@@ -342,6 +342,172 @@ public class QueryExecutionTests(
             .ToHaveTextAsync("488,772");
     }
 
+    [Fact]
+    public async Task NestedOrAndNotSelectEntireUniverse()
+    {
+        // Open PaleyEngine.
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // -------------------------------------------------
+        // Create the outer OR box.
+        // -------------------------------------------------
+
+        await Page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Or", Exact = true })
+            .ClickAsync();
+
+        var outerOr = Page.Locator(".logic-box").First;
+
+        await Expect(outerOr).ToBeVisibleAsync();
+
+        // -------------------------------------------------
+        // Create and nest the inner OR box.
+        // -------------------------------------------------
+
+        await Page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Or", Exact = true })
+            .ClickAsync();
+
+        var innerOr = Page.Locator(".logic-box").Last;
+
+        await Expect(innerOr).ToBeVisibleAsync();
+
+        await DragTools.DragLogicBoxAsync(
+            Page,
+            innerOr,
+            outerOr.Locator(".query-canvas").First);
+
+        await Expect(
+            outerOr.Locator(".logic-box"))
+            .ToHaveCountAsync(1);
+
+        // -------------------------------------------------
+        // Populate inner OR:
+        // Gender = Female
+        // Age = 20 OR 21
+        // -------------------------------------------------
+
+        var innerOrCanvas = innerOr.Locator(".query-canvas").First;
+
+        await DragTools.DragAttributeAsync(
+            Page,
+            "Gender",
+            innerOrCanvas);
+
+        var dialog = Page.Locator(".dialog-window");
+
+        await Expect(dialog).ToBeVisibleAsync();
+
+        await SelectValue(dialog, "Female");
+
+        await dialog.Locator(".dialog-ok").ClickAsync();
+
+        await Expect(dialog).Not.ToBeVisibleAsync();
+
+        await DragTools.DragAttributeAsync(
+            Page,
+            "Age",
+            innerOrCanvas);
+
+        await Expect(dialog).ToBeVisibleAsync();
+
+        await SelectValue(dialog, "20");
+        await SelectValue(dialog, "21");
+
+        await dialog.Locator(".dialog-ok").ClickAsync();
+
+        await Expect(dialog).Not.ToBeVisibleAsync();
+
+        // -------------------------------------------------
+        // Create and nest the inner NOT box.
+        // -------------------------------------------------
+
+        await Page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Not", Exact = true })
+            .ClickAsync();
+
+        var innerNot = Page.Locator(
+            ".logic-box:has(> .logic-title .logic-title-text:text-is('NOT'))");
+
+        await Expect(innerNot).ToBeVisibleAsync();
+
+        await DragTools.DragLogicBoxAsync(
+            Page,
+            innerNot,
+            outerOr.Locator(".query-canvas").First);
+
+        await Expect(
+            outerOr.Locator(".logic-box"))
+            .ToHaveCountAsync(2);
+
+        // -------------------------------------------------
+        // Populate inner NOT:
+        // Gender = Female
+        // Age = 20 OR 21
+        // -------------------------------------------------
+
+        var innerNotCanvas = innerNot.Locator(".query-canvas").First;
+
+        await DragTools.DragAttributeAsync(
+            Page,
+            "Gender",
+            innerNotCanvas);
+
+        await Expect(dialog).ToBeVisibleAsync();
+
+        await SelectValue(dialog, "Female");
+
+        await dialog.Locator(".dialog-ok").ClickAsync();
+
+        await Expect(dialog).Not.ToBeVisibleAsync();
+
+        await DragTools.DragAttributeAsync(
+            Page,
+            "Age",
+            innerNotCanvas);
+
+        await Expect(dialog).ToBeVisibleAsync();
+
+        await SelectValue(dialog, "20");
+        await SelectValue(dialog, "21");
+
+        await dialog.Locator(".dialog-ok").ClickAsync();
+
+        await Expect(dialog).Not.ToBeVisibleAsync();
+
+        // -------------------------------------------------
+        // Execute the query.
+        // -------------------------------------------------
+
+        await Page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Run", Exact = true })
+            .ClickAsync();
+
+        // -------------------------------------------------
+        // Verify the entire Million7 universe is selected.
+        // -------------------------------------------------
+
+        var selectionMetric = Page
+            .Locator(".status-metric")
+            .Filter(new()
+            {
+                Has = Page.Locator(
+                    ".status-label",
+                    new() { HasText = "Selection" })
+            });
+
+        await Expect(
+            selectionMetric.Locator(".status-value"))
+            .ToHaveTextAsync("1,000,007");
+    }
+
+
     // Select a value by its exact Value-column text.
     private async Task SelectValue(
         ILocator dialog,
