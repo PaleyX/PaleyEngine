@@ -14,7 +14,8 @@
 
 <PageTitle>PaleyEngine</PageTitle>
 
-<div class="home-page">
+<div class="home-page"
+     data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
     <div class="toolbar">
 
         <AppToolBar />
@@ -116,14 +117,14 @@
             <div class="workspace-tabs">
                 <button
                     class="workspace-tab @(ActiveTab == "Designer" ? "active" : "")"
-                    aria-pressed="@(ActiveTab == "Designer")"
+                    aria-pressed="@(ActiveTab == "Designer" ? "true" : "false")"
                     @onclick='() => ActiveTab = "Designer"'>
                     Designer
                 </button>
 
                 <button
                     class="workspace-tab @(ActiveTab == "Profiles" ? "active" : "")"
-                    aria-pressed="@(ActiveTab == "Profiles")"
+                    aria-pressed="@(ActiveTab == "Profiles" ? "true" : "false")"
                     @onclick='() => ActiveTab = "Profiles"'>
                     Profiles
                 </button>
