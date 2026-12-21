@@ -96,7 +96,7 @@
                                 <button class="collapse-button"
                                         title="Expand or collapse"
                                         aria-label="@($"{(group.IsExpanded ? "Collapse" : "Expand")} {group.AttributeName}")"
-                                        aria-expanded="@group.IsExpanded"
+                                        aria-expanded="@(group.IsExpanded ? "true" : "false")"
                                         @onclick="() => ToggleGroup(group)">
 
                                     <svg class="collapse-chevron @(group.IsExpanded ? "" : "collapsed")"

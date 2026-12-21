@@ -5,8 +5,7 @@ using PaleyEngine.Blazor.E2ETests.Tools;
 namespace PaleyEngine.Blazor.E2ETests;
 
 [Collection("Aspire")]
-public class ProfileTests(
-    AspireFixture fixture) : PageTest
+public class ProfileTests(AspireFixture fixture) : PageTest
 {
     [Fact]
     public async Task DraggingAttributeCreatesProfileGroup()
@@ -104,5 +103,339 @@ public class ProfileTests(
 
         await Expect(male.Locator("td").Nth(3))
             .ToHaveTextAsync("500,635");
+    }
+
+    [Fact]
+    public async Task CanAddMultipleProfileGroups()
+    {
+        // Open PaleyEngine.
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Execute an empty query.
+        await QueryTools.RunQueryAsync(Page);
+
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("1,000,007");
+
+        // Switch to Profiles.
+        await ProfileTools.OpenProfilesAsync(Page);
+
+        // Add Gender.
+        await ProfileTools.AddProfileAsync(
+            Page,
+            "Gender");
+
+        var gender = ProfileTools.GetProfileGroup(
+            Page,
+            "Gender");
+
+        await Expect(gender)
+            .ToBeVisibleAsync();
+
+        // Add Age.
+        await ProfileTools.AddProfileAsync(
+            Page,
+            "Age");
+
+        var age = ProfileTools.GetProfileGroup(
+            Page,
+            "Age");
+
+        await Expect(age)
+            .ToBeVisibleAsync();
+
+        // Verify both groups exist.
+        await Expect(
+                Page.Locator(".profiles-container .profile-group"))
+            .ToHaveCountAsync(2);
+
+        await Expect(gender.Locator("strong"))
+            .ToHaveTextAsync("Gender");
+
+        await Expect(age.Locator("strong"))
+            .ToHaveTextAsync("Age");
+    }
+
+    [Fact]
+    public async Task RemovingProfileGroupPreservesOtherGroups()
+    {
+        // Open PaleyEngine.
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Execute an empty query.
+        await QueryTools.RunQueryAsync(Page);
+
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("1,000,007");
+
+        // Switch to Profiles.
+        await ProfileTools.OpenProfilesAsync(Page);
+
+        // Add two profile groups.
+        await ProfileTools.AddProfileAsync(
+            Page,
+            "Gender");
+
+        await ProfileTools.AddProfileAsync(
+            Page,
+            "Age");
+
+        var gender = ProfileTools.GetProfileGroup(
+            Page,
+            "Gender");
+
+        var age = ProfileTools.GetProfileGroup(
+            Page,
+            "Age");
+
+        await Expect(gender).ToBeVisibleAsync();
+        await Expect(age).ToBeVisibleAsync();
+
+        await Expect(
+                Page.Locator(".profiles-container .profile-group"))
+            .ToHaveCountAsync(2);
+
+        // Remove Gender using its group button.
+        await gender.Locator("button").Nth(1).ClickAsync();
+
+        // Gender should disappear.
+        await Expect(gender).ToHaveCountAsync(0);
+
+        // Age should remain.
+        await Expect(age).ToBeVisibleAsync();
+
+        await Expect(
+                Page.Locator(".profiles-container .profile-group"))
+            .ToHaveCountAsync(1);
+    }
+
+    [Fact]
+    public async Task CanCollapseAndExpandProfileGroup()
+    {
+        // Open PaleyEngine.
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Execute an empty query.
+        await QueryTools.RunQueryAsync(Page);
+
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("1,000,007");
+
+        // Switch to Profiles.
+        await ProfileTools.OpenProfilesAsync(Page);
+
+        // Add Gender.
+        await ProfileTools.AddProfileAsync(
+            Page,
+            "Gender");
+
+        var group = ProfileTools.GetProfileGroup(
+            Page,
+            "Gender");
+
+        await Expect(group).ToBeVisibleAsync();
+
+        // Locate the collapse/expand button.
+        var toggle = group.Locator(".collapse-button");
+
+        // Initially expanded.
+        await Expect(toggle)
+            .ToHaveAttributeAsync("aria-expanded", "true");
+
+        var rows = group.Locator(
+            "xpath=following-sibling::tr");
+
+        await Expect(rows)
+            .ToHaveCountAsync(2);
+
+        // Collapse Gender.
+        await toggle.ClickAsync();
+
+        await Expect(toggle)
+            .ToHaveAttributeAsync("aria-expanded", "false");
+
+        await Expect(rows)
+            .ToHaveCountAsync(0);
+
+        // Expand Gender again.
+        await toggle.ClickAsync();
+
+        await Expect(toggle)
+            .ToHaveAttributeAsync("aria-expanded", "true");
+
+        await Expect(rows)
+            .ToHaveCountAsync(2);
+    }
+
+    [Fact]
+    public async Task ChangingQueryPreservesExistingProfiles()
+    {
+        // Open PaleyEngine.
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Run an empty query.
+        await QueryTools.RunQueryAsync(Page);
+
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("1,000,007");
+
+        // Switch to Profiles.
+        await ProfileTools.OpenProfilesAsync(Page);
+
+        // Add Gender.
+        await ProfileTools.AddProfileAsync(
+            Page,
+            "Gender");
+
+        var gender = ProfileTools.GetProfileGroup(
+            Page,
+            "Gender");
+
+        await Expect(gender).ToBeVisibleAsync();
+
+        var female = ProfileTools.GetProfileRow(
+            Page,
+            gender,
+            "Female");
+
+        await Expect(female.Locator("td").Nth(3))
+            .ToHaveTextAsync("499,372");
+
+        // Return to Designer.
+        var designerTab = Page
+            .Locator(".workspace-tabs")
+            .GetByRole(
+                AriaRole.Button,
+                new()
+                {
+                    Name = "Designer",
+                    Exact = true
+                });
+
+        await designerTab.ClickAsync();
+
+        await Expect(designerTab)
+            .ToHaveAttributeAsync(
+                "aria-pressed",
+                "true");
+
+        // Change the query by adding an AND box.
+        await Page.GetByRole(
+            AriaRole.Button,
+            new()
+            {
+                Name = "And",
+                Exact = true
+            })
+            .ClickAsync();
+
+        await Expect(Page.Locator(".logic-box"))
+            .ToHaveCountAsync(1);
+
+        // Return to Profiles.
+        await ProfileTools.OpenProfilesAsync(Page);
+
+        // Existing profile remains visible.
+        await Expect(gender).ToBeVisibleAsync();
+
+        // Historical count is unchanged.
+        await Expect(female.Locator("td").Nth(3))
+            .ToHaveTextAsync("499,372");
+
+        // Query-changed warning appears.
+        await Expect(
+            Page.Locator(".profiles-container .alert-warning")
+                .GetByText(
+                    "The query has changed.",
+                    new() { Exact = false }))
+            .ToBeVisibleAsync();
+
+        // Refresh must be disabled until the query is run.
+        var refresh = Page.Locator(".refresh-button");
+
+        await Expect(refresh)
+            .ToBeDisabledAsync();
+    }
+
+    [Fact]
+    public async Task ProfilesRefreshOnlyWhenRequested()
+    {
+        // Open PaleyEngine.
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Run the Individuals query.
+        await QueryTools.RunQueryAsync(Page);
+
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("1,000,007");
+
+        // Switch to Profiles and add Gender.
+        await ProfileTools.OpenProfilesAsync(Page);
+
+        await ProfileTools.AddProfileAsync(
+            Page,
+            "Gender");
+
+        var gender = ProfileTools.GetProfileGroup(
+            Page,
+            "Gender");
+
+        var female = ProfileTools.GetProfileRow(
+            Page,
+            gender,
+            "Female");
+
+        await Expect(female.Locator("td").Nth(3))
+            .ToHaveTextAsync("499,372");
+
+        // Change the filter to One per household.
+        var filter = Page.Locator("#query-filter");
+
+        await filter.SelectOptionAsync(
+            new SelectOptionValue
+            {
+                Label = "One per household"
+            });
+
+        // Run the modified query.
+        await QueryTools.RunQueryAsync(Page);
+
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("425,916");
+
+        // Existing profile must retain its historical count.
+        await Expect(female.Locator("td").Nth(3))
+            .ToHaveTextAsync("499,372");
+
+        // It should now be marked as out of date.
+        await Expect(
+                gender.Locator(".stale-marker"))
+            .ToHaveTextAsync("Out of date");
+
+        // Explicitly refresh profiles.
+        var refresh = Page.Locator(".refresh-button");
+
+        await Expect(refresh).ToBeEnabledAsync();
+
+        await refresh.ClickAsync();
+
+        // Historical count should be replaced.
+        await Expect(female.Locator("td").Nth(3))
+            .Not.ToHaveTextAsync("499,372");
+
+        // Stale marker should disappear.
+        await Expect(
+                gender.Locator(".stale-marker"))
+            .ToHaveCountAsync(0);
     }
 }

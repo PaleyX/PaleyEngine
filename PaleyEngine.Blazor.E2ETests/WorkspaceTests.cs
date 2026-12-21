@@ -1,5 +1,4 @@
-﻿using Microsoft.Playwright;
-using Microsoft.Playwright.Xunit.v3;
+﻿using Microsoft.Playwright.Xunit.v3;
 using PaleyEngine.Blazor.E2ETests.Tools;
 
 namespace PaleyEngine.Blazor.E2ETests;
