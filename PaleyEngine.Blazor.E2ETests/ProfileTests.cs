@@ -438,4 +438,110 @@ public class ProfileTests(AspireFixture fixture) : PageTest
                 gender.Locator(".stale-marker"))
             .ToHaveCountAsync(0);
     }
+
+    [Fact]
+    public async Task SortingProfilesPreservesCounts()
+    {
+        // Open PaleyEngine.
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Run an empty query.
+        await QueryTools.RunQueryAsync(Page);
+
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("1,000,007");
+
+        // Switch to Profiles and add Gender.
+        await ProfileTools.OpenProfilesAsync(Page);
+
+        await ProfileTools.AddProfileAsync(
+            Page,
+            "Gender");
+
+        var gender = ProfileTools.GetProfileGroup(
+            Page,
+            "Gender");
+
+        await Expect(gender).ToBeVisibleAsync();
+
+        // Locate the two Gender rows.
+        var rows = gender.Locator(
+            "xpath=following-sibling::tr");
+
+        await Expect(rows)
+            .ToHaveCountAsync(2);
+
+        // Sort by Selection.
+        await Page
+            .Locator(".profiles-grid")
+            .GetByRole(
+                AriaRole.Button,
+                new()
+                {
+                    Name = "Selection",
+                    Exact = true
+                })
+            .ClickAsync();
+
+
+        // Verify both values remain present.
+        var female = ProfileTools.GetProfileRow(
+            Page,
+            gender,
+            "Female");
+
+        var male = ProfileTools.GetProfileRow(
+            Page,
+            gender,
+            "Male");
+
+        await Expect(female).ToBeVisibleAsync();
+        await Expect(male).ToBeVisibleAsync();
+
+        // Verify counts are unchanged.
+        await Expect(female.Locator("td").Nth(3))
+            .ToHaveTextAsync("499,372");
+
+        await Expect(male.Locator("td").Nth(3))
+            .ToHaveTextAsync("500,635");
+
+        // Verify ascending Selection order.
+        await Expect(
+                rows.Nth(0).Locator("td").First)
+            .ToHaveTextAsync("Female");
+
+        await Expect(
+                rows.Nth(1).Locator("td").First)
+            .ToHaveTextAsync("Male");
+
+        // Click Selection again to reverse the sort.
+        await Page
+            .Locator(".profiles-grid")
+            .GetByRole(
+                AriaRole.Button,
+                new()
+                {
+                    Name = "Selection",
+                    Exact = true
+                })
+            .ClickAsync();
+
+        // Verify descending Selection order.
+        await Expect(
+                rows.Nth(0).Locator("td").First)
+            .ToHaveTextAsync("Male");
+
+        await Expect(
+                rows.Nth(1).Locator("td").First)
+            .ToHaveTextAsync("Female");
+
+        // Verify counts remain unchanged.
+        await Expect(female.Locator("td").Nth(3))
+            .ToHaveTextAsync("499,372");
+
+        await Expect(male.Locator("td").Nth(3))
+            .ToHaveTextAsync("500,635");
+    }
 }
