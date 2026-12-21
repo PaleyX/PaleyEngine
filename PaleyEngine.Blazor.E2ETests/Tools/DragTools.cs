@@ -9,6 +9,22 @@ public static class DragTools
         IPage page,
         string attributeName)
     {
+        var designer = page
+            .Locator(".workspace-panel")
+            .First
+            .Locator(".query-canvas");
+
+        await DragAttributeAsync(
+            page,
+            attributeName,
+            designer);
+    }
+
+    public static async Task DragAttributeAsync(
+        IPage page,
+        string attributeName,
+        ILocator targetCanvas)
+    {
         // Find the attribute in the tree.
         var attribute = page
             .Locator(".tree-drag-attribute")
@@ -20,18 +36,12 @@ public static class DragTools
         await Assertions.Expect(attribute)
             .ToBeVisibleAsync();
 
-        // Find the root Designer canvas.
-        var designer = page
-            .Locator(".workspace-panel")
-            .First
-            .Locator(".query-canvas");
-
-        await Assertions.Expect(designer)
+        await Assertions.Expect(targetCanvas)
             .ToBeVisibleAsync();
 
         // Calculate drag coordinates.
         var source = await attribute.BoundingBoxAsync();
-        var target = await designer.BoundingBoxAsync();
+        var target = await targetCanvas.BoundingBoxAsync();
 
         Assert.NotNull(source);
         Assert.NotNull(target);
