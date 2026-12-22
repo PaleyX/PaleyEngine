@@ -400,4 +400,96 @@ public sealed class QueryEndpointTests :
 
         return await _client.SendAsync(request);
     }
+
+    [Fact]
+    public async Task Urn_export_returns_expected_number_of_urns()
+    {
+        var xml =
+            """
+        <?xml version="1.0"?>
+        <Count date="x" ver="y" lev="individuals">
+            <generator>ApiTests</generator>
+            <database>Million7</database>
+            <selection>
+                <attr lev=""
+                      l="0"
+                      t="0"
+                      op="="
+                      id="Newspaper">
+                    <value>1</value>
+                </attr>
+            </selection>
+        </Count>
+        """;
+
+        var sessionId = Guid.NewGuid();
+
+        // Execute the query.
+        using var queryResponse =
+            await PostQueryAsync(xml, sessionId);
+
+        queryResponse.StatusCode
+            .Should()
+            .Be(HttpStatusCode.OK);
+
+        using var queryDocument =
+            JsonDocument.Parse(
+                await queryResponse.Content.ReadAsStringAsync());
+
+        var queryId =
+            queryDocument.RootElement
+                .GetProperty("queryId")
+                .GetGuid();
+
+        var selectionCount =
+            queryDocument.RootElement
+                .GetProperty("selectionCount")
+                .GetInt64();
+
+        // Request the URN export.
+        using var request = new HttpRequestMessage(
+            HttpMethod.Get,
+            $"/query/{queryId}/urns");
+
+        request.Headers.Add(
+            "X-Session-Id",
+            sessionId.ToString());
+
+        using var response =
+            await _client.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead);
+
+        response.StatusCode
+            .Should()
+            .Be(HttpStatusCode.OK);
+
+        response.Content.Headers.ContentType!
+            .MediaType
+            .Should()
+            .Be("text/plain");
+
+        // Read the response incrementally.
+        await using var stream =
+            await response.Content.ReadAsStreamAsync();
+
+        using var reader = new StreamReader(stream);
+
+        long urnCount = 0;
+
+        while (await reader.ReadLineAsync() is { } line)
+        {
+            // Every line must contain a valid permanent URN.
+            long.TryParse(line, out var urn)
+                .Should()
+                .BeTrue();
+
+            urn.Should().BeGreaterThanOrEqualTo(0);
+
+            urnCount++;
+        }
+
+        // Every selected record must have been exported.
+        urnCount.Should().Be(selectionCount);
+    }
 }

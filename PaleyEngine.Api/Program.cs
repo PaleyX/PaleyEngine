@@ -117,6 +117,81 @@ public class Program
                 }
             });
 
+    app.MapGet(
+        "/query/{queryId:guid}/urns",
+        async (
+            Guid queryId,
+            HttpContext context,
+            PaleyEngine engine,
+            QueryResultStore resultStore,
+            ILogger<Program> logger) =>
+    {
+        var request = context.Request;
+        var response = context.Response;
+
+        // Validate the session.
+        if (!Guid.TryParse(
+                request.Headers["X-Session-Id"].ToString(),
+                out var sessionId) ||
+            sessionId == Guid.Empty)
+        {
+            response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+
+        // Retrieve the cached query result.
+        var queryResult = resultStore.Get(
+            sessionId,
+            queryId);
+
+        if (queryResult is null)
+        {
+            response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        logger.LogInformation(
+            "URN export started. Session={SessionId} Query={QueryId} Selection={SelectionCount}",
+            sessionId,
+            queryId,
+            queryResult.SelectionCount);
+
+        // Prepare a downloadable text file.
+        response.ContentType = "text/plain; charset=utf-8";
+
+        response.Headers.ContentDisposition =
+            "attachment; filename=\"paleyengine-urns.txt\"";
+
+        await using var writer = new StreamWriter(
+            response.Body,
+            new System.Text.UTF8Encoding(false),
+            bufferSize: 65536,
+            leaveOpen: true);
+
+        long exportedCount = 0;
+
+        // Stream permanent URNs directly to the response.
+        foreach (var urn in engine.GetUrns(queryResult))
+        {
+            context.RequestAborted.ThrowIfCancellationRequested();
+
+            await writer.WriteLineAsync(
+                urn.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture));
+
+            exportedCount++;
+        }
+
+        await writer.FlushAsync(
+            context.RequestAborted);
+
+        logger.LogInformation(
+            "URN export completed. Session={SessionId} Query={QueryId} Exported={ExportedCount}",
+            sessionId,
+            queryId,
+            exportedCount);
+    });
+
         app.MapGet(
             "/query/{queryId:guid}/profile/{attributeName}",
             (Guid queryId,

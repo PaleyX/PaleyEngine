@@ -125,9 +125,9 @@ public sealed class PaleyEngine
     /// </returns>
     public IEnumerable<long> GetUrns(QueryResult result)
     {
-        var exporter = new UrnExporter(_database);
+        ArgumentNullException.ThrowIfNull(result);
 
-        return exporter.GetUrns(result);
+        return new UrnStreamer(_database).GetUrns(result);
     }
 
     /// <summary>

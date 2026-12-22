@@ -4,6 +4,7 @@
     <File Path="compose.yaml" />
     <File Path="Docker-Commands.md" />
     <File Path="docker-compose.azure.yml" />
+    <File Path="MultiUserConsiderations.md" />
     <File Path="Publish-AzureImages.ps1" />
   </Folder>
   <Project Path="Benchmarks/Benchmarks.csproj" Id="4b16579e-e97f-49a5-bb7f-4d85206e8e39" />

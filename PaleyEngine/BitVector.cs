@@ -290,6 +290,27 @@ internal sealed class BitVector
         writer.Flush();
     }
 
+    internal IEnumerable<long> EnumerateSetBits()
+    {
+        for (int byteIndex = 0; byteIndex < _vector.Length; byteIndex++)
+        {
+            byte value = _vector[byteIndex];
+
+            if (value == 0)
+            {
+                continue;
+            }
+
+            for (int bit = 0; bit < 8; bit++)
+            {
+                if ((value & (1 << bit)) != 0)
+                {
+                    yield return ((long)byteIndex * 8) + bit;
+                }
+            }
+        }
+    }
+
     // --- BEGIN: helpers for tests - remove when the safe version is fully tested
     internal byte[] GetBuffer()
     {
