@@ -206,6 +206,11 @@
         AttributeName="@DialogAttributeName"
         CancelRequested="CloseValuesDialog"
         OkRequested="SaveValues" />
+    
+    <SaveLibraryDialog
+        Visible="ShowSaveLibraryDialog"
+        SaveRequested="SaveLibraryDetails"
+        CancelRequested="CloseSaveLibraryDialog" />
 
     <StatusBar
         Result="QueryResult"
@@ -471,6 +476,7 @@
     private DesignCanvas RootCanvas => DesignerSession.RootCanvas;
 
     private bool ShowValuesDialog;
+    private bool ShowSaveLibraryDialog;
     private string DialogAttributeName = "";
     private AttributeNode? EditingAttribute;
 
@@ -1357,7 +1363,21 @@
 
     private void SaveLibrary()
     {
-        // Library saving will eventually open a dialog
-        // to collect the name, notes and other metadata.
+        ShowSaveLibraryDialog = true;
     }
+
+    private void SaveLibraryDetails(
+        (string Name, string Notes) details)
+    {
+        Console.WriteLine($"Library: {details.Name}");
+        Console.WriteLine($"Notes: {details.Notes}");
+
+        ShowSaveLibraryDialog = false;
+    }
+
+    private void CloseSaveLibraryDialog()
+    {
+        ShowSaveLibraryDialog = false;
+    }
+
 }

@@ -1,0 +1,51 @@
+/* CSS for SaveLibraryDialog component */
+.library-dialog-window {
+    width: 480px;
+    max-width: calc(100vw - 32px);
+    height: auto;
+}
+
+    .library-dialog-window .dialog-footer {
+        justify-content: flex-end;
+    }
+
+.library-dialog-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+}
+
+.library-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+    .library-field label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--pe-text);
+    }
+
+    .library-field input,
+    .library-field textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px;
+        border: 1px solid var(--pe-border);
+        border-radius: 3px;
+        font: inherit;
+        font-size: 13px;
+    }
+
+    .library-field textarea {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+        .library-field input:focus,
+        .library-field textarea:focus {
+            outline: 1px solid var(--pe-primary);
+            border-color: var(--pe-primary);
+        }
