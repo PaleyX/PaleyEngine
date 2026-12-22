@@ -16,6 +16,7 @@
   <Project Path="PaleyEngine.Blazor.E2ETests/PaleyEngine.Blazor.E2ETests.csproj" Id="aab1dc5e-451c-47fe-b91d-87b54e2dfd87" />
   <Project Path="PaleyEngine.Blazor.Tests/PaleyEngine.Blazor.Tests.csproj" Id="750f9b2e-16de-46cb-ae54-f8b5c049d176" />
   <Project Path="PaleyEngine.Blazor/PaleyEngine.Blazor.csproj" />
+  <Project Path="PaleyEngine.StorageManager/PaleyEngine.StorageManager.csproj" Id="13e6410c-49f6-4fec-b1ab-cea67fb0c145" />
   <Project Path="PaleyEngine/PaleyEngine.csproj" />
   <Project Path="PaleyEngineRepl/PaleyEngineRepl.csproj" />
   <Project Path="RegressionTests/RegressionTests.csproj" Id="9b1f09e4-dbe4-469b-8ff0-8974d0ff1eca" />
