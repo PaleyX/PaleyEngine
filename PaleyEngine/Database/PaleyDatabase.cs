@@ -51,6 +51,13 @@ internal class PaleyDatabase
 
     private string DatabasePath { get; }
 
+    /// <summary>
+    /// Directory containing the bitmap database and its associated files.
+    /// This is also the location used for Library and Entity storage.
+    /// </summary>
+    internal string DatabaseDirectory =>
+        Path.GetDirectoryName(Path.GetFullPath(DatabasePath))!;
+
     public IEnumerable<AttributeDefinition> GetAttributes()
     {
         foreach (var attribute in _attributes)
@@ -151,7 +158,7 @@ internal class PaleyDatabase
 
         try
         {
-            string pathname = GetPath("attributes.lki");
+            var pathname = GetPath("attributes.lki");
 
             var document = XDocument.Load(pathname);
 
@@ -234,7 +241,7 @@ internal class PaleyDatabase
 
     private string GetPath(string filename)
     {
-        var path = Path.Combine(Path.GetDirectoryName(DatabasePath), filename);
+        var path = Path.Combine(DatabaseDirectory, filename);
 
         if(!File.Exists(path))
         {
@@ -246,15 +253,14 @@ internal class PaleyDatabase
 
     private void ValidateInfo()
     {
-        string? directory = Path.GetDirectoryName(DatabasePath);
-        if (directory == null)
+        if (DatabaseDirectory == null)
         {
             throw new PaleyEngineException("Cannot get directory name from: " + DatabasePath);
         }
 
-        DataFile = Tools.GetPath(directory, DataFile);
-        PermTemp = Tools.GetPath(directory, PermTemp);
-        TempPerm = Tools.GetPath(directory, TempPerm);
+        DataFile = Tools.GetPath(DatabaseDirectory, DataFile);
+        PermTemp = Tools.GetPath(DatabaseDirectory, PermTemp);
+        TempPerm = Tools.GetPath(DatabaseDirectory, TempPerm);
 
         if (FileSplit == 0)
             throw new PaleyEngineException("Bad file split in info");

@@ -1,5 +1,7 @@
 using System.Xml.Linq;
 using PaleyEngine.Api.Query;
+using PaleyEngine.Api.Libraries;
+using PaleyEngine.StorageManager;
 
 namespace PaleyEngine.Api;
 
@@ -275,6 +277,85 @@ public class Program
                         v.Tally
                     });
             });
+
+        // Saves a new Library in the SQLite database associated
+        // with the currently opened bitmap database.
+        app.MapPost(
+            "/libraries",
+            (
+                SaveLibraryRequest request,
+                PaleyEngine engine,
+                ILogger<Program> logger) =>
+            {
+                // Validate the required Library name.
+                if (string.IsNullOrWhiteSpace(request.Name))
+                {
+                    return Results.BadRequest(new
+                    {
+                        Error = "Library name is required."
+                    });
+                }
+
+                // Validate the required XML definition.
+                if (string.IsNullOrWhiteSpace(request.Definition))
+                {
+                    return Results.BadRequest(new
+                    {
+                        Error = "Library definition is required."
+                    });
+                }
+
+                // For now, identify the account running the API.
+                // Authenticated user identities can be introduced later.
+                var userName = Environment.UserName;
+
+                var user = new StorageUser(
+                    userName,
+                    userName);
+
+                try
+                {
+                    var id = engine.SaveLibrary(
+                        request.Name,
+                        request.Definition,
+                        request.Notes,
+                        user);
+
+                    logger.LogInformation(
+                        "Library saved. Id={LibraryId} Name={LibraryName} User={User}",
+                        id,
+                        request.Name,
+                        user.Id);
+
+                    return Results.Created(
+                        $"/libraries/{id}",
+                        new
+                        {
+                            Id = id
+                        });
+                }
+                catch (StorageManagerException ex)
+                    when (ex.Message.Contains("already exists"))
+                {
+                    // A Library with this name already exists.
+                    // StorageManager handles the underlying database details.
+                    return Results.Conflict(new
+                    {
+                        Error = ex.Message
+                    });
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(
+                        ex,
+                        "Failed to save Library '{LibraryName}'",
+                        request.Name);
+
+                    return Results.Problem(
+                        "Unable to save the Library.");
+                }
+            });
+
 
         app.MapGet(
             "/filters",

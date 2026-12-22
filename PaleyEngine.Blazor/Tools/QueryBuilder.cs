@@ -37,6 +37,27 @@ public sealed class QueryBuilder
         return document.ToString();
     }
 
+    /// <summary>
+    /// Builds the XML definition for a reusable Library.
+    /// Contains selection logic and Designer layout information,
+    /// but excludes query filters and Library metadata.
+    /// </summary>
+    public string BuildLibrary(DesignCanvas canvas)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+
+        var document = new XDocument(
+            new XElement(
+                "Library",
+                new XAttribute("ver", "1.0"),
+                new XElement(
+                    "generator",
+                    "PaleyEngine.Blazor"),
+                BuildSelection(canvas)));
+
+        return document.ToString();
+    }
+
     public string BuildSignature(DesignCanvas canvas, string filter = "individuals")
     {
         var signature =

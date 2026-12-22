@@ -28,6 +28,13 @@
                               rows="5"
                               @bind="_notes"></textarea>
                 </div>
+                
+                @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+                {
+                    <div class="library-error" role="alert">
+                        @ErrorMessage
+                    </div>
+                }
 
             </div>
 
@@ -56,6 +63,12 @@
 {
     [Parameter]
     public bool Visible { get; set; }
+
+    /// <summary>
+    /// Optional error message displayed when saving fails.
+    /// </summary>
+    [Parameter]
+    public string? ErrorMessage { get; set; }
 
     [Parameter]
     public EventCallback<(string Name, string Notes)>

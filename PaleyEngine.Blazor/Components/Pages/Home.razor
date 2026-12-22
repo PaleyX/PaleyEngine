@@ -2,6 +2,7 @@
 @inject QueryRunner QueryRunner
 @inject QueryBuilder QueryBuilder
 @inject MetadataService MetadataService
+@inject LibraryService LibraryService
 @inject BusyState BusyState
 @inject UrnDownloadTicketStore UrnDownloadTicketStore
 @inject NavigationManager Navigation
@@ -209,6 +210,7 @@
     
     <SaveLibraryDialog
         Visible="ShowSaveLibraryDialog"
+        ErrorMessage="@SaveLibraryError"
         SaveRequested="SaveLibraryDetails"
         CancelRequested="CloseSaveLibraryDialog" />
 
@@ -477,6 +479,7 @@
 
     private bool ShowValuesDialog;
     private bool ShowSaveLibraryDialog;
+    private string? SaveLibraryError;
     private string DialogAttributeName = "";
     private AttributeNode? EditingAttribute;
 
@@ -1361,23 +1364,57 @@
         _filters.AddRange(await MetadataService.GetFiltersAsync());
     }
 
+    /// <summary>
+    /// Opens the Save Library dialog and clears any previous error.
+    /// </summary>
     private void SaveLibrary()
     {
+        SaveLibraryError = null;
         ShowSaveLibraryDialog = true;
     }
 
-    private void SaveLibraryDetails(
+    /// <summary>
+    /// Saves the current Designer logic as a reusable Library.
+    /// Keeps the dialog open if saving fails.
+    /// </summary>
+    private async Task SaveLibraryDetails(
         (string Name, string Notes) details)
     {
-        Console.WriteLine($"Library: {details.Name}");
-        Console.WriteLine($"Notes: {details.Notes}");
+        SaveLibraryError = null;
 
-        ShowSaveLibraryDialog = false;
+        try
+        {
+            // Generate the Library XML without the query filter.
+            var definition = QueryBuilder.BuildLibrary(RootCanvas);
+
+            // Save through the API.
+            await LibraryService.SaveLibraryAsync(
+                details.Name,
+                definition,
+                details.Notes);
+
+            // Close only after a successful save.
+            ShowSaveLibraryDialog = false;
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            SaveLibraryError =
+                "A Library with this name already exists.";
+        }
+        catch (Exception)
+        {
+            SaveLibraryError =
+                "Unable to save the Library. Please try again.";
+        }
     }
 
+    /// <summary>
+    /// Closes the Save Library dialog and clears any error.
+    /// </summary>
     private void CloseSaveLibraryDialog()
     {
+        SaveLibraryError = null;
         ShowSaveLibraryDialog = false;
     }
-
 }

@@ -49,3 +49,13 @@
             outline: 1px solid var(--pe-primary);
             border-color: var(--pe-primary);
         }
+
+.library-error {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 1px solid #e5a5a5;
+    border-radius: 4px;
+    background: #fff1f1;
+    color: #a12626;
+    font-size: 13px;
+}
