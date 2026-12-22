@@ -131,12 +131,10 @@
 
     <div class="content-area">
 
-        <div class="tree-area">
-            <AttributeTree
-                DragStarted="BeginTreeAttributeDrag"
-                DragMoved="UpdateTreeAttributeDrag"
-                DragEnded="EndTreeAttributeDrag" />
-        </div>
+        <ExplorerPanel
+            DragStarted="BeginTreeAttributeDrag"
+            DragMoved="UpdateTreeAttributeDrag"
+            DragEnded="EndTreeAttributeDrag" />
 
         <div class="designer-area">
 
@@ -234,15 +232,6 @@
         gap: 8px;
 /*         padding: 8px;
  */    }
-
-    .tree-area {
-        width: 250px;
-        border: 1px solid #cfcfcf;
-        background: white;
-        overflow: auto;
-        margin: 8px 0 8px 8px;
-    }
-
 
     .designer-area {
         display: flex;

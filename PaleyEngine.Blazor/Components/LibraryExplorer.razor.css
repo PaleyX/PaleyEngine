@@ -1,0 +1,79 @@
+/* CSS for LibraryExplorer component */
+.library-explorer {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: white;
+}
+
+.library-search {
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+    border-bottom: 1px solid #e0e0e0;
+    background: #f8fafc;
+}
+
+    .library-search input {
+        flex: 1;
+        min-width: 0;
+        padding: 4px 6px;
+        border: 1px solid #c8c8c8;
+        border-radius: 3px;
+        font-size: 12px;
+    }
+
+    .library-search button {
+        padding: 2px 8px;
+        border: 1px solid #c8c8c8;
+        border-radius: 3px;
+        background: white;
+        color: #4878a8;
+        cursor: pointer;
+        font-size: 18px;
+    }
+
+        .library-search button:hover {
+            background: #e8eff7;
+        }
+
+.library-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.library-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 8px;
+    cursor: default;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+    .library-item:hover {
+        background: #eef5fb;
+    }
+
+.library-icon {
+    color: #4878a8;
+    font-size: 12px;
+}
+
+.library-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.library-message {
+    padding: 12px;
+    color: #667788;
+    font-size: 13px;
+}
+
+.library-error {
+    color: #a12626;
+}

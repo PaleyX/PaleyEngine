@@ -1,0 +1,44 @@
+﻿@using PaleyEngine.Blazor.Models
+
+<div class="explorer-panel">
+
+    <div class="explorer-content">
+        @if (ActiveTab == "Attributes")
+        {
+            <AttributeTree DragStarted="DragStarted"
+                           DragMoved="DragMoved"
+                           DragEnded="DragEnded" />
+        }
+        else
+        {
+            <LibraryExplorer />
+        }
+    </div>
+
+    <div class="explorer-tabs">
+        <button class="explorer-tab @(ActiveTab == "Attributes" ? "active" : "")"
+                @onclick='() => ActiveTab = "Attributes"'>
+            Attributes
+        </button>
+
+        <button class="explorer-tab @(ActiveTab == "Libraries" ? "active" : "")"
+                @onclick='() => ActiveTab = "Libraries"'>
+            Libraries
+        </button>
+    </div>
+
+</div>
+
+@code
+{
+    [Parameter]
+    public EventCallback<TreeAttributeDragInfo> DragStarted { get; set; }
+
+    [Parameter]
+    public EventCallback<TreeAttributeDragInfo> DragMoved { get; set; }
+
+    [Parameter]
+    public EventCallback<TreeAttributeDragInfo> DragEnded { get; set; }
+
+    private string ActiveTab = "Attributes";
+}

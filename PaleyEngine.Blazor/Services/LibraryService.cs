@@ -1,4 +1,5 @@
 ﻿using System.Net.Http.Json;
+using PaleyEngine.Blazor.Models;
 
 namespace PaleyEngine.Blazor.Services;
 
@@ -43,6 +44,21 @@ public sealed class LibraryService(HttpClient httpClient)
         return result?.Id
                ?? throw new InvalidOperationException(
                    "No Library identifier returned.");
+    }
+
+    /// <summary>
+    /// Retrieves the Libraries belonging to the current database.
+    /// Libraries are returned alphabetically by name.
+    /// </summary>
+    public async Task<List<LibraryDefinition>> ListLibrariesAsync()
+    {
+        var libraries =
+            await httpClient.GetFromJsonAsync<List<LibraryDefinition>>(
+                "/libraries");
+
+        return libraries
+               ?? throw new InvalidOperationException(
+                   "No Library list returned.");
     }
 
     /// <summary>
