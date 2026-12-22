@@ -1,9 +1,9 @@
-﻿using PaleyEngine.Database;
+﻿using PaleyEngine;
+using PaleyEngine.Database;
 using PaleyEngine.Translations;
 
-namespace PaleyEngine;
+namespace LegacyCode;
 
-//TODO: Move to LegacyCode
 internal sealed class UrnExporter
 {
     private readonly PaleyDatabase _database;
