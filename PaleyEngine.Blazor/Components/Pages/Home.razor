@@ -49,6 +49,17 @@
             </button>
 
             <div class="toolbar-separator"></div>
+
+            <button
+                class="library-button"
+                @onclick="SaveLibrary"
+                title="Save current Designer logic as a Library">
+
+                <span>Save Library</span>
+
+            </button>
+
+            <div class="toolbar-separator"></div>
         }
        
         <button
@@ -1342,5 +1353,11 @@
     protected override async Task OnInitializedAsync()
     {
         _filters.AddRange(await MetadataService.GetFiltersAsync());
+    }
+
+    private void SaveLibrary()
+    {
+        // Library saving will eventually open a dialog
+        // to collect the name, notes and other metadata.
     }
 }
