@@ -1,5 +1,4 @@
 ﻿@inject LibraryService LibraryService
-
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Services
 
@@ -41,17 +40,12 @@
         {
             @foreach (var library in FilteredLibraries)
             {
-                <div class="library-item"
-                     @key="library.Id"
-                     title="@library.Notes">
-
-                    <span class="library-icon">◆</span>
-
-                    <span class="library-name">
-                        @library.Name
-                    </span>
-
-                </div>
+                <TreeLeafDragItem
+                    @key="library.Id"
+                    Item="@(new ExplorerLibrary(library))"
+                    DragStarted="DragStarted"
+                    DragMoved="DragMoved"
+                    DragEnded="DragEnded" />
             }
         }
 
@@ -61,6 +55,15 @@
 
 @code
 {
+    [Parameter]
+    public EventCallback<TreeLeafDragInfo> DragStarted { get; set; }
+
+    [Parameter]
+    public EventCallback<TreeLeafDragInfo> DragMoved { get; set; }
+
+    [Parameter]
+    public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
+
     private List<LibraryDefinition> _libraries = [];
     private string _searchText = "";
     private string? _error;

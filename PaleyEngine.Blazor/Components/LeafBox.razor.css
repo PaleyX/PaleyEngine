@@ -25,6 +25,11 @@
         box-shadow: 0 2px 6px rgba(0,0,0,0.12);
     }
 
+    .leaf-box.no-drop,
+    .leaf-box.no-drop:active {
+        cursor: no-drop;
+    }
+
 .leaf-close {
     position: absolute;
     top: 2px;
@@ -75,3 +80,4 @@
     line-height: 13px;
     color: #6f7f8f;
 }
+

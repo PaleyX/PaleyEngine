@@ -1,10 +1,11 @@
 ﻿@inject IJSRuntime JS
 
 @using PaleyEngine.Blazor.Components.Icons
+@using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 
-<div class="tree-drag-leaf @ItemTypeClass"
-     @ref="_element"
+<div class="tree-drag-leaf @ItemTypeClass @(Designer.CanDrop == false ? "no-drop" : "")"
+     @ref="_element" @ref="_element"
      @onpointerdown="OnPointerDown"
      @onpointermove="OnPointerMove"
      @onpointerup="OnPointerUp">
@@ -38,6 +39,10 @@
     [Parameter, EditorRequired]
     public ExplorerItem Item { get; set; }
 
+    [CascadingParameter]
+    public DesignerState Designer { get; set; } = null!;
+
+
     [Parameter]
     public EventCallback<TreeLeafDragInfo> DragStarted { get; set; }
 
@@ -48,6 +53,7 @@
     public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
 
     private ElementReference _element;
+    private bool _isDragging;
 
     private string ItemName => Item.Value switch
     {
@@ -70,6 +76,8 @@
 
     private async Task OnPointerDown(PointerEventArgs e)
     {
+        _isDragging = true;
+
         await JS.InvokeVoidAsync(
             "logicBoxCapture.capture",
             _element,
@@ -81,12 +89,19 @@
 
     private async Task OnPointerMove(PointerEventArgs e)
     {
+        if (!_isDragging)
+        {
+            return;
+        }
+
         await DragMoved.InvokeAsync(
             CreateDragInfo(e.ClientX, e.ClientY));
     }
 
     private async Task OnPointerUp(PointerEventArgs e)
     {
+        _isDragging = false;
+
         try
         {
             await JS.InvokeVoidAsync(

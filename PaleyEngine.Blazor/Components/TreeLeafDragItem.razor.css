@@ -42,3 +42,9 @@
     text-overflow: ellipsis;
 }
 
+/* Indicates that the current drag target is invalid. */
+.tree-drag-leaf.no-drop,
+.tree-drag-leaf.no-drop:active {
+    cursor: no-drop;
+}
+

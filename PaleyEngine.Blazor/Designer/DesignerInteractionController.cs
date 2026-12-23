@@ -379,11 +379,14 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
                 state.DropTargetId = canvas.Id;
             }
         }
+
+        // A drop is valid only when an eligible canvas was found.
+        state.CanDrop = state.DropTargetId is not null;
     }
 
     /// <summary>
-    /// Begins dragging an existing Designer item.
-    /// Creates a ghost for attribute nodes.
+    /// Begins dragging an existing Designer leaf node.
+    /// Creates a ghost for either an Attribute or Library.
     /// </summary>
     public void BeginDrag(MouseDragInfo info)
     {
@@ -392,22 +395,35 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
         _attributeOffsetX = info.OffsetX;
         _attributeOffsetY = info.OffsetY;
 
-        var attribute = rootCanvas.FindAttribute(info.Id);
+        // Find any leaf type, not just Attributes.
+        var leaf = rootCanvas.Find<LeafNode>(info.Id);
 
-        if (attribute is not null)
+        if (leaf is not null)
         {
-            state.GhostAttribute =
-                new AttributeNode
+            // Create a visual ghost without changing the
+            // original node's identity or position.
+            state.GhostLeaf = leaf switch
+            {
+                AttributeNode attribute => new AttributeNode
                 {
                     Name = attribute.Name,
-                    Left = (int)(
-                        info.ClientX -
-                        _attributeOffsetX),
-                    Top = (int)(
-                        info.ClientY -
-                        _attributeOffsetY),
+                    Left = (int)(info.ClientX - _attributeOffsetX),
+                    Top = (int)(info.ClientY - _attributeOffsetY),
                     ZIndex = 100000
-                };
+                },
+
+                LibraryNode library => new LibraryNode
+                {
+                    Name = library.Name,
+                    LibraryId = library.LibraryId,
+                    Left = (int)(info.ClientX - _attributeOffsetX),
+                    Top = (int)(info.ClientY - _attributeOffsetY),
+                    ZIndex = 100000
+                },
+
+                _ => throw new NotSupportedException(
+                    leaf.GetType().Name)
+            };
         }
     }
 
@@ -425,14 +441,14 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
         _lastDragX = info.ClientX;
         _lastDragY = info.ClientY;
 
-        if (state.GhostAttribute is not null)
+        if (state.GhostLeaf is not null)
         {
-            state.GhostAttribute.Left =
+            state.GhostLeaf.Left =
                 (int)(
                     _lastDragX -
                     _attributeOffsetX);
 
-            state.GhostAttribute.Top =
+            state.GhostLeaf.Top =
                 (int)(
                     _lastDragY -
                     _attributeOffsetY);
@@ -455,9 +471,7 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
     {
         _lastDropTargetId = state.DropTargetId;
 
-        state.DraggingId = null;
-        state.DropTargetId = null;
-        state.GhostAttribute = null;
+        state.ClearDrag();
 
         // A drag released outside an eligible canvas is cancelled.
         if (_lastDropTargetId is null)
@@ -554,38 +568,39 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
     }
 
     /// <summary>
-    /// Completes a drag operation for a leaf node.
-    /// Currently supports attribute nodes.
+    /// Completes dragging a leaf node between Designer canvases.
+    /// Supports both Attributes and Library references.
     /// </summary>
     private void EndLeafDrag(ILeafNode leaf)
     {
-        if (leaf is AttributeNode attribute)
+        if (leaf is not LeafNode node)
         {
-            EndAttributeDrag(attribute);
-            return;
+            throw new NotSupportedException(leaf.GetType().Name);
         }
 
-        throw new NotSupportedException(leaf.GetType().Name);
+        EndLeafDrag(node);
     }
 
     /// <summary>
-    /// Moves an attribute between Designer canvases,
-    /// preserving its selected values.
+    /// Moves a leaf node between Designer canvases,
+    /// preserving its identity and type-specific properties.
     /// </summary>
-    private void EndAttributeDrag(AttributeNode attribute)
+    private void EndLeafDrag(LeafNode leaf)
     {
+        // Find the canvas currently containing this leaf.
         var sourceCanvas =
-            rootCanvas.FindAttributeCanvas(attribute.Id);
+            rootCanvas.FindCanvas<LeafNode>(leaf.Id);
 
         if (sourceCanvas is null)
         {
             return;
         }
 
-        var extractedAttribute =
-            sourceCanvas.ExtractAttribute(attribute.Id);
+        // Extract the existing object rather than creating a copy.
+        var extractedLeaf =
+            sourceCanvas.Extract<LeafNode>(leaf.Id);
 
-        if (extractedAttribute is null)
+        if (extractedLeaf is null)
         {
             return;
         }
@@ -595,23 +610,21 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
         var canvasBounds =
             _canvasBounds[_lastDropTargetId!.Value];
 
-        extractedAttribute.Left =
-            Math.Max(
-                0,
-                (int)(
-                    _lastDragX -
-                    canvasBounds.Left -
-                    _attributeOffsetX));
+        extractedLeaf.Left = Math.Max(
+            0,
+            (int)(
+                _lastDragX -
+                canvasBounds.Left -
+                _attributeOffsetX));
 
-        extractedAttribute.Top =
-            Math.Max(
-                0,
-                (int)(
-                    _lastDragY -
-                    canvasBounds.Top -
-                    _attributeOffsetY));
+        extractedLeaf.Top = Math.Max(
+            0,
+            (int)(
+                _lastDragY -
+                canvasBounds.Top -
+                _attributeOffsetY));
 
-        targetCanvas.AddAttribute(extractedAttribute);
+        targetCanvas.AddLeaf(extractedLeaf);
 
         RefreshBounds();
     }
@@ -646,7 +659,7 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
         leaf.Top = (int)(info.ClientY - info.OffsetY);
         leaf.ZIndex = 100000;
 
-        state.GhostAttribute = leaf as AttributeNode;
+        state.GhostLeaf = leaf;
     }
 
     /// <summary>
@@ -656,35 +669,38 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
     {
         state.DraggingTreeLeaf = info;
 
-        if (state.GhostAttribute is null)
+        if (state.GhostLeaf is null)
         {
             return;
         }
 
-        state.GhostAttribute.Left =
+        state.GhostLeaf.Left =
             (int)(info.ClientX - info.OffsetX);
 
-        state.GhostAttribute.Top =
+        state.GhostLeaf.Top =
             (int)(info.ClientY - info.OffsetY);
 
         UpdateDropTarget(info.ClientX, info.ClientY);
     }
 
+    /// <summary>
+    /// Clears the temporary state associated with dragging
+    /// an item from the Explorer.
+    /// </summary>
     public void CancelTreeLeafDrag()
     {
-        state.GhostAttribute = null;
-        state.DraggingTreeLeaf = null;
-        state.DropTargetId = null;
+        state.ClearDrag();
     }
 
     /// <summary>
-    /// Adds an Explorer Attribute to the selected Designer canvas.
-    /// Library drops will be enabled in the next step.
+    /// Adds an Explorer item to the selected Designer canvas.
+    /// Supports Attributes and Library references.
+    /// Returns the newly created leaf, or null if the drop
+    /// cannot be completed.
     /// </summary>
-    public AttributeNode? DropTreeLeafOnDesigner(TreeLeafDragInfo info)
+    public LeafNode? DropTreeLeafOnDesigner(TreeLeafDragInfo info)
     {
-        if (info.Item is not ExplorerAttribute attributeDefinition ||
-            state.DropTargetId is null)
+        if (state.DropTargetId is null)
         {
             CancelTreeLeafDrag();
             return null;
@@ -721,33 +737,31 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
             return null;
         }
 
-        var attribute = new AttributeNode
-        {
-            Name = attributeDefinition.Definition.Name,
+        // Create the appropriate leaf using our C# 15 union.
+        var leaf = CreateLeaf(info);
 
-            Left = Math.Max(
-                0,
-                (int)(
-                    dragInfo.ClientX -
-                    canvasBounds.Left -
-                    dragInfo.OffsetX)),
+        leaf.Left = Math.Max(
+            0,
+            (int)(
+                dragInfo.ClientX -
+                canvasBounds.Left -
+                dragInfo.OffsetX));
 
-            Top = Math.Max(
-                0,
-                (int)(
-                    dragInfo.ClientY -
-                    canvasBounds.Top -
-                    dragInfo.OffsetY)),
+        leaf.Top = Math.Max(
+            0,
+            (int)(
+                dragInfo.ClientY -
+                canvasBounds.Top -
+                dragInfo.OffsetY));
 
-            ZIndex = targetCanvas.MaxZIndex + 1
-        };
+        leaf.ZIndex = targetCanvas.MaxZIndex + 1;
 
-        targetCanvas.AddLeaf(attribute);
+        targetCanvas.AddLeaf(leaf);
 
         CancelTreeLeafDrag();
         RefreshBounds();
 
-        return attribute;
+        return leaf;
     }
 
     /// <summary>

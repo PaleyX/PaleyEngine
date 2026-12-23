@@ -113,6 +113,12 @@ public sealed class QueryBuilder
                             new XElement(
                                 "value",
                                 value))),
+            LibraryNode library =>
+                new XElement(
+                    "library",
+                    new XAttribute(
+                        "id",
+                        library.LibraryId)),
 
             _ =>
                 throw new NotSupportedException(
@@ -137,6 +143,9 @@ public sealed class QueryBuilder
 
             LogicNode logic =>
                 BuildLogic(logic),
+
+            LibraryNode library =>
+                BuildLibraryReference(library),
 
             _ =>
                 throw new NotSupportedException(
@@ -212,5 +221,19 @@ public sealed class QueryBuilder
                     new XElement(
                         "value",
                         value)));
+    }
+
+    /// <summary>
+    /// Serialises a reference to a saved Library.
+    /// The Library's logic is resolved by the engine,
+    /// rather than embedded in the query.
+    /// </summary>
+    private XElement BuildLibraryReference(LibraryNode library)
+    {
+        return new XElement(
+            "library",
+            new XAttribute("id", library.LibraryId),
+            new XAttribute("l", library.Left),
+            new XAttribute("t", library.Top));
     }
 }

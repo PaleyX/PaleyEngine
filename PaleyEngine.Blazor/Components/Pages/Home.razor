@@ -7,7 +7,6 @@
 @inject UrnDownloadTicketStore UrnDownloadTicketStore
 @inject NavigationManager Navigation
 
-
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Tools
@@ -19,173 +18,166 @@
 
 <PageTitle>PaleyEngine</PageTitle>
 
-<div class="home-page"
-     data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
-    <div class="toolbar">
+<CascadingValue Value="_designer">
 
-        <AppToolBar />
+    <div class="home-page"
+         data-interactive="@(RendererInfo.IsInteractive ? "true" : "false")">
 
-        <div class="toolbar-separator"></div>
+        <div class="toolbar">
 
-        @if (_activeTab == "Designer")
-        {
-            <DesignerToolBar
-                AddAnd='() => AddNode("AND")'
-                AddOr='() => AddNode("OR")'
-                AddNot='() => AddNode("NOT")'
-                SaveLibrary="SaveLibrary" />
+            <AppToolBar />
 
             <div class="toolbar-separator"></div>
-        }
-       
-        <button
-            class="run-button @(_isExecuting ? "executing" : "")"
-            @onclick="RunQuery"
-            disabled="@_isExecuting">
-            <Run />
-            <span>Run</span>
-        </button>
-        
-        <button
-            class="export-button"
-            @onclick="ExportUrns"
-            disabled="@(!CanExportUrns)"
-            title="Export selected URNs">
 
-            <ExportUrns />
-            <span>Ids</span>
+            @if (_activeTab == "Designer")
+            {
+                <DesignerToolBar AddAnd='() => AddNode("AND")'
+                                 AddOr='() => AddNode("OR")'
+                                 AddNot='() => AddNode("NOT")'
+                                 SaveLibrary="SaveLibrary" />
 
-        </button>
-        
-        <div class="filter-selector">
-            <label for="query-filter">Filter:</label>
+                <div class="toolbar-separator"></div>
+            }
 
-            <select id="query-filter"
-                    @bind="_selectedFilter">
+            <button class="run-button @(_isExecuting ? "executing" : "")"
+                    @onclick="RunQuery"
+                    disabled="@_isExecuting">
+                <Run />
+                <span>Run</span>
+            </button>
 
-                <option value="individuals">
-                    Individuals
-                </option>
+            <button class="export-button"
+                    @onclick="ExportUrns"
+                    disabled="@(!CanExportUrns)"
+                    title="Export selected URNs">
+                <ExportUrns />
+                <span>Ids</span>
+            </button>
 
-                @foreach (var filter in _filters)
-                {
-                    <option value="@filter">
-                        @filter
+            <div class="filter-selector">
+                <label for="query-filter">Filter:</label>
+
+                <select id="query-filter"
+                        @bind="_selectedFilter">
+
+                    <option value="individuals">
+                        Individuals
                     </option>
-                }
 
-            </select>
+                    @foreach (var filter in _filters)
+                    {
+                        <option value="@filter">
+                            @filter
+                        </option>
+                    }
+
+                </select>
+            </div>
+
+            @if (_activeTab == "Profiles")
+            {
+                <ProfilesToolBar RefreshRequested="RefreshProfiles"
+                                 CanRefresh="CanRefreshProfiles" />
+            }
+
+            <div class="toolbar-separator"></div>
+
+            <button @onclick="ShowTree">
+                Tree
+            </button>
+
         </div>
 
-        @if (_activeTab == "Profiles")
+        @if (!string.IsNullOrWhiteSpace(_treeText))
         {
-            <ProfilesToolBar
-                RefreshRequested="RefreshProfiles"
-                CanRefresh="CanRefreshProfiles" />
+            <pre class="tree-preview">@_treeText</pre>
         }
 
-        <div class="toolbar-separator"></div>
+        <div class="content-area">
 
-        <button @onclick="ShowTree">
-            Tree
-        </button>
+            <ExplorerPanel DragStarted="BeginTreeAttributeDrag"
+                           DragMoved="UpdateTreeAttributeDrag"
+                           DragEnded="EndTreeAttributeDrag" />
 
-    </div>
+            <div class="designer-area">
 
-    @if (!string.IsNullOrWhiteSpace(_treeText))
-    {
-        <pre class="tree-preview">
-    @_treeText
-        </pre>
-    }
+                <div class="workspace-tabs">
 
-    <div class="content-area">
+                    <button class="workspace-tab @(_activeTab == "Designer" ? "active" : "")"
+                            aria-pressed="@(_activeTab == "Designer" ? "true" : "false")"
+                            @onclick='() => _activeTab = "Designer"'>
+                        Designer
+                    </button>
 
-        <ExplorerPanel
-            DragStarted="BeginTreeAttributeDrag"
-            DragMoved="UpdateTreeAttributeDrag"
-            DragEnded="EndTreeAttributeDrag" />
-
-        <div class="designer-area">
-
-            <div class="workspace-tabs">
-                <button
-                    class="workspace-tab @(_activeTab == "Designer" ? "active" : "")"
-                    aria-pressed="@(_activeTab == "Designer" ? "true" : "false")"
-                    @onclick='() => _activeTab = "Designer"'>
-                    Designer
-                </button>
-
-                <button
-                    class="workspace-tab @(_activeTab == "Profiles" ? "active" : "")"
-                    aria-pressed="@(_activeTab == "Profiles" ? "true" : "false")"
-                    @onclick='() => _activeTab = "Profiles"'>
-                    Profiles
-                </button>
-            </div>
-            
-            <div class="workspace-content">
-
-                <div class="workspace-panel"
-                     style="visibility: @(_activeTab == "Designer" ? "visible" : "hidden")">
-
-                    <LogicCanvas
-                        Canvas="RootCanvas"
-                        Designer="_designer"
-                        OwnerNodeId="Guid.Empty"
-                        Clicked="SelectNode"
-                        DragStarted="BeginDrag"
-                        DragMoved="UpdateDrag"
-                        DragEnded="EndDrag"
-                        MoveStarted="BeginMove"
-                        MoveMoved="UpdateMove"
-                        MoveEnded="EndMove"
-                        ResizeStarted="BeginResize"
-                        ResizeMoved="UpdateResize"
-                        ResizeEnded="EndResize"
-                        CloseRequested="DeleteNode"
-                        CanvasBoundsChanged="UpdateCanvasBounds"
-                        DeleteAttributeRequested="DeleteAttribute"/>
+                    <button class="workspace-tab @(_activeTab == "Profiles" ? "active" : "")"
+                            aria-pressed="@(_activeTab == "Profiles" ? "true" : "false")"
+                            @onclick='() => _activeTab = "Profiles"'>
+                        Profiles
+                    </button>
 
                 </div>
 
-                <div class="workspace-panel"
-                     style="visibility: @(_activeTab == "Profiles" ? "visible" : "hidden")">
-                    <ProfilesPanel
-                        @ref="_profilesPanel"
-                        QueryResult="_queryResult"
-                        CurrentSignature="@QueryBuilder.BuildSignature(
-                                              RootCanvas,
-                                              _selectedFilter)" />
-                </div>
+                <div class="workspace-content">
 
+                    <div class="workspace-panel"
+                         style="visibility: @(_activeTab == "Designer" ? "visible" : "hidden")">
+
+                        <LogicCanvas Canvas="RootCanvas"
+                                     Designer="_designer"
+                                     OwnerNodeId="Guid.Empty"
+                                     Clicked="SelectNode"
+                                     DragStarted="BeginDrag"
+                                     DragMoved="UpdateDrag"
+                                     DragEnded="EndDrag"
+                                     MoveStarted="BeginMove"
+                                     MoveMoved="UpdateMove"
+                                     MoveEnded="EndMove"
+                                     ResizeStarted="BeginResize"
+                                     ResizeMoved="UpdateResize"
+                                     ResizeEnded="EndResize"
+                                     CloseRequested="DeleteNode"
+                                     CanvasBoundsChanged="UpdateCanvasBounds"
+                                     DeleteAttributeRequested="DeleteAttribute" />
+
+                    </div>
+
+                    <div class="workspace-panel"
+                         style="visibility: @(_activeTab == "Profiles" ? "visible" : "hidden")">
+
+                        <ProfilesPanel @ref="_profilesPanel"
+                                       QueryResult="_queryResult"
+                                       CurrentSignature="@QueryBuilder.BuildSignature(
+                                                  RootCanvas,
+                                                  _selectedFilter)" />
+
+                    </div>
+
+                </div>
             </div>
         </div>
-    </div>
-    
-    @if (_designer.GhostAttribute is not null)
-    {
-        <LeafBox
-            Leaf="_designer.GhostAttribute"
-            IsGhost="true" />
-    }
-    
-    <ValuesSelectionDialog
-        Visible="_showValuesDialog"
-        AttributeName="@_dialogAttributeName"
-        CancelRequested="CloseValuesDialog"
-        OkRequested="SaveValues" />
-    
-    <SaveLibraryDialog
-        Visible="_showSaveLibraryDialog"
-        ErrorMessage="@_saveLibraryError"
-        SaveRequested="SaveLibraryDetails"
-        CancelRequested="CloseSaveLibraryDialog" />
 
-    <StatusBar
-        Result="_queryResult"
-        IsExecuting="_isExecuting" />
-</div>
+        @if (_designer.GhostLeaf is not null)
+        {
+            <LeafBox Leaf="_designer.GhostLeaf"
+                     IsGhost="true" />
+        }
+
+        <ValuesSelectionDialog Visible="_showValuesDialog"
+                               AttributeName="@_dialogAttributeName"
+                               CancelRequested="CloseValuesDialog"
+                               OkRequested="SaveValues" />
+
+        <SaveLibraryDialog Visible="_showSaveLibraryDialog"
+                           ErrorMessage="@_saveLibraryError"
+                           SaveRequested="SaveLibraryDetails"
+                           CancelRequested="CloseSaveLibraryDialog" />
+
+        <StatusBar Result="_queryResult"
+                   IsExecuting="_isExecuting" />
+
+    </div>
+
+</CascadingValue>
 
 @code
 {
@@ -295,9 +287,34 @@
         _interaction.BeginTreeLeafDrag(info);
     }
 
+    /// <summary>
+    /// Updates an Explorer drag and determines whether the
+    /// current workspace permits the item to be dropped.
+    /// </summary>
     private void UpdateTreeAttributeDrag(TreeLeafDragInfo info)
     {
+        // Update ghost positioning and canvas hit testing.
         _interaction.UpdateTreeLeafDrag(info);
+
+        // The controller has already checked whether the pointer
+        // is over an eligible canvas.
+        var overCanvas = _designer.CanDrop == true;
+
+        if (_activeTab == "Profiles")
+        {
+            // Profiles accepts Attributes only, and only when
+            // the current query result is not stale.
+            _designer.CanDrop =
+                overCanvas &&
+                info.Item is ExplorerAttribute &&
+                CanRefreshProfiles &&
+                !BusyState.IsBusy;
+        }
+        else
+        {
+            // Designer accepts both Attributes and Libraries.
+            _designer.CanDrop = overCanvas;
+        }
     }
 
     private async Task EndTreeAttributeDrag(TreeLeafDragInfo info)
@@ -325,36 +342,48 @@
 
     /// <summary>
     /// Profiles an attribute dropped onto the Profiles workspace.
+    /// Libraries are not supported, and the query must be current.
     /// </summary>
     private async Task DropOnProfile(TreeLeafDragInfo info)
     {
+        // Check eligibility before clearing the drag state.
+        var canProfile =
+            info.Item is ExplorerAttribute &&
+            CanRefreshProfiles &&
+            !BusyState.IsBusy &&
+            _profilesPanel is not null;
+
+        // Always clean up the drag, whether accepted or rejected.
         _interaction.CancelTreeLeafDrag();
 
-        // Only Attributes can be dropped onto Profiles.
-        if (info.Item is not ExplorerAttribute attribute ||
-            _profilesPanel is null ||
-            BusyState.IsBusy)
+        if (!canProfile)
         {
             return;
         }
 
+        // The eligibility check established this is an Attribute.
+        var attribute = (ExplorerAttribute)info.Item.Value;
+
         using var busy = BusyState.Begin("Profiling");
 
-        await _profilesPanel.ProfileAttributeAsync(
+        await _profilesPanel!.ProfileAttributeAsync(
             attribute.Definition.Name);
     }
 
+
     /// <summary>
-    /// Adds an Explorer attribute to the Designer and opens
-    /// the Values Selection dialog.
+    /// Adds an Explorer item to the Designer.
+    /// Attributes open the Values Selection dialog;
+    /// Libraries are added directly as references.
     /// </summary>
     private void DropOnDesigner(TreeLeafDragInfo info)
     {
-        var attribute =
+        var leaf =
             _interaction.DropTreeLeafOnDesigner(info);
 
-        if (attribute is null)
+        if (leaf is not AttributeNode attribute)
         {
+            // Libraries don't require a Values Selection dialog.
             return;
         }
 
@@ -363,12 +392,11 @@
         _showValuesDialog = true;
     }
 
-
     private void BeginDrag(MouseDragInfo info)
     {
         _interaction.BeginDrag(info);
     }
-  
+
     private void UpdateDrag(MouseDragInfo info)
     {
         _interaction.UpdateDrag(info);
@@ -414,7 +442,6 @@
     {
         _interaction.EndResize(info);
     }
-
 
     private void UpdateCanvasBounds(CanvasHitTestInfo info)
     {
@@ -535,7 +562,8 @@
             _designer);
 
         // Load available database filters.
-        _filters.AddRange(await MetadataService.GetFiltersAsync());
+        _filters.AddRange(
+            await MetadataService.GetFiltersAsync());
     }
 
     /// <summary>
@@ -559,7 +587,8 @@
         try
         {
             // Generate the Library XML without the query filter.
-            var definition = QueryBuilder.BuildLibrary(RootCanvas);
+            var definition =
+                QueryBuilder.BuildLibrary(RootCanvas);
 
             // Save through the API.
             await LibraryService.SaveLibraryAsync(
@@ -571,7 +600,8 @@
             _showSaveLibraryDialog = false;
         }
         catch (HttpRequestException ex)
-            when (ex.StatusCode == System.Net.HttpStatusCode.Conflict)
+            when (ex.StatusCode ==
+                  System.Net.HttpStatusCode.Conflict)
         {
             _saveLibraryError =
                 "A Library with this name already exists.";
