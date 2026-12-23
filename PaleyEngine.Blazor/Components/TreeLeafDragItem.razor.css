@@ -1,0 +1,44 @@
+/* Shared styling for draggable Explorer items */
+
+.tree-drag-leaf {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    padding: 2px 4px 2px 20px;
+    font-size: 13px;
+    line-height: 18px;
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+}
+
+    .tree-drag-leaf:hover {
+        background: #eef5fb;
+    }
+
+.leaf-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    margin-right: 6px;
+    align-items: center;
+    justify-content: center;
+    color: #9aaabc;
+}
+
+    .leaf-icon ::deep svg {
+        width: 12px;
+        height: 12px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.3;
+    }
+
+.leaf-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+

@@ -14,5 +14,5 @@ public sealed class DesignerState
 
     public AttributeNode? GhostAttribute { get; set; }
 
-    public TreeAttributeDragInfo? DraggingTreeAttribute { get; set; }
+    public TreeLeafDragInfo? DraggingTreeLeaf { get; set; }
 }

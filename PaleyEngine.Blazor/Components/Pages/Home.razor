@@ -290,23 +290,18 @@
         RefreshBounds();
     }
 
-    private void BeginTreeAttributeDrag(TreeAttributeDragInfo info)
+    private void BeginTreeAttributeDrag(TreeLeafDragInfo info)
     {
-        _interaction.BeginTreeAttributeDrag(info);
+        _interaction.BeginTreeLeafDrag(info);
     }
 
-    private void UpdateTreeAttributeDrag(TreeAttributeDragInfo info)
+    private void UpdateTreeAttributeDrag(TreeLeafDragInfo info)
     {
-        _interaction.UpdateTreeAttributeDrag(info);
+        _interaction.UpdateTreeLeafDrag(info);
     }
 
-    /// <summary>
-    /// Routes an Explorer attribute drop to either Profiles
-    /// or the Designer.
-    /// </summary>
-    private async Task EndTreeAttributeDrag(TreeAttributeDragInfo info)
+    private async Task EndTreeAttributeDrag(TreeLeafDragInfo info)
     {
-        // Ignore drops outside the main canvas area.
         if (!CanvasBounds.TryGetValue(
                 Guid.Empty,
                 out var rootBounds) ||
@@ -315,7 +310,7 @@
             info.ClientY < rootBounds.Top ||
             info.ClientY > rootBounds.Top + rootBounds.Height)
         {
-            _interaction.CancelTreeAttributeDrag();
+            _interaction.CancelTreeLeafDrag();
             return;
         }
 
@@ -331,12 +326,14 @@
     /// <summary>
     /// Profiles an attribute dropped onto the Profiles workspace.
     /// </summary>
-    private async Task DropOnProfile(TreeAttributeDragInfo info)
+    private async Task DropOnProfile(TreeLeafDragInfo info)
     {
-        // Clear the drag state before starting asynchronous work.
-        _interaction.CancelTreeAttributeDrag();
+        _interaction.CancelTreeLeafDrag();
 
-        if (_profilesPanel is null || BusyState.IsBusy)
+        // Only Attributes can be dropped onto Profiles.
+        if (info.Item is not ExplorerAttribute attribute ||
+            _profilesPanel is null ||
+            BusyState.IsBusy)
         {
             return;
         }
@@ -344,17 +341,17 @@
         using var busy = BusyState.Begin("Profiling");
 
         await _profilesPanel.ProfileAttributeAsync(
-            info.Attribute.Name);
+            attribute.Definition.Name);
     }
 
     /// <summary>
     /// Adds an Explorer attribute to the Designer and opens
     /// the Values Selection dialog.
     /// </summary>
-    private void DropOnDesigner(TreeAttributeDragInfo info)
+    private void DropOnDesigner(TreeLeafDragInfo info)
     {
         var attribute =
-            _interaction.DropTreeAttributeOnDesigner(info);
+            _interaction.DropTreeLeafOnDesigner(info);
 
         if (attribute is null)
         {

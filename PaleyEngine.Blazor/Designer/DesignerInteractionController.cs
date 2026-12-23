@@ -633,29 +633,28 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
     }
 
     /// <summary>
-    /// Begins dragging an attribute from the Explorer.
-    /// Creates a ghost attribute that follows the pointer.
+    /// Begins dragging an item from the Explorer.
+    /// Creates a ghost leaf that follows the pointer.
     /// </summary>
-    public void BeginTreeAttributeDrag(TreeAttributeDragInfo info)
+    public void BeginTreeLeafDrag(TreeLeafDragInfo info)
     {
-        state.DraggingTreeAttribute = info;
+        state.DraggingTreeLeaf = info;
 
-        state.GhostAttribute = new AttributeNode
-        {
-            Name = info.Attribute.Name,
-            Left = (int)(info.ClientX - info.OffsetX),
-            Top = (int)(info.ClientY - info.OffsetY),
-            ZIndex = 100000
-        };
+        var leaf = CreateLeaf(info);
+
+        leaf.Left = (int)(info.ClientX - info.OffsetX);
+        leaf.Top = (int)(info.ClientY - info.OffsetY);
+        leaf.ZIndex = 100000;
+
+        state.GhostAttribute = leaf as AttributeNode;
     }
 
     /// <summary>
-    /// Updates the position of an attribute being dragged
-    /// from the Explorer and identifies its drop target.
+    /// Updates the Explorer drag ghost and drop target.
     /// </summary>
-    public void UpdateTreeAttributeDrag(TreeAttributeDragInfo info)
+    public void UpdateTreeLeafDrag(TreeLeafDragInfo info)
     {
-        state.DraggingTreeAttribute = info;
+        state.DraggingTreeLeaf = info;
 
         if (state.GhostAttribute is null)
         {
@@ -671,28 +670,23 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
         UpdateDropTarget(info.ClientX, info.ClientY);
     }
 
-    /// <summary>
-    /// Clears the temporary state associated with dragging
-    /// an attribute from the Explorer.
-    /// </summary>
-    public void CancelTreeAttributeDrag()
+    public void CancelTreeLeafDrag()
     {
         state.GhostAttribute = null;
-        state.DraggingTreeAttribute = null;
+        state.DraggingTreeLeaf = null;
         state.DropTargetId = null;
     }
 
     /// <summary>
-    /// Adds an Explorer attribute to the selected Designer canvas.
-    /// Returns the newly created attribute, or null if the drop
-    /// cannot be completed.
+    /// Adds an Explorer Attribute to the selected Designer canvas.
+    /// Library drops will be enabled in the next step.
     /// </summary>
-    public AttributeNode? DropTreeAttributeOnDesigner(
-        TreeAttributeDragInfo info)
+    public AttributeNode? DropTreeLeafOnDesigner(TreeLeafDragInfo info)
     {
-        if (state.DropTargetId is null)
+        if (info.Item is not ExplorerAttribute attributeDefinition ||
+            state.DropTargetId is null)
         {
-            CancelTreeAttributeDrag();
+            CancelTreeLeafDrag();
             return null;
         }
 
@@ -711,7 +705,7 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
 
             if (targetNode is null)
             {
-                CancelTreeAttributeDrag();
+                CancelTreeLeafDrag();
                 return null;
             }
 
@@ -719,17 +713,17 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
             canvasBounds = _canvasBounds[state.DropTargetId.Value];
         }
 
-        var dragInfo = state.DraggingTreeAttribute;
+        var dragInfo = state.DraggingTreeLeaf;
 
         if (dragInfo is null)
         {
-            CancelTreeAttributeDrag();
+            CancelTreeLeafDrag();
             return null;
         }
 
         var attribute = new AttributeNode
         {
-            Name = info.Attribute.Name,
+            Name = attributeDefinition.Definition.Name,
 
             Left = Math.Max(
                 0,
@@ -748,11 +742,32 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
             ZIndex = targetCanvas.MaxZIndex + 1
         };
 
-        targetCanvas.AddAttribute(attribute);
+        targetCanvas.AddLeaf(attribute);
 
-        CancelTreeAttributeDrag();
+        CancelTreeLeafDrag();
         RefreshBounds();
 
         return attribute;
     }
+
+    /// <summary>
+    /// Creates a Designer leaf from an Explorer item.
+    /// </summary>
+    private static LeafNode CreateLeaf(TreeLeafDragInfo info)
+    {
+        return info.Item switch
+        {
+            ExplorerAttribute attribute => new AttributeNode
+            {
+                Name = attribute.Definition.Name
+            },
+
+            ExplorerLibrary library => new LibraryNode
+            {
+                Name = library.Definition.Name,
+                LibraryId = library.Definition.Id
+            }
+        };
+    }
+
 }

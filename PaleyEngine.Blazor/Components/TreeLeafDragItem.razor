@@ -1,0 +1,117 @@
+﻿@inject IJSRuntime JS
+
+@using PaleyEngine.Blazor.Components.Icons
+@using PaleyEngine.Blazor.Models
+
+<div class="tree-drag-leaf @ItemTypeClass"
+     @ref="_element"
+     @onpointerdown="OnPointerDown"
+     @onpointermove="OnPointerMove"
+     @onpointerup="OnPointerUp">
+
+    <span class="leaf-icon">
+        @if (Item.Value is ExplorerAttribute)
+        {
+            <AttributeIcon />
+        }
+        else if (Item.Value is ExplorerLibrary)
+        {
+            <svg viewBox="0 0 24 24"
+                 width="14"
+                 height="14"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2">
+                <path d="M4 5h7l2 2h7v12H4z" />
+            </svg>
+        }
+    </span>
+
+    <span class="leaf-name" title="@ItemName">
+        @ItemName
+    </span>
+
+</div>
+
+@code
+{
+    [Parameter, EditorRequired]
+    public ExplorerItem Item { get; set; }
+
+    [Parameter]
+    public EventCallback<TreeLeafDragInfo> DragStarted { get; set; }
+
+    [Parameter]
+    public EventCallback<TreeLeafDragInfo> DragMoved { get; set; }
+
+    [Parameter]
+    public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
+
+    private ElementReference _element;
+
+    private string ItemName => Item.Value switch
+    {
+        ExplorerAttribute attribute => attribute.Definition.Name,
+        ExplorerLibrary library => library.Definition.Name,
+        _ => ""
+    };
+
+    private TreeLeafDragInfo CreateDragInfo(
+        double clientX,
+        double clientY)
+    {
+        return new TreeLeafDragInfo(
+            Item,
+            clientX,
+            clientY,
+            AttributeNode.Width / 2.0,
+            AttributeNode.Height / 2.0);
+    }
+
+    private async Task OnPointerDown(PointerEventArgs e)
+    {
+        await JS.InvokeVoidAsync(
+            "logicBoxCapture.capture",
+            _element,
+            e.PointerId);
+
+        await DragStarted.InvokeAsync(
+            CreateDragInfo(e.ClientX, e.ClientY));
+    }
+
+    private async Task OnPointerMove(PointerEventArgs e)
+    {
+        await DragMoved.InvokeAsync(
+            CreateDragInfo(e.ClientX, e.ClientY));
+    }
+
+    private async Task OnPointerUp(PointerEventArgs e)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.release",
+                _element,
+                e.PointerId);
+        }
+        catch
+        {
+            // Ignore release errors if capture was already lost.
+        }
+
+        await DragEnded.InvokeAsync(
+            CreateDragInfo(e.ClientX, e.ClientY));
+    }
+
+    /// <summary>
+    /// Preserves type-specific CSS classes for styling
+    /// and existing Playwright selectors.
+    /// </summary>
+    private string ItemTypeClass => Item.Value switch
+    {
+        ExplorerAttribute => "tree-drag-attribute",
+        ExplorerLibrary => "tree-drag-library",
+        _ => ""
+    };
+
+}
