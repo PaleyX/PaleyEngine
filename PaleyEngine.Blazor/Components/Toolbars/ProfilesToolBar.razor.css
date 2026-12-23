@@ -1,0 +1,5 @@
+/* Profiles-specific toolbar styling */
+
+.refresh-button ::deep svg {
+    stroke: #4878a8;
+}

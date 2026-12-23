@@ -1,0 +1,54 @@
+﻿/* Shared toolbar styling */
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-bottom: 1px solid #d0d0d0;
+    background: #fafafa;
+}
+
+    /* All toolbar buttons share the same basic appearance */
+
+    .toolbar button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 70px;
+        padding: 4px 10px;
+        border: 1px solid #c8c8c8;
+        background: white;
+        cursor: pointer;
+        justify-content: center;
+    }
+
+        .toolbar button:hover:not(:disabled) {
+            background: #eef5fb;
+        }
+
+        .toolbar button:active:not(:disabled) {
+            background: #dfeaf6;
+        }
+
+        .toolbar button:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+
+        /* Consistent icon dimensions */
+
+        .toolbar button svg {
+            width: 20px;
+            height: 20px;
+        }
+
+/* Separators belong to the toolbar layout */
+
+.toolbar-separator {
+    width: 1px;
+    height: 22px;
+    background: #d0d0d0;
+    margin-left: 4px;
+    margin-right: 4px;
+}
