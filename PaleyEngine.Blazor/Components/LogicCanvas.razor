@@ -8,11 +8,12 @@
                 : "query-canvas")"
             @ref="_canvas">
     
-    @foreach (var attribute in Canvas.Attributes)
+    @foreach (var leaf in Canvas.Leaves)
     {
-        <AttributeBox
-            Attribute="attribute"
-            CloseRequested="DeleteAttribute"
+        <LeafBox
+            @key="leaf.Id"
+            Leaf="leaf"
+            CloseRequested="DeleteLeaf"
             DragStarted="DragStarted"
             DragMoved="DragMoved"
             DragEnded="DragEnded" />
@@ -113,10 +114,9 @@
 
     private long _lastBoundsVersion;
 
-    private async Task DeleteAttribute(Guid id)
+    private async Task DeleteLeaf(Guid id)
     {
-        await DeleteAttributeRequested
-            .InvokeAsync(id);
+        await DeleteAttributeRequested.InvokeAsync(id);
     }
 
     protected override async Task OnAfterRenderAsync(
