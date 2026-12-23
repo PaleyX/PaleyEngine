@@ -1,0 +1,42 @@
+﻿@using PaleyEngine.Blazor.Components.Icons
+
+<button class="logic-button"
+        @onclick="AddAnd">
+    <And />
+    <span>And</span>
+</button>
+
+<button class="logic-button"
+        @onclick="AddOr">
+    <Or />
+    <span>Or</span>
+</button>
+
+<button class="logic-button"
+        @onclick="AddNot">
+    <Not />
+    <span>Not</span>
+</button>
+
+<div class="toolbar-separator"></div>
+
+<button class="library-button"
+        @onclick="SaveLibrary"
+        title="Save current Designer logic as a Library">
+    <span>Save Library</span>
+</button>
+
+@code
+{
+    [Parameter]
+    public EventCallback AddAnd { get; set; }
+
+    [Parameter]
+    public EventCallback AddOr { get; set; }
+
+    [Parameter]
+    public EventCallback AddNot { get; set; }
+
+    [Parameter]
+    public EventCallback SaveLibrary { get; set; }
+}

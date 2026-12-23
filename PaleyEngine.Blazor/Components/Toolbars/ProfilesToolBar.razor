@@ -1,0 +1,18 @@
+﻿@using PaleyEngine.Blazor.Components.Icons
+
+<button class="refresh-button"
+        @onclick="RefreshRequested"
+        disabled="@(!CanRefresh)"
+        title="Refresh Profiles">
+    <Refresh />
+    <span>Profiles</span>
+</button>
+
+@code
+{
+    [Parameter]
+    public EventCallback RefreshRequested { get; set; }
+
+    [Parameter]
+    public bool CanRefresh { get; set; }
+}

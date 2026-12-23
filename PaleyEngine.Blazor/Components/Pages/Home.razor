@@ -12,6 +12,7 @@
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Tools
 @using PaleyEngine.Blazor.Components.Icons
+@using PaleyEngine.Blazor.Components.Toolbars
 @using PaleyEngine.Blazor.Services
 
 @page "/"
@@ -26,47 +27,21 @@
 
         <div class="toolbar-separator"></div>
 
-        @if (ActiveTab == "Designer")
+        @if (_activeTab == "Designer")
         {
-            <button
-                class="logic-button"
-                @onclick='() => AddNode("AND")'>
-                <And />
-                <span>And</span>
-            </button>
-
-            <button
-                class="logic-button"
-                @onclick='() => AddNode("OR")'>
-                <Or />
-                <span>Or</span>
-            </button>
-
-            <button
-                class="logic-button"
-                @onclick='() => AddNode("NOT")'>
-                <Not />
-                <span>Not</span>
-            </button>
-
-            <div class="toolbar-separator"></div>
-
-            <button
-                class="library-button"
-                @onclick="SaveLibrary"
-                title="Save current Designer logic as a Library">
-
-                <span>Save Library</span>
-
-            </button>
+            <DesignerToolBar
+                AddAnd='() => AddNode("AND")'
+                AddOr='() => AddNode("OR")'
+                AddNot='() => AddNode("NOT")'
+                SaveLibrary="SaveLibrary" />
 
             <div class="toolbar-separator"></div>
         }
        
         <button
-            class="run-button @(IsExecuting ? "executing" : "")"
+            class="run-button @(_isExecuting ? "executing" : "")"
             @onclick="RunQuery"
-            disabled="@IsExecuting">
+            disabled="@_isExecuting">
             <Run />
             <span>Run</span>
         </button>
@@ -100,32 +75,27 @@
                 }
 
             </select>
-            
-            @if (ActiveTab == "Profiles")
-            {
-                <button
-                    class="refresh-button"
-                    @onclick="RefreshProfiles"
-                    disabled="@(!CanRefreshProfiles)"
-                    title="Refresh Profiles">
-                    <Refresh />
-                    <span>Profiles</span>
-                </button>
-            }
         </div>
 
-        
+        @if (_activeTab == "Profiles")
+        {
+            <ProfilesToolBar
+                RefreshRequested="RefreshProfiles"
+                CanRefresh="CanRefreshProfiles" />
+        }
+
         <div class="toolbar-separator"></div>
 
         <button @onclick="ShowTree">
             Tree
         </button>
+
     </div>
 
-    @if (!string.IsNullOrWhiteSpace(TreeText))
+    @if (!string.IsNullOrWhiteSpace(_treeText))
     {
         <pre class="tree-preview">
-    @TreeText
+    @_treeText
         </pre>
     }
 
@@ -140,16 +110,16 @@
 
             <div class="workspace-tabs">
                 <button
-                    class="workspace-tab @(ActiveTab == "Designer" ? "active" : "")"
-                    aria-pressed="@(ActiveTab == "Designer" ? "true" : "false")"
-                    @onclick='() => ActiveTab = "Designer"'>
+                    class="workspace-tab @(_activeTab == "Designer" ? "active" : "")"
+                    aria-pressed="@(_activeTab == "Designer" ? "true" : "false")"
+                    @onclick='() => _activeTab = "Designer"'>
                     Designer
                 </button>
 
                 <button
-                    class="workspace-tab @(ActiveTab == "Profiles" ? "active" : "")"
-                    aria-pressed="@(ActiveTab == "Profiles" ? "true" : "false")"
-                    @onclick='() => ActiveTab = "Profiles"'>
+                    class="workspace-tab @(_activeTab == "Profiles" ? "active" : "")"
+                    aria-pressed="@(_activeTab == "Profiles" ? "true" : "false")"
+                    @onclick='() => _activeTab = "Profiles"'>
                     Profiles
                 </button>
             </div>
@@ -157,11 +127,11 @@
             <div class="workspace-content">
 
                 <div class="workspace-panel"
-                     style="visibility: @(ActiveTab == "Designer" ? "visible" : "hidden")">
+                     style="visibility: @(_activeTab == "Designer" ? "visible" : "hidden")">
 
                     <LogicCanvas
                         Canvas="RootCanvas"
-                        Designer="Designer"
+                        Designer="_designer"
                         OwnerNodeId="Guid.Empty"
                         Clicked="SelectNode"
                         DragStarted="BeginDrag"
@@ -180,10 +150,10 @@
                 </div>
 
                 <div class="workspace-panel"
-                     style="visibility: @(ActiveTab == "Profiles" ? "visible" : "hidden")">
+                     style="visibility: @(_activeTab == "Profiles" ? "visible" : "hidden")">
                     <ProfilesPanel
                         @ref="_profilesPanel"
-                        QueryResult="QueryResult"
+                        QueryResult="_queryResult"
                         CurrentSignature="@QueryBuilder.BuildSignature(
                                               RootCanvas,
                                               _selectedFilter)" />
@@ -193,284 +163,57 @@
         </div>
     </div>
     
-    @if (Designer.GhostAttribute is not null)
+    @if (_designer.GhostAttribute is not null)
     {
         <AttributeBox
-            Attribute="Designer.GhostAttribute"
+            Attribute="_designer.GhostAttribute"
             IsGhost="true" />
     }
     
     <ValuesSelectionDialog
-        Visible="ShowValuesDialog"
-        AttributeName="@DialogAttributeName"
+        Visible="_showValuesDialog"
+        AttributeName="@_dialogAttributeName"
         CancelRequested="CloseValuesDialog"
         OkRequested="SaveValues" />
     
     <SaveLibraryDialog
-        Visible="ShowSaveLibraryDialog"
-        ErrorMessage="@SaveLibraryError"
+        Visible="_showSaveLibraryDialog"
+        ErrorMessage="@_saveLibraryError"
         SaveRequested="SaveLibraryDetails"
         CancelRequested="CloseSaveLibraryDialog" />
 
     <StatusBar
-        Result="QueryResult"
-        IsExecuting="IsExecuting" />
+        Result="_queryResult"
+        IsExecuting="_isExecuting" />
 </div>
-
-<style>
-    .home-page {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        position: relative;
-    }
-
-    .content-area {
-        display: flex;
-        flex: 1;
-        min-height: 0;
-        gap: 8px;
-/*         padding: 8px;
- */    }
-
-    .designer-area {
-        display: flex;
-        flex-direction: column;
-        flex: 1;
-        min-width: 0;
-        border: 1px solid #cfcfcf;
-        background: white;
-        overflow: hidden;
-        margin: 8px 8px 8px 0;
-    }
-
-    .workspace-tabs {
-        display: flex;
-        flex-shrink: 0;
-        background: #f3f5f7;
-        border-bottom: 1px solid #cfcfcf;
-    }
-
-    .workspace-tab {
-        padding: 3px 16px;
-        border: none;
-        border-right: 1px solid #d0d0d0;
-        background: transparent;
-        cursor: pointer;
-        font-size: 13px;
-        line-height: 18px;
-    }
-
-        .workspace-tab:hover {
-            background: #e8eff7;
-        }
-
-        .workspace-tab.active {
-            background: white;
-            border-bottom: 2px solid #4878a8;
-            font-weight: 600;
-        }
-
-    .workspace-content {
-        flex: 1;
-        min-height: 0;
-        position: relative;
-    }
-
-    .workspace-panel {
-        position: absolute;
-        inset: 0;
-        overflow: hidden;
-    }
-
-.tree-preview {
-    margin: 10px;
-    padding: 10px;
-    border: 1px solid silver;
-    background: #f8f8f8;
-    font-family: Consolas, monospace;
-    white-space: pre-wrap;
-}
-
-    .toolbar {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px;
-        border-bottom: 1px solid #d0d0d0;
-        background: #fafafa;
-    }
-
-        .toolbar button {
-            min-width: 70px;
-            padding: 4px 10px;
-            border: 1px solid #c8c8c8;
-            background: white;
-            cursor: pointer;
-        }
-
-            .toolbar button:hover {
-                background: #eef5fb;
-            }
-
-            .toolbar button:active {
-                background: #dfeaf6;
-            }
-
-    .toolbar-separator {
-        width: 1px;
-        height: 22px;
-        background: #d0d0d0;
-        margin-left: 4px;
-        margin-right: 4px;
-    }
-
-    .logic-button,
-    .run-button {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        background: #eef5fb;
-        border-color: #9fbce2;
-    }
-
-        .logic-button svg,
-        .run-button svg {
-            width: 20px;
-            height: 20px;
-        }
-
-        .logic-button:hover,
-        .run-button:hover {
-            background: #e9f2fb !important;
-        }
-
-        .run-button.executing {
-            background: #fff0f0;
-            border-color: #d06060;
-        }
-
-            .run-button.executing polygon {
-                fill: #e57373;
-                stroke: #c62828;
-            }
-
-    .export-button {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-
-        .export-button svg {
-            width: 20px;
-            height: 20px;
-            color: var(--pe-primary);
-        }
-
-    .filter-selector {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        padding: 0 6px;
-        font-size: 13px;
-        white-space: nowrap;
-    }
-
-        .filter-selector select {
-            max-width: 180px;
-            padding: 3px 6px;
-            border: 1px solid #c8c8c8;
-            border-radius: 3px;
-            background: white;
-            color: #30465b;
-            font: inherit;
-        }
-
-    .refresh-button {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-
-        .refresh-button svg {
-            width: 20px;
-            height: 20px;
-            stroke: #4878a8;
-        }
-
-</style>
 
 @code
 {
-    private QueryExecutionResult? QueryResult;
-    private bool IsExecuting;
-    private string ActiveTab = "Designer";
+    private DesignerInteractionController _interaction = null!;
+
+    private QueryExecutionResult? _queryResult;
+    private bool _isExecuting;
+    private string _activeTab = "Designer";
 
     private readonly List<string> _filters = [];
     private string _selectedFilter = "individuals";
 
     private ProfilesPanel? _profilesPanel;
 
-    private Guid? MovingId;
-    private Guid? ResizingId;
-    private Guid? LastDropTargetId;
+    private string _treeText = "";
 
-    private string TreeText = "";
+    private readonly DesignerState _designer = new();
 
-    private readonly DesignerState Designer = new();
-
-    // Temporary compatibility layer.
-    // Remove when components consume Designer directly.
-    private Guid? SelectedId
-    {
-        get => Designer.SelectedId;
-        set => Designer.SelectedId = value;
-    }
-
-    private Guid? DraggingId
-    {
-        get => Designer.DraggingId;
-        set => Designer.DraggingId = value;
-    }
-
-    private Guid? DropTargetId
-    {
-        get => Designer.DropTargetId;
-        set => Designer.DropTargetId = value;
-    }
-    // Temporary compatibility layer - end
-
-    private double LastDragX;
-    private double LastDragY;
-
-    private double AttributeOffsetX;
-    private double AttributeOffsetY;
-
-    private double MoveStartX;
-    private double MoveStartY;
-
-    private int MoveStartLeft;
-    private int MoveStartTop;
-
-    private double ResizeStartX;
-    private double ResizeStartY;
-
-    private int ResizeStartWidth;
-    private int ResizeStartHeight;
-
-    private int ResizeStartLeft;
-    private int ResizeStartTop;
-
-    private readonly Dictionary<Guid, CanvasHitTestInfo>
-        CanvasBounds = [];
+    private IReadOnlyDictionary<Guid, CanvasHitTestInfo> CanvasBounds =>
+        _interaction.CanvasBounds;
 
     private DesignCanvas RootCanvas => DesignerSession.RootCanvas;
 
-    private bool ShowValuesDialog;
-    private bool ShowSaveLibraryDialog;
-    private string? SaveLibraryError;
-    private string DialogAttributeName = "";
-    private AttributeNode? EditingAttribute;
+    private bool _showValuesDialog;
+    private bool _showSaveLibraryDialog;
+    private string? _saveLibraryError;
+    private string _dialogAttributeName = "";
+    private AttributeNode? _editingAttribute;
 
     private async Task RunQuery()
     {
@@ -481,18 +224,18 @@
 
         using var busy = BusyState.Begin("Query");
 
-        IsExecuting = true;
+        _isExecuting = true;
 
         try
         {
-            QueryResult =
+            _queryResult =
                 await QueryRunner.RunAsync(
                     RootCanvas,
                     _selectedFilter);
         }
         finally
         {
-            IsExecuting = false;
+            _isExecuting = false;
         }
     }
 
@@ -523,728 +266,167 @@
 
         RootCanvas.AddNode(node);
 
-        SelectedId = node.Id;
+        _designer.SelectedId = node.Id;
 
         RefreshBounds();
     }
 
     private void SelectNode(Guid id)
     {
-        SelectedId = id;
-
-        var node = RootCanvas.FindNode(id);
-
-        node?.ZIndex = RootCanvas.MaxZIndex + 1;
+        _interaction.SelectNode(id);
     }
 
     private void DeleteNode(Guid id)
     {
-        var node = RootCanvas.FindNode(id);
+        var node = _interaction.DeleteNode(id);
 
         if (node is null)
         {
             return;
         }
 
-        RootCanvas.RemoveNode(id);
-        RemoveCanvasBounds(node);
-        CanvasBounds.Remove(id);
-
-        if (SelectedId == id)
-        {
-            SelectedId = null;
-        }
+        _interaction.RemoveCanvasBounds(node);
 
         RefreshBounds();
     }
 
-    private void RemoveCanvasBounds(LogicNode node)
-    {
-        CanvasBounds.Remove(node.Id);
-
-        foreach (var child in node.Canvas.LogicNodes)
-        {
-            RemoveCanvasBounds(child);
-        }
-    }
-
     private void BeginTreeAttributeDrag(TreeAttributeDragInfo info)
     {
-        Designer.DraggingTreeAttribute = info;
-
-        Designer.GhostAttribute =
-            new AttributeNode
-            {
-                Name = info.Attribute.Name,
-                Left = (int)(
-                    info.ClientX -
-                    info.OffsetX),
-                Top = (int)(
-                    info.ClientY -
-                    info.OffsetY),
-                ZIndex = 100000
-            };
+        _interaction.BeginTreeAttributeDrag(info);
     }
 
     private void UpdateTreeAttributeDrag(TreeAttributeDragInfo info)
     {
-        Designer.DraggingTreeAttribute = info;
-
-        if (Designer.GhostAttribute is null)
-        {
-            return;
-        }
-
-        Designer.GhostAttribute.Left =
-            (int)(
-                info.ClientX -
-                info.OffsetX);
-
-        Designer.GhostAttribute.Top =
-            (int)(
-                info.ClientY -
-                info.OffsetY);
-
-        UpdateDropTarget(
-            info.ClientX,
-            info.ClientY);
+        _interaction.UpdateTreeAttributeDrag(info);
     }
 
+    /// <summary>
+    /// Routes an Explorer attribute drop to either Profiles
+    /// or the Designer.
+    /// </summary>
     private async Task EndTreeAttributeDrag(TreeAttributeDragInfo info)
     {
-        if (!CanvasBounds.TryGetValue(Guid.Empty, out var rootBounds) ||
+        // Ignore drops outside the main canvas area.
+        if (!CanvasBounds.TryGetValue(
+                Guid.Empty,
+                out var rootBounds) ||
             info.ClientX < rootBounds.Left ||
             info.ClientX > rootBounds.Left + rootBounds.Width ||
             info.ClientY < rootBounds.Top ||
             info.ClientY > rootBounds.Top + rootBounds.Height)
         {
-            Designer.GhostAttribute = null;
-            Designer.DraggingTreeAttribute = null;
-            DropTargetId = null;
-
+            _interaction.CancelTreeAttributeDrag();
             return;
         }
 
-        var definition = info.Attribute;
-
-        if (ActiveTab == "Profiles" &&
-            CanvasBounds.TryGetValue(
-                Guid.Empty,
-                out var bounds))
+        if (_activeTab == "Profiles")
         {
-            var withinX =
-                info.ClientX >= bounds.Left &&
-                info.ClientX <= bounds.Left + bounds.Width;
-
-            var withinY =
-                info.ClientY >= bounds.Top &&
-                info.ClientY <= bounds.Top + bounds.Height;
-
-            if (withinX && withinY)
-            {
-                Designer.GhostAttribute = null;
-                Designer.DraggingTreeAttribute = null;
-                DropTargetId = null;
-
-                if (_profilesPanel is not null && !BusyState.IsBusy)
-                {
-                    using var busy = BusyState.Begin("Profiling");
-
-                    await _profilesPanel.ProfileAttributeAsync(definition.Name);
-                }
-
-                return;
-            }
-        }
-
-        if (DropTargetId is null)
-        {
-            Designer.GhostAttribute = null;
-            Designer.DraggingTreeAttribute = null;
-
+            await DropOnProfile(info);
             return;
         }
 
-        DesignCanvas targetCanvas;
-        CanvasHitTestInfo canvasBounds;
-
-        if (DropTargetId == Guid.Empty)
-        {
-            targetCanvas = RootCanvas;
-
-            canvasBounds = CanvasBounds[Guid.Empty];
-        }
-        else
-        {
-            var targetNode =
-                RootCanvas.FindNode(
-                    DropTargetId.Value);
-
-            if (targetNode is null)
-            {
-                return;
-            }
-
-            targetCanvas = targetNode.Canvas;
-
-            canvasBounds =
-                CanvasBounds[
-                    DropTargetId.Value];
-        }
-
-        var dragInfo = Designer.DraggingTreeAttribute;
-
-        if (dragInfo is null)
-        {
-            return;
-        }
-
-        var attribute =
-            new AttributeNode
-            {
-                Name = definition.Name,
-
-                Left =
-                    Math.Max(
-                        0,
-                        (int)(
-                            dragInfo.ClientX -
-                            canvasBounds.Left -
-                            dragInfo.OffsetX)),
-
-                Top =
-                    Math.Max(
-                        0,
-                        (int)(
-                            dragInfo.ClientY -
-                            canvasBounds.Top -
-                            dragInfo.OffsetY)),
-
-                ZIndex = targetCanvas.MaxZIndex + 1
-            };
-
-        targetCanvas.AddAttribute(attribute);
-
-        // Show ValuesSelectionDialog
-        EditingAttribute = attribute;
-
-        DialogAttributeName =
-            attribute.Name;
-
-        ShowValuesDialog = true;
-
-        // Clean up
-        Designer.GhostAttribute = null;
-        Designer.DraggingTreeAttribute = null;
-        DropTargetId = null;
-
-        RefreshBounds();
+        DropOnDesigner(info);
     }
+
+    /// <summary>
+    /// Profiles an attribute dropped onto the Profiles workspace.
+    /// </summary>
+    private async Task DropOnProfile(TreeAttributeDragInfo info)
+    {
+        // Clear the drag state before starting asynchronous work.
+        _interaction.CancelTreeAttributeDrag();
+
+        if (_profilesPanel is null || BusyState.IsBusy)
+        {
+            return;
+        }
+
+        using var busy = BusyState.Begin("Profiling");
+
+        await _profilesPanel.ProfileAttributeAsync(
+            info.Attribute.Name);
+    }
+
+    /// <summary>
+    /// Adds an Explorer attribute to the Designer and opens
+    /// the Values Selection dialog.
+    /// </summary>
+    private void DropOnDesigner(TreeAttributeDragInfo info)
+    {
+        var attribute =
+            _interaction.DropTreeAttributeOnDesigner(info);
+
+        if (attribute is null)
+        {
+            return;
+        }
+
+        _editingAttribute = attribute;
+        _dialogAttributeName = attribute.Name;
+        _showValuesDialog = true;
+    }
+
 
     private void BeginDrag(MouseDragInfo info)
     {
-        DraggingId = info.Id;
-
-        AttributeOffsetX = info.OffsetX;
-        AttributeOffsetY = info.OffsetY;
-
-        var attribute =
-            RootCanvas.FindAttribute(
-                info.Id);
-
-        if (attribute is not null)
-        {
-            Designer.GhostAttribute =
-                new AttributeNode
-                {
-                    Name = attribute.Name,
-                    Left = (int)(
-                        info.ClientX -
-                        AttributeOffsetX),
-                    Top = (int)(
-                        info.ClientY -
-                        AttributeOffsetY),
-                    ZIndex = 100000
-                };
-        }
+        _interaction.BeginDrag(info);
     }
-
-    private void UpdateDropTarget(double clientX, double clientY)
-    {
-        Designer.DropTargetId = null;
-
-        var bestDepth = -1;
-        var bestZIndex = -1;
-
-        var draggedNode =
-            DraggingId is null
-                ? null
-                : RootCanvas.FindNode(
-                    DraggingId.Value);
-
-        foreach (var canvas in CanvasBounds.Values)
-        {
-            var withinX =
-                clientX >= canvas.Left &&
-                clientX <= canvas.Left + canvas.Width;
-
-            var withinY =
-                clientY >= canvas.Top &&
-                clientY <= canvas.Top + canvas.Height;
-
-            if (!withinX || !withinY)
-            {
-                continue;
-            }
-
-            var targetNode =
-                canvas.Id == Guid.Empty
-                    ? null
-                    : RootCanvas.FindNode(
-                        canvas.Id);
-
-            if (draggedNode is not null &&
-                !DesignCanvasDragRules.CanDropNode(
-                    RootCanvas,
-                    draggedNode,
-                    targetNode))
-            {
-                continue;
-            }
-
-            var depth =
-                canvas.Id == Guid.Empty
-                    ? -1
-                    : RootCanvas.GetDepth(
-                        canvas.Id);
-
-            var zIndex =
-                canvas.Id == Guid.Empty
-                    ? 0
-                    : targetNode?.ZIndex ?? 0;
-
-            if (depth > bestDepth ||
-                (depth == bestDepth && zIndex > bestZIndex))
-            {
-                bestDepth = depth;
-                bestZIndex = zIndex;
-
-                Designer.DropTargetId = canvas.Id;
-            }
-        }
-    }
-    
+  
     private void UpdateDrag(MouseDragInfo info)
     {
-        if (DraggingId != info.Id)
-        {
-            return;
-        }
-
-        LastDragX = info.ClientX;
-        LastDragY = info.ClientY;
-
-        if (Designer.GhostAttribute is not null)
-        {
-            Designer.GhostAttribute.Left =
-                (int)(
-                    LastDragX -
-                    AttributeOffsetX);
-
-            Designer.GhostAttribute.Top =
-                (int)(
-                    LastDragY -
-                    AttributeOffsetY);
-        }
-
-        UpdateDropTarget(
-            info.ClientX,
-            info.ClientY);
+        _interaction.UpdateDrag(info);
     }
 
     private void EndDrag(Guid id)
     {
-        LastDropTargetId = DropTargetId;
-
-        DraggingId = null;
-        DropTargetId = null;
-
-        Designer.GhostAttribute = null;
-
-        if (LastDropTargetId is null)
-        {
-            return;
-        }
-
-        var draggedNode =
-            RootCanvas.FindNode(id);
-
-        if (draggedNode is not null)
-        {
-            EndNodeDrag(
-                draggedNode);
-
-            return;
-        }
-
-        var draggedLeaf = RootCanvas.Find<ILeafNode>(id);
-
-        if (draggedLeaf is not null)
-        {
-            EndLeafDrag(draggedLeaf);
-
-            return;
-        }
-
-        throw new UiException("Unknown drag item");
+        _interaction.EndDrag(id);
     }
-
-    private void EndNodeDrag(LogicNode draggedNode)
-    {
-        var extractedNode =
-            RootCanvas.ExtractNode(
-                draggedNode.Id);
-
-        if (extractedNode is null)
-        {
-            return;
-        }
-
-        LogicNode? targetNode = null;
-
-        if (LastDropTargetId != Guid.Empty)
-        {
-            targetNode =
-                RootCanvas.FindNode(
-                    LastDropTargetId!.Value);
-
-            if (targetNode is null)
-            {
-                return;
-            }
-
-            if (!DesignCanvasDragRules.CanDropNode(
-                    RootCanvas,
-                    extractedNode,
-                    targetNode))
-            {
-                RootCanvas.AddNode(extractedNode);
-                RefreshBounds();
-                return;
-            }
-        }
-
-        CanvasHitTestInfo targetCanvas;
-
-        if (targetNode is null)
-        {
-            targetCanvas = CanvasBounds[Guid.Empty];
-        }
-        else
-        {
-            targetCanvas = CanvasBounds[targetNode.Id];
-        }
-
-        var relativeX =
-            (int)(
-                LastDragX -
-                targetCanvas.Left);
-
-        var relativeY =
-            (int)(
-                LastDragY -
-                targetCanvas.Top);
-
-        extractedNode.Left =
-            Math.Max(
-                0,
-                relativeX);
-
-        extractedNode.Top =
-            Math.Max(
-                0,
-                relativeY);
-
-        if (targetNode is null)
-        {
-            RootCanvas.AddNode(extractedNode);
-        }
-        else
-        {
-            targetNode.Canvas.AddNode(extractedNode);
-        }
-
-        RefreshBounds();
-    }
-
-    private DesignCanvas GetDropCanvas()
-    {
-        if (LastDropTargetId == Guid.Empty)
-        {
-            return RootCanvas;
-        }
-
-        var targetNode =
-            RootCanvas.FindNode(
-                LastDropTargetId!.Value);
-
-        if (targetNode is null)
-        {
-            return RootCanvas;
-        }
-
-        return targetNode.Canvas;
-    }
-
-    private void EndLeafDrag(ILeafNode leaf)
-    {
-        if (leaf is AttributeNode attribute)
-        {
-            EndAttributeDrag(attribute);
-
-            return;
-        }
-
-        throw new NotSupportedException(leaf.GetType().Name);
-    }
-
-    private void EndAttributeDrag(AttributeNode attribute)
-    {
-        var sourceCanvas =
-            RootCanvas.FindAttributeCanvas(
-                attribute.Id);
-
-        if (sourceCanvas is null)
-        {
-            return;
-        }
-
-        var extractedAttribute =
-            sourceCanvas.ExtractAttribute(
-                attribute.Id);
-
-        if (extractedAttribute is null)
-        {
-            return;
-        }
-
-        var targetCanvas = GetDropCanvas();
-
-        var canvasBounds =
-            CanvasBounds[
-                LastDropTargetId!.Value];
-
-        extractedAttribute.Left =
-            Math.Max(
-                0,
-                (int)(
-                    LastDragX -
-                    canvasBounds.Left -
-                    AttributeOffsetX));
-
-        extractedAttribute.Top =
-            Math.Max(
-                0,
-                (int)(
-                    LastDragY -
-                    canvasBounds.Top -
-                    AttributeOffsetY));
-
-        targetCanvas.AddAttribute(
-            extractedAttribute);
-
-        RefreshBounds();
-    }
-
 
     private void BeginMove(MouseMoveInfo info)
     {
-        SelectNode(info.Id);
-
-        MovingId = info.Id;
-
-        MoveStartX = info.ClientX;
-        MoveStartY = info.ClientY;
-
-        var node = RootCanvas.FindNode(info.Id);
-        if (node is null)
-        {
-            return;
-        }
-
-        MoveStartLeft = node.Left;
-        MoveStartTop = node.Top;
+        _interaction.BeginMove(info);
     }
 
     private void UpdateMove(MouseMoveInfo info)
     {
-        if (MovingId != info.Id)
+        if (_interaction.UpdateMove(info))
         {
-            return;
+            RefreshBounds();
         }
-
-        var node = RootCanvas.FindNode(info.Id);
-        if (node is null)
-        {
-            return;
-        }
-
-        var deltaX = info.ClientX - MoveStartX;
-        var deltaY = info.ClientY - MoveStartY;
-
-        node.Left = Math.Max(
-            0,
-            MoveStartLeft + (int)deltaX);
-
-        node.Top = Math.Max(
-            0,
-            MoveStartTop + (int)deltaY);
-
-        RefreshBounds();
     }
-
 
     private void EndMove(MouseMoveInfo info)
     {
-        MovingId = null;
+        _interaction.EndMove(info);
     }
 
     private void BeginResize(MouseResizeInfo info)
     {
-        SelectNode(info.Id);
-
-        ResizingId = info.Id;
-
-        ResizeStartX = info.ClientX;
-        ResizeStartY = info.ClientY;
-
-        var node = RootCanvas.FindNode(info.Id);
-
-        if (node is null)
-        {
-            return;
-        }
-
-        ResizeStartLeft = node.Left;
-        ResizeStartTop = node.Top;
-
-        ResizeStartWidth = node.Width;
-        ResizeStartHeight = node.Height;
+        _interaction.BeginResize(info);
     }
 
     private void UpdateResize(MouseResizeInfo info)
     {
-        if (ResizingId != info.Id)
+        if (_interaction.UpdateResize(info))
         {
-            return;
+            RefreshBounds();
         }
-
-        var node = RootCanvas.FindNode(info.Id);
-
-        if (node is null)
-        {
-            return;
-        }
-
-        var deltaX = info.ClientX - ResizeStartX;
-        var deltaY = info.ClientY - ResizeStartY;
-
-        switch (info.Direction)
-        {
-            case ResizeDirection.BottomRight:
-
-                node.Width =
-                    Math.Max(
-                        100,
-                        ResizeStartWidth + (int)deltaX);
-
-                node.Height =
-                    Math.Max(
-                        80,
-                        ResizeStartHeight + (int)deltaY);
-
-                break;
-
-            case ResizeDirection.BottomLeft:
-
-                var newWidth = ResizeStartWidth - (int)deltaX;
-                var newLeft = ResizeStartLeft + (int)deltaX;
-
-                if (newWidth >= 100 &&
-                    newLeft >= 0)
-                {
-                    node.Left = newLeft;
-                    node.Width = newWidth;
-                }
-
-                node.Height =
-                    Math.Max(
-                        80,
-                        ResizeStartHeight + (int)deltaY);
-
-                break;
-
-            case ResizeDirection.TopRight:
-
-                node.Width =
-                    Math.Max(
-                        100,
-                        ResizeStartWidth + (int)deltaX);
-
-                var topRightHeight = ResizeStartHeight - (int)deltaY;
-
-                var topRightTop = ResizeStartTop + (int)deltaY;
-
-                if (topRightHeight >= 80 &&
-                    topRightTop >= 0)
-                {
-                    node.Top = topRightTop;
-                    node.Height = topRightHeight;
-                }
-
-                break;
-
-            case ResizeDirection.TopLeft:
-
-                var topLeftWidth = ResizeStartWidth - (int)deltaX;
-                var topLeftLeft = ResizeStartLeft + (int)deltaX;
-
-                if (topLeftWidth >= 100 &&
-                    topLeftLeft >= 0)
-                {
-                    node.Left = topLeftLeft;
-                    node.Width = topLeftWidth;
-                }
-
-                var topLeftHeight = ResizeStartHeight - (int)deltaY;
-                var topLeftTop = ResizeStartTop + (int)deltaY;
-
-                if (topLeftHeight >= 80 && topLeftTop >= 0)
-                {
-                    node.Top = topLeftTop;
-                    node.Height = topLeftHeight;
-                }
-
-                break;
-        }
-
-        RefreshBounds();
     }
-
 
     private void EndResize(MouseResizeInfo info)
     {
-        ResizingId = null;
+        _interaction.EndResize(info);
     }
+
 
     private void UpdateCanvasBounds(CanvasHitTestInfo info)
     {
-        CanvasBounds[info.Id] = info;
+        _interaction.UpdateCanvasBounds(info);
     }
 
     private void RefreshBounds()
     {
-        Designer.BoundsVersion++;
+        _interaction.RefreshBounds();
     }
 
     private void ShowTree()
@@ -1254,56 +436,56 @@
                 .ToDebugString(
                     RootCanvas);
 
-        if (TreeText == newTree)
+        if (_treeText == newTree)
         {
-            TreeText = "";
+            _treeText = "";
             return;
         }
 
-        TreeText = newTree;
+        _treeText = newTree;
     }
 
     private void SaveValues(List<string> values)
     {
-        if (EditingAttribute is not null)
+        if (_editingAttribute is not null)
         {
-            EditingAttribute.SelectedValues.Clear();
+            _editingAttribute.SelectedValues.Clear();
 
-            EditingAttribute.SelectedValues.AddRange(values);
+            _editingAttribute.SelectedValues.AddRange(values);
         }
 
-        ShowValuesDialog = false;
-        EditingAttribute = null;
+        _showValuesDialog = false;
+        _editingAttribute = null;
 
         RefreshBounds();
     }
 
     private void CloseValuesDialog()
     {
-        ShowValuesDialog = false;
+        _showValuesDialog = false;
 
-        if (EditingAttribute is null)
+        if (_editingAttribute is null)
         {
             return;
         }
 
         var ownerCanvas =
             RootCanvas.FindAttributeCanvas(
-                EditingAttribute.Id);
+                _editingAttribute.Id);
 
-        ownerCanvas?.RemoveAttribute(EditingAttribute.Id);
+        ownerCanvas?.RemoveAttribute(_editingAttribute.Id);
 
-        EditingAttribute = null;
+        _editingAttribute = null;
 
         RefreshBounds();
     }
 
     private bool CanRefreshProfiles =>
-        QueryResult is not null &&
-        !IsExecuting &&
+        _queryResult is not null &&
+        !_isExecuting &&
         QueryBuilder.BuildSignature(
             RootCanvas,
-            _selectedFilter) == QueryResult.Signature;
+            _selectedFilter) == _queryResult.Signature;
 
     private async Task RefreshProfiles()
     {
@@ -1331,7 +513,7 @@
         // Create a short-lived, single-use ticket for the
         // current, valid query result.
         var ticketId = UrnDownloadTicketStore.Create(
-            QueryResult!.QueryId,
+            _queryResult!.QueryId,
             DesignerSession.SessionId);
 
         // Request the download through the browser.
@@ -1341,15 +523,21 @@
     }
 
     private bool CanExportUrns =>
-        QueryResult is not null &&
-        !IsExecuting &&
+        _queryResult is not null &&
+        !_isExecuting &&
         !BusyState.IsBusy &&
         QueryBuilder.BuildSignature(
             RootCanvas,
-            _selectedFilter) == QueryResult.Signature;
+            _selectedFilter) == _queryResult.Signature;
 
     protected override async Task OnInitializedAsync()
     {
+        // Initialise Designer interaction handling.
+        _interaction = new DesignerInteractionController(
+            RootCanvas,
+            _designer);
+
+        // Load available database filters.
         _filters.AddRange(await MetadataService.GetFiltersAsync());
     }
 
@@ -1358,8 +546,8 @@
     /// </summary>
     private void SaveLibrary()
     {
-        SaveLibraryError = null;
-        ShowSaveLibraryDialog = true;
+        _saveLibraryError = null;
+        _showSaveLibraryDialog = true;
     }
 
     /// <summary>
@@ -1369,7 +557,7 @@
     private async Task SaveLibraryDetails(
         (string Name, string Notes) details)
     {
-        SaveLibraryError = null;
+        _saveLibraryError = null;
 
         try
         {
@@ -1383,17 +571,17 @@
                 details.Notes);
 
             // Close only after a successful save.
-            ShowSaveLibraryDialog = false;
+            _showSaveLibraryDialog = false;
         }
         catch (HttpRequestException ex)
             when (ex.StatusCode == System.Net.HttpStatusCode.Conflict)
         {
-            SaveLibraryError =
+            _saveLibraryError =
                 "A Library with this name already exists.";
         }
         catch (Exception)
         {
-            SaveLibraryError =
+            _saveLibraryError =
                 "Unable to save the Library. Please try again.";
         }
     }
@@ -1403,7 +591,7 @@
     /// </summary>
     private void CloseSaveLibraryDialog()
     {
-        SaveLibraryError = null;
-        ShowSaveLibraryDialog = false;
+        _saveLibraryError = null;
+        _showSaveLibraryDialog = false;
     }
 }
