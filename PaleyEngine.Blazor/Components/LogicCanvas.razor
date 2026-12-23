@@ -49,7 +49,7 @@
                   ResizeMoved="ResizeMoved"
                   ResizeEnded="ResizeEnded"
                   CloseRequested="CloseRequested"
-                  DeleteAttributeRequested="DeleteAttributeRequested"
+                  DeleteLeafRequested="DeleteLeafRequested"
                   CanvasBoundsChanged="CanvasBoundsChanged"/>
     }
 
@@ -104,8 +104,7 @@
     public Guid OwnerNodeId { get; set; }
 
     [Parameter]
-    public EventCallback<Guid>
-        DeleteAttributeRequested { get; set; }
+    public EventCallback<Guid> DeleteLeafRequested { get; set; }
 
     private bool IsDropTarget =>
         Designer.DropTargetId == OwnerNodeId;
@@ -116,7 +115,7 @@
 
     private async Task DeleteLeaf(Guid id)
     {
-        await DeleteAttributeRequested.InvokeAsync(id);
+        await DeleteLeafRequested.InvokeAsync(id);
     }
 
     protected override async Task OnAfterRenderAsync(

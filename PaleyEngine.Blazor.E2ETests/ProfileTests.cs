@@ -660,4 +660,84 @@ public class ProfileTests(AspireFixture fixture) : PageTest
             Page.Locator(".profiles-container .profile-group"))
             .ToHaveCountAsync(2);
     }
+
+    [Fact]
+    public async Task DirtyQueryRejectsAttributeDropOntoProfiles()
+    {
+        // Open PaleyEngine.
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Execute the initial query.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Run", Exact = true })
+            .ClickAsync();
+
+        // Wait for the query result to appear.
+        await Expect(
+            Page.Locator(".status-bar"))
+            .ToContainTextAsync("Universe");
+
+        // Change the filter without rerunning the query.
+        // This makes the current query result stale.
+        await Page.Locator("#query-filter")
+            .SelectOptionAsync("One per household");
+
+        // Switch to Profiles.
+        await Page.Locator(".workspace-tabs")
+            .GetByRole(
+                AriaRole.Button,
+                new() { Name = "Profiles", Exact = true })
+            .ClickAsync();
+
+        // Find the Gender attribute in Explorer.
+        var attribute = Page
+            .Locator(".tree-drag-attribute")
+            .Filter(new() { HasText = "Gender" });
+
+        await Expect(attribute).ToBeVisibleAsync();
+
+        var profilesCanvas = Page
+            .Locator(".workspace-panel")
+            .Nth(1);
+
+        await Expect(profilesCanvas).ToBeVisibleAsync();
+
+        var source = await attribute.BoundingBoxAsync();
+        var target = await profilesCanvas.BoundingBoxAsync();
+
+        Assert.NotNull(source);
+        Assert.NotNull(target);
+
+        var startX = source.X + source.Width / 2;
+        var startY = source.Y + source.Height / 2;
+
+        var endX = target.X + target.Width / 2;
+        var endY = target.Y + target.Height / 2;
+
+        // Drag the Attribute over Profiles.
+        await Page.Mouse.MoveAsync(startX, startY);
+        await Page.Mouse.DownAsync();
+
+        await Page.Mouse.MoveAsync(
+            endX,
+            endY,
+            new() { Steps = 15 });
+
+        // A stale query must prohibit profiling.
+        await Expect(attribute)
+            .ToHaveClassAsync(
+                new System.Text.RegularExpressions.Regex(
+                    @"\bno-drop\b"));
+
+        // Release the Attribute over Profiles.
+        await Page.Mouse.UpAsync();
+
+        // No Profile group should have been created.
+        await Expect(
+            profilesCanvas.Locator(".profile-group"))
+            .ToHaveCountAsync(0);
+    }
 }

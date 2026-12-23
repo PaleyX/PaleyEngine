@@ -137,7 +137,7 @@
                                      ResizeEnded="EndResize"
                                      CloseRequested="DeleteNode"
                                      CanvasBoundsChanged="UpdateCanvasBounds"
-                                     DeleteAttributeRequested="DeleteAttribute" />
+                                     DeleteLeafRequested="DeleteLeaf" />
 
                     </div>
 
@@ -231,15 +231,20 @@
         }
     }
 
-    private void DeleteAttribute(Guid id)
+    /// <summary>
+    /// Removes an Attribute or Library reference from the Designer.
+    /// Does not delete the underlying saved Library.
+    /// </summary>
+    private void DeleteLeaf(Guid id)
     {
-        if (RootCanvas.RemoveAttribute(id))
+        if (RootCanvas.RemoveLeaf(id))
         {
             RefreshBounds();
         }
         else
         {
-            throw new UiException($"Cannot find attribute {id} to delete");
+            throw new UiException(
+                $"Cannot find leaf node {id} to delete");
         }
     }
 
