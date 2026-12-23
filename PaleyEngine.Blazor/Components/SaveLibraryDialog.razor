@@ -1,0 +1,110 @@
+﻿@if (Visible)
+{
+    <div class="dialog-backdrop">
+        <div class="dialog-window library-dialog-window">
+
+            <div class="dialog-header">
+                <span class="dialog-title">
+                    Save Library
+                </span>
+            </div>
+
+            <div class="library-dialog-content">
+
+                <div class="library-field">
+                    <label for="library-name">Name</label>
+
+                    <input id="library-name"
+                           type="text"
+                           maxlength="200"
+                           @bind="_name"
+                           @bind:event="oninput" />
+                </div>
+
+                <div class="library-field">
+                    <label for="library-notes">Notes</label>
+
+                    <textarea id="library-notes"
+                              rows="5"
+                              @bind="_notes"></textarea>
+                </div>
+                
+                @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+                {
+                    <div class="library-error" role="alert">
+                        @ErrorMessage
+                    </div>
+                }
+
+            </div>
+
+            <div class="dialog-footer">
+                <div class="dialog-buttons">
+
+                    <button class="dialog-ok"
+                            @onclick="Save"
+                            disabled="@string.IsNullOrWhiteSpace(_name)">
+                        Save
+                    </button>
+
+                    <button class="dialog-cancel"
+                            @onclick="Cancel">
+                        Cancel
+                    </button>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public bool Visible { get; set; }
+
+    /// <summary>
+    /// Optional error message displayed when saving fails.
+    /// </summary>
+    [Parameter]
+    public string? ErrorMessage { get; set; }
+
+    [Parameter]
+    public EventCallback<(string Name, string Notes)>
+        SaveRequested
+    { get; set; }
+
+    [Parameter]
+    public EventCallback CancelRequested { get; set; }
+
+    private string _name = "";
+    private string _notes = "";
+    private bool _wasVisible;
+
+    protected override void OnParametersSet()
+    {
+        if (Visible && !_wasVisible)
+        {
+            _name = "";
+            _notes = "";
+        }
+
+        _wasVisible = Visible;
+    }
+
+    private async Task Save()
+    {
+        var name = _name.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+            return;
+
+        await SaveRequested.InvokeAsync((name, _notes));
+    }
+
+    private async Task Cancel()
+    {
+        await CancelRequested.InvokeAsync();
+    }
+}

@@ -1,0 +1,98 @@
+﻿@inject LibraryService LibraryService
+
+@using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Services
+
+<div class="library-explorer">
+
+    <div class="library-search">
+        <input type="text"
+               placeholder="Search Libraries..."
+               @bind="_searchText"
+               @bind:event="oninput" />
+
+        <button title="Refresh Libraries"
+                @onclick="LoadLibrariesAsync">
+            ↻
+        </button>
+    </div>
+
+    <div class="library-list">
+
+        @if (_isLoading)
+        {
+            <div class="library-message">
+                Loading Libraries...
+            </div>
+        }
+        else if (_error is not null)
+        {
+            <div class="library-message library-error">
+                @_error
+            </div>
+        }
+        else if (!FilteredLibraries.Any())
+        {
+            <div class="library-message">
+                No Libraries found.
+            </div>
+        }
+        else
+        {
+            @foreach (var library in FilteredLibraries)
+            {
+                <div class="library-item"
+                     @key="library.Id"
+                     title="@library.Notes">
+
+                    <span class="library-icon">◆</span>
+
+                    <span class="library-name">
+                        @library.Name
+                    </span>
+
+                </div>
+            }
+        }
+
+    </div>
+
+</div>
+
+@code
+{
+    private List<LibraryDefinition> _libraries = [];
+    private string _searchText = "";
+    private string? _error;
+    private bool _isLoading;
+
+    private IEnumerable<LibraryDefinition> FilteredLibraries =>
+        _libraries.Where(library =>
+            library.Name.Contains(
+                _searchText,
+                StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadLibrariesAsync();
+    }
+
+    private async Task LoadLibrariesAsync()
+    {
+        _isLoading = true;
+        _error = null;
+
+        try
+        {
+            _libraries = await LibraryService.ListLibrariesAsync();
+        }
+        catch (Exception)
+        {
+            _error = "Unable to load Libraries.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}

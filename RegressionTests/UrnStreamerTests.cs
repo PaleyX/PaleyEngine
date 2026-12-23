@@ -1,4 +1,5 @@
-﻿using PaleyEngine;
+﻿using LegacyCode;
+using PaleyEngine;
 using PaleyEngine.Database;
 
 namespace RegressionTests;
@@ -18,8 +19,7 @@ public sealed class UrnStreamerTests(DatabaseFixture fixture)
     [InlineData("3")]
     [InlineData("4")]
     [InlineData("5")]
-    public void GetUrns_MatchesLegacyExporter(
-        string newspaper)
+    public void GetUrns_MatchesLegacyExporter(string newspaper)
     {
         var query = Tools.CreateDocument(
             Tools.Attr("Newspaper", newspaper));
@@ -35,8 +35,6 @@ public sealed class UrnStreamerTests(DatabaseFixture fixture)
         Assert.Equal(expected.Count, actual.Count);
 
         // Both implementations must return the same URNs.
-        // Order may differ because the algorithms enumerate
-        // different bitmap spaces.
         Assert.Equal(
             expected.OrderBy(x => x),
             actual.OrderBy(x => x));

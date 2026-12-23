@@ -20,4 +20,8 @@
     <EmbeddedResource Include="Xml\ValuesSchema.xsd" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\PaleyEngine.StorageManager\PaleyEngine.StorageManager.csproj" />
+  </ItemGroup>
+
 </Project>

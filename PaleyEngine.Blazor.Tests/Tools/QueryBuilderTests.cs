@@ -387,4 +387,89 @@ public sealed class QueryBuilderTests
 
         Assert.NotEqual(original, modified);
     }
+
+    [Fact]
+    public void BuildLibrary_ShouldGenerateLibraryDocument()
+    {
+        // Create a Designer canvas containing nested logic.
+        var canvas = new DesignCanvas();
+
+        var logic = new LogicNode
+        {
+            Type = "NOT",
+            Left = 100,
+            Top = 50,
+            Width = 300,
+            Height = 200
+        };
+
+        var attribute = new AttributeNode
+        {
+            Name = "Gender",
+            Left = 40,
+            Top = 60
+        };
+
+        attribute.SelectedValues.Add("Male");
+        attribute.SelectedValues.Add("Female");
+
+        logic.Canvas.AddAttribute(attribute);
+        canvas.AddNode(logic);
+
+        // Generate the Library XML.
+        var xml = _builder.BuildLibrary(canvas);
+
+        var document = XDocument.Parse(xml);
+
+        // Verify the Library wrapper and version.
+        Assert.Equal(
+            "Library",
+            document.Root?.Name.LocalName);
+
+        Assert.Equal(
+            "1.0",
+            document.Root?.Attribute("ver")?.Value);
+
+        Assert.Equal(
+            "PaleyEngine.Blazor",
+            document.Root?.Element("generator")?.Value);
+
+        // Libraries contain selection logic but no query filter.
+        Assert.NotNull(document.Root?.Element("selection"));
+        Assert.Null(document.Root?.Attribute("lev"));
+
+        // Verify nested Boolean logic.
+        var logicElement =
+            document.Descendants("logic").Single();
+
+        Assert.Equal(
+            "NOT",
+            logicElement.Attribute("type")?.Value);
+
+        // Verify that Designer layout information is preserved.
+        Assert.Equal("100", logicElement.Attribute("l")?.Value);
+        Assert.Equal("50", logicElement.Attribute("t")?.Value);
+        Assert.Equal("300", logicElement.Attribute("w")?.Value);
+        Assert.Equal("200", logicElement.Attribute("h")?.Value);
+
+        // Verify the nested attribute and its selected values.
+        var attr = logicElement.Element("attr");
+
+        Assert.NotNull(attr);
+
+        Assert.Equal(
+            "Gender",
+            attr.Attribute("id")?.Value);
+
+        Assert.Equal("40", attr.Attribute("l")?.Value);
+        Assert.Equal("60", attr.Attribute("t")?.Value);
+
+        Assert.Equal(
+            new[] { "Male", "Female" },
+            attr.Elements("value").Select(v => v.Value));
+
+        // The Library XML should not contain a Count element.
+        Assert.Empty(document.Descendants("Count"));
+    }
+
 }

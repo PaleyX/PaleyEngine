@@ -2,6 +2,7 @@
 @inject QueryRunner QueryRunner
 @inject QueryBuilder QueryBuilder
 @inject MetadataService MetadataService
+@inject LibraryService LibraryService
 @inject BusyState BusyState
 @inject UrnDownloadTicketStore UrnDownloadTicketStore
 @inject NavigationManager Navigation
@@ -46,6 +47,17 @@
                 @onclick='() => AddNode("NOT")'>
                 <Not />
                 <span>Not</span>
+            </button>
+
+            <div class="toolbar-separator"></div>
+
+            <button
+                class="library-button"
+                @onclick="SaveLibrary"
+                title="Save current Designer logic as a Library">
+
+                <span>Save Library</span>
+
             </button>
 
             <div class="toolbar-separator"></div>
@@ -119,12 +131,10 @@
 
     <div class="content-area">
 
-        <div class="tree-area">
-            <AttributeTree
-                DragStarted="BeginTreeAttributeDrag"
-                DragMoved="UpdateTreeAttributeDrag"
-                DragEnded="EndTreeAttributeDrag" />
-        </div>
+        <ExplorerPanel
+            DragStarted="BeginTreeAttributeDrag"
+            DragMoved="UpdateTreeAttributeDrag"
+            DragEnded="EndTreeAttributeDrag" />
 
         <div class="designer-area">
 
@@ -195,6 +205,12 @@
         AttributeName="@DialogAttributeName"
         CancelRequested="CloseValuesDialog"
         OkRequested="SaveValues" />
+    
+    <SaveLibraryDialog
+        Visible="ShowSaveLibraryDialog"
+        ErrorMessage="@SaveLibraryError"
+        SaveRequested="SaveLibraryDetails"
+        CancelRequested="CloseSaveLibraryDialog" />
 
     <StatusBar
         Result="QueryResult"
@@ -216,15 +232,6 @@
         gap: 8px;
 /*         padding: 8px;
  */    }
-
-    .tree-area {
-        width: 250px;
-        border: 1px solid #cfcfcf;
-        background: white;
-        overflow: auto;
-        margin: 8px 0 8px 8px;
-    }
-
 
     .designer-area {
         display: flex;
@@ -460,6 +467,8 @@
     private DesignCanvas RootCanvas => DesignerSession.RootCanvas;
 
     private bool ShowValuesDialog;
+    private bool ShowSaveLibraryDialog;
+    private string? SaveLibraryError;
     private string DialogAttributeName = "";
     private AttributeNode? EditingAttribute;
 
@@ -1342,5 +1351,59 @@
     protected override async Task OnInitializedAsync()
     {
         _filters.AddRange(await MetadataService.GetFiltersAsync());
+    }
+
+    /// <summary>
+    /// Opens the Save Library dialog and clears any previous error.
+    /// </summary>
+    private void SaveLibrary()
+    {
+        SaveLibraryError = null;
+        ShowSaveLibraryDialog = true;
+    }
+
+    /// <summary>
+    /// Saves the current Designer logic as a reusable Library.
+    /// Keeps the dialog open if saving fails.
+    /// </summary>
+    private async Task SaveLibraryDetails(
+        (string Name, string Notes) details)
+    {
+        SaveLibraryError = null;
+
+        try
+        {
+            // Generate the Library XML without the query filter.
+            var definition = QueryBuilder.BuildLibrary(RootCanvas);
+
+            // Save through the API.
+            await LibraryService.SaveLibraryAsync(
+                details.Name,
+                definition,
+                details.Notes);
+
+            // Close only after a successful save.
+            ShowSaveLibraryDialog = false;
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            SaveLibraryError =
+                "A Library with this name already exists.";
+        }
+        catch (Exception)
+        {
+            SaveLibraryError =
+                "Unable to save the Library. Please try again.";
+        }
+    }
+
+    /// <summary>
+    /// Closes the Save Library dialog and clears any error.
+    /// </summary>
+    private void CloseSaveLibraryDialog()
+    {
+        SaveLibraryError = null;
+        ShowSaveLibraryDialog = false;
     }
 }

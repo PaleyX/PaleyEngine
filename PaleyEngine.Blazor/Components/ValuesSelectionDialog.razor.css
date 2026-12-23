@@ -1,51 +1,12 @@
 /* CSS for ValuesSelectionDialog component */
 
-.dialog-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 1000000;
-    background: rgba(0,0,0,0.25);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
+/* Values Selection dialog dimensions */
 .dialog-window {
-    position: relative;
-    z-index: 1000001;
-    display: flex;
-    flex-direction: column;
-    background: white;
-    border: 4px solid #8c9eaf;
-    border-radius: 4px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
-    padding: 16px;
-    height: 550px;
     width: 800px;
-    max-width: 90vw;
-}
-
-/* Header */
-
-.dialog-header {
-    display: flex;
-    align-items: center;
-    min-height: 42px;
-    padding: 0 12px;
-    margin-bottom: 12px;
-    background: #edf2f7;
-    border-bottom: 1px solid #c5d0db;
-    border-radius: 2px;
-}
-
-.dialog-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #34495e;
+    height: 550px;
 }
 
 /* Toolbar */
-
 .values-toolbar {
     display: flex;
     align-items: center;
@@ -231,14 +192,6 @@
 
 /* Footer */
 
-.dialog-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 48px;
-    margin-top: 8px;
-}
-
 .values-summary {
     display: flex;
     align-items: center;
@@ -247,50 +200,4 @@
     font-size: 13px;
 }
 
-.dialog-buttons {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
 
-    .dialog-buttons button {
-        min-width: 80px;
-        height: 32px;
-        padding: 4px 14px;
-        border: 1px solid;
-        border-radius: 4px;
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: background 0.15s ease;
-    }
-
-    .dialog-buttons .dialog-ok {
-        background: #dcecfb;
-        border-color: #8bb5df;
-        color: #244b70;
-    }
-
-        .dialog-buttons .dialog-ok:hover:not(:disabled) {
-            background: #c7e0f7;
-        }
-
-    .dialog-buttons .dialog-cancel {
-        background: #f3f3f3;
-        border-color: #c8c8c8;
-        color: #444;
-    }
-
-        .dialog-buttons .dialog-cancel:hover {
-            background: #e5e5e5;
-        }
-
-    .dialog-buttons button:disabled {
-        opacity: 0.4;
-        cursor: not-allowed;
-    }
-
-    .dialog-buttons button:focus-visible {
-        outline: 2px solid #5b9bd5;
-        outline-offset: 2px;
-    }

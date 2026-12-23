@@ -1,0 +1,56 @@
+/* CSS for ExplorerPanel component */
+.explorer-panel {
+    display: flex;
+    flex-direction: column;
+    width: 250px;
+    min-height: 0;
+    border: 1px solid #cfcfcf;
+    background: white;
+    overflow: hidden;
+    margin: 8px 0 8px 8px;
+}
+
+.explorer-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.explorer-tabs {
+    display: flex;
+    flex-shrink: 0;
+    gap: 2px;
+    padding: 0 4px 3px;
+    background: #f3f5f7;
+    border-top: 1px solid #cfcfcf;
+}
+
+.explorer-tab {
+    flex: 0 0 auto;
+    padding: 3px 10px;
+    border: 1px solid transparent;
+    border-top: none;
+    border-radius: 0 0 3px 3px;
+    background: transparent;
+    color: #526579;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 18px;
+}
+
+    .explorer-tab:hover {
+        background: #e8eff7;
+    }
+
+    .explorer-tab.active {
+        background: white;
+        border-color: #cfcfcf;
+        color: #30465b;
+        font-weight: 600;
+    }
+
+.library-placeholder {
+    padding: 12px;
+    font-size: 13px;
+    color: #667788;
+}

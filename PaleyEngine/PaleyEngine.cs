@@ -1,4 +1,5 @@
 ﻿using PaleyEngine.Database;
+using PaleyEngine.StorageManager;
 using System.Xml.Linq;
 
 namespace PaleyEngine;
@@ -16,6 +17,8 @@ namespace PaleyEngine;
 public sealed class PaleyEngine
 {
     private readonly PaleyDatabase _database;
+    private readonly LibraryStore _libraryStore;
+
 
     /// <summary>
     /// Opens a PaleyEngine database.
@@ -37,6 +40,10 @@ public sealed class PaleyEngine
         }
 
         _database = new PaleyDatabase(databasePath);
+
+        // Library storage belongs to the currently opened bitmap database.
+        // The SQLite file is created lazily on first access.
+        _libraryStore = new LibraryStore(_database.DatabaseDirectory);
     }
 
     /// <summary>
@@ -128,6 +135,48 @@ public sealed class PaleyEngine
         ArgumentNullException.ThrowIfNull(result);
 
         return new UrnStreamer(_database).GetUrns(result);
+    }
+
+    /// <summary>
+    /// Saves a new library containing reusable query logic.
+    /// The library is stored alongside the current bitmap database.
+    /// </summary>
+    /// <param name="name">Unique library name.</param>
+    /// <param name="definition">XML containing the library logic.</param>
+    /// <param name="notes">Optional descriptive notes.</param>
+    /// <param name="user">The user creating the library.</param>
+    /// <returns>The unique identifier of the new library.</returns>
+    public Guid SaveLibrary(
+        string name,
+        string definition,
+        string? notes,
+        StorageUser user)
+    {
+        return _libraryStore.SaveLibrary(
+            name,
+            definition,
+            notes,
+            user);
+    }
+
+    /// <summary>
+    /// Retrieves a previously saved library by its unique identifier.
+    /// </summary>
+    /// <param name="id">The library identifier.</param>
+    /// <returns>The stored library, or null if it does not exist.</returns>
+    public StoredLibrary? GetLibrary(Guid id)
+    {
+        return _libraryStore.GetLibrary(id);
+    }
+
+    /// <summary>
+    /// Retrieves all libraries belonging to the current database,
+    /// ordered alphabetically by name.
+    /// </summary>
+    /// <returns>A read-only list of stored libraries.</returns>
+    public IReadOnlyList<StoredLibrary> ListLibraries()
+    {
+        return _libraryStore.ListLibraries();
     }
 
     /// <summary>
