@@ -17,10 +17,10 @@
         @foreach (var definition in _attributes
             .Where(x => string.IsNullOrWhiteSpace(x.Group)))
         {
-            <TreeAttributeDragItem Definition="definition"
-                                   DragStarted="DragStarted"
-                                   DragMoved="DragMoved"
-                                   DragEnded="DragEnded" />
+            <TreeLeafDragItem Item="@(new ExplorerAttribute(definition))"
+                              DragStarted="DragStarted"
+                              DragMoved="DragMoved"
+                              DragEnded="DragEnded" />
         }
 
         @* Named groups *@
@@ -54,10 +54,10 @@
                         @foreach (var definition in _attributes
                             .Where(x => x.Group == group))
                         {
-                            <TreeAttributeDragItem Definition="definition"
-                                                   DragStarted="DragStarted"
-                                                   DragMoved="DragMoved"
-                                                   DragEnded="DragEnded" />
+                            <TreeLeafDragItem Item="@(new ExplorerAttribute(definition))"
+                                              DragStarted="DragStarted"
+                                              DragMoved="DragMoved"
+                                              DragEnded="DragEnded" />
                         }
 
                     </div>
@@ -70,88 +70,20 @@
 
 </div>
 
-<style>
-    .attribute-tree {
-        padding: 6px;
-    }
-
-    .group-title {
-        font-weight: 600;
-        margin-top: 10px;
-        margin-bottom: 5px;
-        color: #2f3f4f;
-    }
-
-    .attribute-group {
-        margin-top: 0;
-    }
-
-    .attribute-group-header {
-        display: flex;
-        align-items: center;
-        width: 100%;
-        min-width: 0;
-        padding: 2px 6px;
-        border: none;
-        background: transparent;
-        color: #395874;
-        font-family: inherit;
-        font-size: 13px;
-        line-height: 18px;
-        font-weight: 600;
-        text-align: left;
-        cursor: pointer;
-    }
-
-        .attribute-group-header:hover {
-            background: #eef5fb;
-        }
-
-    .group-chevron {
-        flex-shrink: 0;
-        width: 18px;
-        color: #6e91aa;
-        font-size: 14px;
-        text-align: center;
-    }
-
-    .group-name {
-        min-width: 0;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-    }
-
-    .attribute-group-items {
-        padding-left: 12px;
-    }
-</style>
-
 @code
 {
-    private readonly List<AttributeDefinition>
-        _attributes = [];
-
-    private readonly List<string>
-        _groups = [];
-
-    private readonly HashSet<string>
-        _expandedGroups = [];
+    private readonly List<AttributeDefinition> _attributes = [];
+    private readonly List<string> _groups = [];
+    private readonly HashSet<string> _expandedGroups = [];
 
     [Parameter]
-    public EventCallback<TreeAttributeDragInfo>
-        DragStarted
-    { get; set; }
+    public EventCallback<TreeLeafDragInfo> DragStarted { get; set; }
 
     [Parameter]
-    public EventCallback<TreeAttributeDragInfo>
-        DragMoved
-    { get; set; }
+    public EventCallback<TreeLeafDragInfo> DragMoved { get; set; }
 
     [Parameter]
-    public EventCallback<TreeAttributeDragInfo>
-        DragEnded
-    { get; set; }
+    public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -160,8 +92,7 @@
 
         _groups.AddRange(
             _attributes
-                .Where(x =>
-                    !string.IsNullOrWhiteSpace(x.Group))
+                .Where(x => !string.IsNullOrWhiteSpace(x.Group))
                 .Select(x => x.Group!)
                 .Distinct());
     }

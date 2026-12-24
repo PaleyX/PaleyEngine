@@ -3,7 +3,7 @@
 <div class="explorer-panel">
 
     <div class="explorer-content">
-        @if (ActiveTab == "Attributes")
+        @if (_activeTab == "Attributes")
         {
             <AttributeTree DragStarted="DragStarted"
                            DragMoved="DragMoved"
@@ -11,18 +11,21 @@
         }
         else
         {
-            <LibraryExplorer />
+            <LibraryExplorer
+                DragStarted="DragStarted"
+                DragMoved="DragMoved"
+                DragEnded="DragEnded" />
         }
     </div>
 
     <div class="explorer-tabs">
-        <button class="explorer-tab @(ActiveTab == "Attributes" ? "active" : "")"
-                @onclick='() => ActiveTab = "Attributes"'>
+        <button class="explorer-tab @(_activeTab == "Attributes" ? "active" : "")"
+                @onclick='() => _activeTab = "Attributes"'>
             Attributes
         </button>
 
-        <button class="explorer-tab @(ActiveTab == "Libraries" ? "active" : "")"
-                @onclick='() => ActiveTab = "Libraries"'>
+        <button class="explorer-tab @(_activeTab == "Libraries" ? "active" : "")"
+                @onclick='() => _activeTab = "Libraries"'>
             Libraries
         </button>
     </div>
@@ -32,13 +35,13 @@
 @code
 {
     [Parameter]
-    public EventCallback<TreeAttributeDragInfo> DragStarted { get; set; }
+    public EventCallback<TreeLeafDragInfo> DragStarted { get; set; }
 
     [Parameter]
-    public EventCallback<TreeAttributeDragInfo> DragMoved { get; set; }
+    public EventCallback<TreeLeafDragInfo> DragMoved { get; set; }
 
     [Parameter]
-    public EventCallback<TreeAttributeDragInfo> DragEnded { get; set; }
+    public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
 
-    private string ActiveTab = "Attributes";
+    private string _activeTab = "Attributes";
 }

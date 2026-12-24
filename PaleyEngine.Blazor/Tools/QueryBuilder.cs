@@ -58,7 +58,9 @@ public sealed class QueryBuilder
         return document.ToString();
     }
 
-    public string BuildSignature(DesignCanvas canvas, string filter = "individuals")
+    public string BuildSignature(
+        DesignCanvas canvas,
+        string filter = "individuals")
     {
         var signature =
             new XElement(
@@ -77,7 +79,7 @@ public sealed class QueryBuilder
     private XElement BuildSignatureSelection(DesignCanvas canvas)
     {
         var nodes =
-            canvas.Nodes
+            canvas.DesignerNodes
                 .Select(BuildSignatureNode)
                 .OrderBy(
                     node => node.ToString(
@@ -89,7 +91,11 @@ public sealed class QueryBuilder
             nodes);
     }
 
-    private XElement BuildSignatureNode(ILogicNode node)
+    /// <summary>
+    /// Builds a signature node using exhaustive matching
+    /// over the supported Designer node types.
+    /// </summary>
+    private XElement BuildSignatureNode(DesignerNode node)
     {
         return node switch
         {
@@ -102,6 +108,18 @@ public sealed class QueryBuilder
                     BuildSignatureSelection(
                         logic.Canvas)),
 
+            DesignerLeaf leaf =>
+                BuildSignatureLeaf(leaf)
+        };
+    }
+
+    /// <summary>
+    /// Builds a signature for an Attribute or Library reference.
+    /// </summary>
+    private XElement BuildSignatureLeaf(DesignerLeaf leaf)
+    {
+        return leaf switch
+        {
             AttributeNode attribute =>
                 new XElement(
                     "attr",
@@ -114,9 +132,12 @@ public sealed class QueryBuilder
                                 "value",
                                 value))),
 
-            _ =>
-                throw new NotSupportedException(
-                    node.GetType().Name)
+            LibraryNode library =>
+                new XElement(
+                    "library",
+                    new XAttribute(
+                        "id",
+                        library.LibraryId))
         };
     }
 
@@ -124,28 +145,41 @@ public sealed class QueryBuilder
     {
         return new XElement(
             "selection",
-            canvas.Nodes.Select(
+            canvas.DesignerNodes.Select(
                 BuildNode));
     }
 
-    private XElement BuildNode(ILogicNode node)
+    /// <summary>
+    /// Builds XML for any supported Designer node.
+    /// </summary>
+    private XElement BuildNode(DesignerNode node)
     {
         return node switch
+        {
+            LogicNode logic =>
+                BuildLogic(logic),
+
+            DesignerLeaf leaf =>
+                BuildLeaf(leaf)
+        };
+    }
+
+    /// <summary>
+    /// Builds XML for a supported Designer leaf.
+    /// </summary>
+    private XElement BuildLeaf(DesignerLeaf leaf)
+    {
+        return leaf switch
         {
             AttributeNode attribute =>
                 BuildAttribute(attribute),
 
-            LogicNode logic =>
-                BuildLogic(logic),
-
-            _ =>
-                throw new NotSupportedException(
-                    node.GetType().Name)
+            LibraryNode library =>
+                BuildLibraryReference(library)
         };
     }
 
-    private XElement BuildLogic(
-        LogicNode node)
+    private XElement BuildLogic(LogicNode node)
     {
         return new XElement(
             "logic",
@@ -174,7 +208,7 @@ public sealed class QueryBuilder
                 "color",
                 "Green"),
 
-            node.Canvas.Nodes.Select(
+            node.Canvas.DesignerNodes.Select(
                 BuildNode));
     }
 
@@ -212,5 +246,19 @@ public sealed class QueryBuilder
                     new XElement(
                         "value",
                         value)));
+    }
+
+    /// <summary>
+    /// Serialises a reference to a saved Library.
+    /// The Library's logic is resolved by the engine,
+    /// rather than embedded in the query.
+    /// </summary>
+    private XElement BuildLibraryReference(LibraryNode library)
+    {
+        return new XElement(
+            "library",
+            new XAttribute("id", library.LibraryId),
+            new XAttribute("l", library.Left),
+            new XAttribute("t", library.Top));
     }
 }

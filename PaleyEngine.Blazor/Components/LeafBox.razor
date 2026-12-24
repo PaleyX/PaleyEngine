@@ -1,0 +1,216 @@
+﻿@inject IJSRuntime JS
+
+@using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Designer
+
+<div class="leaf-box @LeafTypeClass @(Designer?.CanDrop == false ? "no-drop" : "")" style="left:@($"{Leaf.Left}px");
+    top:@($"{Leaf.Top}px");
+    z-index:@Leaf.ZIndex;
+    @GhostStyle"
+     @ref="_leafBox"
+     @onmousedown="OnDragMouseDown"
+     @onmousemove="OnDragMouseMove"
+     @onmouseup="OnDragMouseUp"
+     @onpointerdown="OnPointerDown"
+     @onpointerup="OnPointerUp">
+
+    <button class="leaf-close @CloseTypeClass"
+            @onclick="Close"
+            @onclick:stopPropagation="true"
+            @onmousedown:stopPropagation="true"
+            @onpointerdown:stopPropagation="true">
+        ×
+    </button>
+
+    <div class="leaf-icon">
+
+        @if (Leaf is AttributeNode)
+        {
+            <!-- Existing Attribute icon -->
+            <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 20
+                c0-4 3-7 8-7
+                s8 3 8 7" />
+            </svg>
+        }
+        else if (Leaf is LibraryNode)
+        {
+            <!-- Library reference icon -->
+            <svg viewBox="0 0 24 24">
+                <path d="M4 5
+                h7
+                l2 2
+                h7
+                v12
+                H4
+                Z" />
+            </svg>
+        }
+
+    </div>
+
+    <div class="leaf-name @NameTypeClass"
+         title="@Leaf.Name">
+        @Leaf.Name
+    </div>
+
+    @if (Leaf is AttributeNode { SelectedValues.Count: > 0 } attribute)
+    {
+        <div class="leaf-details attribute-values">
+            @(attribute.SelectedValues.Count) values
+        </div>
+    }
+
+</div>
+
+@code
+{
+    [CascadingParameter]
+    public DesignerState Designer { get; set; } = null!;
+
+    [Parameter]
+    public LeafNode Leaf { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback<Guid> CloseRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseDragInfo> DragStarted { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseDragInfo> DragMoved { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> DragEnded { get; set; }
+
+    [Parameter]
+    public bool IsGhost { get; set; }
+
+    private ElementReference _leafBox;
+
+    /// <summary>
+    /// Identifies the concrete leaf type for styling and testing.
+    /// </summary>
+    private string LeafTypeClass => Leaf switch
+    {
+        AttributeNode => "attribute-box",
+        LibraryNode => "library-box",
+        _ => ""
+    };
+
+    /// <summary>
+    /// Preserves the existing Attribute close-button selector.
+    /// </summary>
+    private string CloseTypeClass => Leaf switch
+    {
+        AttributeNode => "attribute-close",
+        LibraryNode => "library-close",
+        _ => ""
+    };
+
+    /// <summary>
+    /// Preserves the existing Attribute name selector.
+    /// </summary>
+    private string NameTypeClass => Leaf switch
+    {
+        AttributeNode => "attribute-name",
+        LibraryNode => "library-name",
+        _ => ""
+    };
+
+    /// <summary>
+    /// Applies the visual effect used when dragging a ghost leaf.
+    /// </summary>
+    private string GhostStyle =>
+        IsGhost
+            ? "opacity:0.45; " +
+              "pointer-events:none; " +
+              "filter:drop-shadow(4px 4px 8px rgba(0,0,0,0.35));"
+            : "";
+
+    /// <summary>
+    /// Begins dragging a leaf node and records the
+    /// pointer offset within the box.
+    /// </summary>
+    private async Task OnDragMouseDown(MouseEventArgs e)
+    {
+        var bounds =
+            await JS.InvokeAsync<CanvasHitTestInfo>(
+                "logicCanvasGeometry.getBounds",
+                _leafBox);
+
+        await DragStarted.InvokeAsync(
+            new MouseDragInfo
+            {
+                Id = Leaf.Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY,
+
+                OffsetX =
+                    e.ClientX - bounds.Left,
+
+                OffsetY =
+                    e.ClientY - bounds.Top
+            });
+    }
+
+    /// <summary>
+    /// Updates the drag position.
+    /// </summary>
+    private async Task OnDragMouseMove(MouseEventArgs e)
+    {
+        await DragMoved.InvokeAsync(
+            new MouseDragInfo
+            {
+                Id = Leaf.Id,
+                ClientX = e.ClientX,
+                ClientY = e.ClientY
+            });
+    }
+
+    /// <summary>
+    /// Completes the drag operation.
+    /// </summary>
+    private async Task OnDragMouseUp(MouseEventArgs e)
+    {
+        await DragEnded.InvokeAsync(Leaf.Id);
+    }
+
+    /// <summary>
+    /// Captures pointer events while dragging.
+    /// </summary>
+    private async Task OnPointerDown(PointerEventArgs e)
+    {
+        await JS.InvokeVoidAsync(
+            "logicBoxCapture.capture",
+            _leafBox,
+            e.PointerId);
+    }
+
+    /// <summary>
+    /// Releases pointer capture.
+    /// </summary>
+    private async Task OnPointerUp(PointerEventArgs e)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.release",
+                _leafBox,
+                e.PointerId);
+        }
+        catch
+        {
+            // Ignore release errors if capture was already lost.
+        }
+    }
+
+    /// <summary>
+    /// Requests removal of this leaf from the Designer.
+    /// </summary>
+    private async Task Close()
+    {
+        await CloseRequested.InvokeAsync(Leaf.Id);
+    }
+}

@@ -101,4 +101,91 @@ public static class DragTools
 
         await page.Mouse.UpAsync();
     }
+
+    /// <summary>
+    /// Drags a saved Library from the Library Explorer
+    /// onto the root Designer canvas.
+    /// </summary>
+    public static async Task DragLibraryToDesignerAsync(
+        IPage page,
+        string libraryName)
+    {
+        var library = page
+            .Locator(".tree-drag-library")
+            .Filter(new()
+            {
+                HasText = libraryName
+            });
+
+        var designer = page
+            .Locator(".workspace-panel")
+            .First
+            .Locator(".query-canvas");
+
+        await Assertions.Expect(library)
+            .ToBeVisibleAsync();
+
+        await Assertions.Expect(designer)
+            .ToBeVisibleAsync();
+
+        var source = await library.BoundingBoxAsync();
+        var target = await designer.BoundingBoxAsync();
+
+        Assert.NotNull(source);
+        Assert.NotNull(target);
+
+        var startX = source.X + source.Width / 2;
+        var startY = source.Y + source.Height / 2;
+
+        var endX = target.X + target.Width / 2;
+        var endY = target.Y + target.Height / 2;
+
+        await page.Mouse.MoveAsync(startX, startY);
+        await page.Mouse.DownAsync();
+
+        await page.Mouse.MoveAsync(
+            endX,
+            endY,
+            new() { Steps = 15 });
+
+        await page.Mouse.UpAsync();
+    }
+
+    /// <summary>
+    /// Drags an existing Designer leaf into another canvas.
+    /// Supports both Attribute and Library nodes.
+    /// </summary>
+    public static async Task DragLeafAsync(
+        IPage page,
+        ILocator leaf,
+        ILocator targetCanvas)
+    {
+        await Assertions.Expect(leaf)
+            .ToBeVisibleAsync();
+
+        await Assertions.Expect(targetCanvas)
+            .ToBeVisibleAsync();
+
+        var source = await leaf.BoundingBoxAsync();
+        var target = await targetCanvas.BoundingBoxAsync();
+
+        Assert.NotNull(source);
+        Assert.NotNull(target);
+
+        var startX = source.X + source.Width / 2;
+        var startY = source.Y + source.Height / 2;
+
+        var endX = target.X + target.Width / 2;
+        var endY = target.Y + target.Height / 2;
+
+        await page.Mouse.MoveAsync(startX, startY);
+        await page.Mouse.DownAsync();
+
+        await page.Mouse.MoveAsync(
+            endX,
+            endY,
+            new() { Steps = 15 });
+
+        await page.Mouse.UpAsync();
+    }
 }

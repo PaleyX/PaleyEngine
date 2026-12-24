@@ -10,11 +10,10 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        canvas.AddNode(
-            new LogicNode
-            {
-                Type = "AND"
-            });
+        canvas.AddNode(new LogicNode
+        {
+            Type = "AND"
+        });
 
         Assert.Equal(1, canvas.NodeCount);
     }
@@ -31,9 +30,7 @@ public sealed class DesignCanvasTests
 
         canvas.AddNode(node);
 
-        var result = canvas.FindNode(node.Id);
-
-        Assert.Same(node, result);
+        Assert.Same(node, canvas.FindNode(node.Id));
     }
 
     [Fact]
@@ -52,13 +49,9 @@ public sealed class DesignCanvasTests
         };
 
         parent.Canvas.AddNode(child);
-
         canvas.AddNode(parent);
 
-        var result =
-            canvas.FindNode(child.Id);
-
-        Assert.Same(child, result);
+        Assert.Same(child, canvas.FindNode(child.Id));
     }
 
     [Fact]
@@ -66,25 +59,18 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        var result =
-            canvas.FindNode(Guid.NewGuid());
-
-        Assert.Null(result);
+        Assert.Null(canvas.FindNode(Guid.NewGuid()));
     }
 
     [Fact]
     public void RemoveNode_ShouldRemoveDirectChild()
     {
         var canvas = new DesignCanvas();
-
         var node = new LogicNode();
 
         canvas.AddNode(node);
 
-        var removed =
-            canvas.RemoveNode(node.Id);
-
-        Assert.True(removed);
+        Assert.True(canvas.RemoveNode(node.Id));
         Assert.Null(canvas.FindNode(node.Id));
         Assert.Equal(0, canvas.NodeCount);
     }
@@ -95,17 +81,12 @@ public sealed class DesignCanvasTests
         var canvas = new DesignCanvas();
 
         var parent = new LogicNode();
-
         var child = new LogicNode();
 
         parent.Canvas.AddNode(child);
-
         canvas.AddNode(parent);
 
-        var removed =
-            canvas.RemoveNode(child.Id);
-
-        Assert.True(removed);
+        Assert.True(canvas.RemoveNode(child.Id));
         Assert.Null(canvas.FindNode(child.Id));
         Assert.NotNull(canvas.FindNode(parent.Id));
     }
@@ -115,40 +96,30 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        var removed =
-            canvas.RemoveNode(Guid.NewGuid());
-
-        Assert.False(removed);
+        Assert.False(canvas.RemoveNode(Guid.NewGuid()));
     }
 
     [Fact]
     public void ExtractNode_ShouldReturnNode()
     {
         var canvas = new DesignCanvas();
-
         var node = new LogicNode();
 
         canvas.AddNode(node);
 
-        var extracted =
-            canvas.ExtractNode(node.Id);
-
-        Assert.Same(node, extracted);
+        Assert.Same(node, canvas.ExtractNode(node.Id));
     }
 
     [Fact]
     public void ExtractNode_ShouldRemoveNodeFromTree()
     {
         var canvas = new DesignCanvas();
-
         var node = new LogicNode();
 
         canvas.AddNode(node);
-
         canvas.ExtractNode(node.Id);
 
-        Assert.Null(
-            canvas.FindNode(node.Id));
+        Assert.Null(canvas.FindNode(node.Id));
     }
 
     [Fact]
@@ -156,65 +127,46 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        var result =
-            canvas.ExtractNode(Guid.NewGuid());
-
-        Assert.Null(result);
+        Assert.Null(canvas.ExtractNode(Guid.NewGuid()));
     }
 
     [Fact]
     public void IsDescendant_ShouldReturnTrue_ForDirectChild()
     {
         var parent = new LogicNode();
-
         var child = new LogicNode();
 
         parent.Canvas.AddNode(child);
 
         var root = new DesignCanvas();
 
-        Assert.True(
-            root.IsDescendant(
-                parent,
-                child.Id));
+        Assert.True(root.IsDescendant(parent, child.Id));
     }
 
     [Fact]
     public void IsDescendant_ShouldReturnTrue_ForNestedChild()
     {
         var parent = new LogicNode();
-
         var child = new LogicNode();
-
-        var grandChild =
-            new LogicNode();
+        var grandChild = new LogicNode();
 
         child.Canvas.AddNode(grandChild);
-
         parent.Canvas.AddNode(child);
 
         var root = new DesignCanvas();
 
-        Assert.True(
-            root.IsDescendant(
-                parent,
-                grandChild.Id));
+        Assert.True(root.IsDescendant(parent, grandChild.Id));
     }
 
     [Fact]
     public void IsDescendant_ShouldReturnFalse_ForUnrelatedNode()
     {
         var parent = new LogicNode();
-
-        var unrelated =
-            new LogicNode();
+        var unrelated = new LogicNode();
 
         var root = new DesignCanvas();
 
-        Assert.False(
-            root.IsDescendant(
-                parent,
-                unrelated.Id));
+        Assert.False(root.IsDescendant(parent, unrelated.Id));
     }
 
     [Fact]
@@ -222,26 +174,18 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        var andNode =
-            new LogicNode();
-
-        var orNode =
-            new LogicNode();
-
-        var notNode =
-            new LogicNode();
+        var andNode = new LogicNode();
+        var orNode = new LogicNode();
+        var notNode = new LogicNode();
 
         andNode.Canvas.AddNode(orNode);
 
         canvas.AddNode(andNode);
         canvas.AddNode(notNode);
 
-        var nodes =
-            canvas.Descendants()
-                .ToList();
+        var nodes = canvas.Descendants().ToList();
 
         Assert.Equal(3, nodes.Count);
-
         Assert.Contains(andNode, nodes);
         Assert.Contains(orNode, nodes);
         Assert.Contains(notNode, nodes);
@@ -252,40 +196,31 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        var parent =
-            new LogicNode
-            {
-                ZIndex = 10
-            };
+        var parent = new LogicNode
+        {
+            ZIndex = 10
+        };
 
-        var child =
-            new LogicNode
-            {
-                ZIndex = 20
-            };
+        var child = new LogicNode
+        {
+            ZIndex = 20
+        };
 
         parent.Canvas.AddNode(child);
-
         canvas.AddNode(parent);
 
-        Assert.Equal(
-            20,
-            canvas.MaxZIndex);
+        Assert.Equal(20, canvas.MaxZIndex);
     }
 
     [Fact]
     public void GetDepth_ShouldReturnZero_ForRootNode()
     {
         var canvas = new DesignCanvas();
-
-        var node =
-            new LogicNode();
+        var node = new LogicNode();
 
         canvas.AddNode(node);
 
-        Assert.Equal(
-            0,
-            canvas.GetDepth(node.Id));
+        Assert.Equal(0, canvas.GetDepth(node.Id));
     }
 
     [Fact]
@@ -293,19 +228,13 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        var parent =
-            new LogicNode();
-
-        var child =
-            new LogicNode();
+        var parent = new LogicNode();
+        var child = new LogicNode();
 
         parent.Canvas.AddNode(child);
-
         canvas.AddNode(parent);
 
-        Assert.Equal(
-            1,
-            canvas.GetDepth(child.Id));
+        Assert.Equal(1, canvas.GetDepth(child.Id));
     }
 
     [Fact]
@@ -313,22 +242,15 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        var parent =
-            new LogicNode();
-
-        var child =
-            new LogicNode();
-
-        var grandChild =
-            new LogicNode();
+        var parent = new LogicNode();
+        var child = new LogicNode();
+        var grandChild = new LogicNode();
 
         child.Canvas.AddNode(grandChild);
         parent.Canvas.AddNode(child);
         canvas.AddNode(parent);
 
-        Assert.Equal(
-            2,
-            canvas.GetDepth(grandChild.Id));
+        Assert.Equal(2, canvas.GetDepth(grandChild.Id));
     }
 
     [Fact]
@@ -336,9 +258,7 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        Assert.Equal(
-            -1,
-            canvas.GetDepth(Guid.NewGuid()));
+        Assert.Equal(-1, canvas.GetDepth(Guid.NewGuid()));
     }
 
     [Fact]
@@ -346,27 +266,11 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        canvas.AddNode(
-            new LogicNode
-            {
-                ZIndex = 5
-            });
+        canvas.AddNode(new LogicNode { ZIndex = 5 });
+        canvas.AddNode(new LogicNode { ZIndex = 20 });
+        canvas.AddNode(new LogicNode { ZIndex = 10 });
 
-        canvas.AddNode(
-            new LogicNode
-            {
-                ZIndex = 20
-            });
-
-        canvas.AddNode(
-            new LogicNode
-            {
-                ZIndex = 10
-            });
-
-        Assert.Equal(
-            20,
-            canvas.MaxZIndex);
+        Assert.Equal(20, canvas.MaxZIndex);
     }
 
     [Fact]
@@ -374,9 +278,7 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        Assert.Equal(
-            0,
-            canvas.MaxZIndex);
+        Assert.Equal(0, canvas.MaxZIndex);
     }
 
     [Fact]
@@ -384,18 +286,14 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        var attribute =
-            new AttributeNode
-            {
-                Name = "Age"
-            };
+        var attribute = new AttributeNode
+        {
+            Name = "Age"
+        };
 
         canvas.AddAttribute(attribute);
 
-        var removed =
-            canvas.RemoveAttribute(attribute.Id);
-
-        Assert.True(removed);
+        Assert.True(canvas.RemoveAttribute(attribute.Id));
         Assert.Empty(canvas.Attributes);
     }
 
@@ -404,11 +302,7 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        var removed =
-            canvas.RemoveAttribute(
-                Guid.NewGuid());
-
-        Assert.False(removed);
+        Assert.False(canvas.RemoveAttribute(Guid.NewGuid()));
     }
 
     [Fact]
@@ -416,83 +310,55 @@ public sealed class DesignCanvasTests
     {
         var root = new DesignCanvas();
 
-        var logicNode =
-            new LogicNode
-            {
-                Type = "NOT"
-            };
+        var logicNode = new LogicNode
+        {
+            Type = "NOT"
+        };
 
         root.AddNode(logicNode);
 
-        logicNode.Canvas.AddAttribute(
-            new AttributeNode
-            {
-                Name = "Age"
-            });
+        logicNode.Canvas.AddAttribute(new AttributeNode
+        {
+            Name = "Age"
+        });
 
-        Assert.Single(
-            logicNode.Canvas.Attributes);
-
-        Assert.Empty(
-            root.Attributes);
+        Assert.Single(logicNode.Canvas.Attributes);
+        Assert.Empty(root.Attributes);
     }
 
     [Fact]
     public void FindAttribute_ShouldReturnNestedAttribute()
     {
         var root = new DesignCanvas();
+        var node = new LogicNode();
 
-        var node =
-            new LogicNode();
+        var attribute = new AttributeNode
+        {
+            Name = "Age"
+        };
 
-        var attribute =
-            new AttributeNode
-            {
-                Name = "Age"
-            };
-
-        node.Canvas.AddAttribute(
-            attribute);
-
+        node.Canvas.AddAttribute(attribute);
         root.AddNode(node);
 
-        var result =
-            root.FindAttribute(
-                attribute.Id);
-
-        Assert.Same(
-            attribute,
-            result);
+        Assert.Same(attribute, root.FindAttribute(attribute.Id));
     }
 
     [Fact]
     public void RemoveAttribute_ShouldRemoveNestedAttribute()
     {
         var root = new DesignCanvas();
+        var node = new LogicNode();
 
-        var node =
-            new LogicNode();
+        var attribute = new AttributeNode
+        {
+            Name = "Age"
+        };
 
-        var attribute =
-            new AttributeNode
-            {
-                Name = "Age"
-            };
-
-        node.Canvas.AddAttribute(
-            attribute);
-
+        node.Canvas.AddAttribute(attribute);
         root.AddNode(node);
 
-        var removed =
-            root.RemoveAttribute(
-                attribute.Id);
-
-        Assert.True(removed);
-
-        Assert.Null(
-            root.FindAttribute(
-                attribute.Id));
+        Assert.True(root.RemoveAttribute(attribute.Id));
+        Assert.Null(root.FindAttribute(attribute.Id));
     }
 
     [Fact]
@@ -500,21 +366,14 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        var attribute =
-            new AttributeNode
-            {
-                Name = "Age"
-            };
+        var attribute = new AttributeNode
+        {
+            Name = "Age"
+        };
 
         canvas.AddAttribute(attribute);
 
-        var extracted =
-            canvas.ExtractAttribute(
-                attribute.Id);
-
-        Assert.Same(
-            attribute,
-            extracted);
+        Assert.Same(attribute, canvas.ExtractAttribute(attribute.Id));
     }
 
     [Fact]
@@ -522,19 +381,15 @@ public sealed class DesignCanvasTests
     {
         var canvas = new DesignCanvas();
 
-        var attribute =
-            new AttributeNode
-            {
-                Name = "Age"
-            };
+        var attribute = new AttributeNode
+        {
+            Name = "Age"
+        };
 
         canvas.AddAttribute(attribute);
+        canvas.ExtractAttribute(attribute.Id);
 
-        canvas.ExtractAttribute(
-            attribute.Id);
-
-        Assert.Empty(
-            canvas.Attributes);
+        Assert.Empty(canvas.Attributes);
     }
 
     [Fact]
@@ -542,49 +397,35 @@ public sealed class DesignCanvasTests
     {
         var root = new DesignCanvas();
 
-        var attribute =
-            new AttributeNode
-            {
-                Name = "Age"
-            };
+        var attribute = new AttributeNode
+        {
+            Name = "Age"
+        };
 
         root.AddAttribute(attribute);
 
-        var canvas =
-            root.FindAttributeCanvas(
-                attribute.Id);
-
         Assert.Same(
             root,
-            canvas);
+            root.FindAttributeCanvas(attribute.Id));
     }
 
     [Fact]
     public void FindAttributeCanvas_ShouldReturnNestedCanvas()
     {
         var root = new DesignCanvas();
+        var node = new LogicNode();
 
-        var node =
-            new LogicNode();
+        var attribute = new AttributeNode
+        {
+            Name = "Age"
+        };
 
-        var attribute =
-            new AttributeNode
-            {
-                Name = "Age"
-            };
-
-        node.Canvas.AddAttribute(
-            attribute);
-
+        node.Canvas.AddAttribute(attribute);
         root.AddNode(node);
-
-        var canvas =
-            root.FindAttributeCanvas(
-                attribute.Id);
 
         Assert.Same(
             node.Canvas,
-            canvas);
+            root.FindAttributeCanvas(attribute.Id));
     }
 
     [Fact]
@@ -592,10 +433,146 @@ public sealed class DesignCanvasTests
     {
         var root = new DesignCanvas();
 
-        var canvas =
-            root.FindAttributeCanvas(
-                Guid.NewGuid());
+        Assert.Null(
+            root.FindAttributeCanvas(Guid.NewGuid()));
+    }
 
-        Assert.Null(canvas);
+    // ---------------------------------------------------------
+    // Library node tests
+    // ---------------------------------------------------------
+
+    [Fact]
+    public void LibraryNode_CanBeAddedAndFound()
+    {
+        var canvas = new DesignCanvas();
+
+        var libraryId = Guid.NewGuid();
+
+        var library = new LibraryNode
+        {
+            Name = "Test Library",
+            LibraryId = libraryId
+        };
+
+        canvas.AddLeaf(library);
+
+        // The Library is stored in the canvas leaf collection.
+        Assert.Single(canvas.Leaves);
+        Assert.Contains(library, canvas.Leaves);
+
+        // The canvas node can be found by its own identifier.
+        Assert.Same(
+            library,
+            canvas.Find<LibraryNode>(library.Id));
+
+        // The reference to the saved Library is preserved.
+        Assert.Equal(libraryId, library.LibraryId);
+    }
+
+    [Fact]
+    public void LibraryNode_CanMoveBetweenNestedCanvases()
+    {
+        var root = new DesignCanvas();
+
+        var source = new LogicNode
+        {
+            Type = "AND"
+        };
+
+        var destination = new LogicNode
+        {
+            Type = "OR"
+        };
+
+        var library = new LibraryNode
+        {
+            Name = "Test Library",
+            LibraryId = Guid.NewGuid()
+        };
+
+        source.Canvas.AddLeaf(library);
+
+        root.AddNode(source);
+        root.AddNode(destination);
+
+        // Verify the original containing canvas.
+        Assert.Same(
+            source.Canvas,
+            root.FindCanvas<LibraryNode>(library.Id));
+
+        // Extract the Library reference.
+        var extracted = root.Extract<LibraryNode>(library.Id);
+
+        Assert.Same(library, extracted);
+        Assert.Empty(source.Canvas.Leaves);
+
+        // Move it into the destination canvas.
+        destination.Canvas.AddLeaf(extracted!);
+
+        Assert.Same(
+            destination.Canvas,
+            root.FindCanvas<LibraryNode>(library.Id));
+
+        // Moving the node must not change its Library reference.
+        Assert.Equal(
+            library.LibraryId,
+            extracted!.LibraryId);
+    }
+
+    [Fact]
+    public void LibraryNodes_CanReferenceSameLibrary()
+    {
+        var canvas = new DesignCanvas();
+
+        var libraryId = Guid.NewGuid();
+
+        var first = new LibraryNode
+        {
+            Name = "Shared Library",
+            LibraryId = libraryId
+        };
+
+        var second = new LibraryNode
+        {
+            Name = "Shared Library",
+            LibraryId = libraryId
+        };
+
+        canvas.AddLeaf(first);
+        canvas.AddLeaf(second);
+
+        // Each Designer node has an independent identity.
+        Assert.NotEqual(first.Id, second.Id);
+
+        // Both reference the same saved Library.
+        Assert.Equal(libraryId, first.LibraryId);
+        Assert.Equal(libraryId, second.LibraryId);
+
+        Assert.Equal(2, canvas.Leaves.Count);
+    }
+
+    [Fact]
+    public void DesignerNode_ShouldAcceptNestedDesignerLeaf()
+    {
+        var attribute = new AttributeNode
+        {
+            Name = "Age"
+        };
+
+        DesignerLeaf leaf = attribute;
+        DesignerNode node = leaf;
+
+        var name = node switch
+        {
+            LogicNode logic => logic.Type,
+
+            DesignerLeaf designerLeaf => designerLeaf switch
+            {
+                AttributeNode attr => attr.Name,
+                LibraryNode library => library.Name
+            }
+        };
+
+        Assert.Equal("Age", name);
     }
 }
