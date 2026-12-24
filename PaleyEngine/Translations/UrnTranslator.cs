@@ -14,6 +14,7 @@ internal static class UrnTranslator
     /// </summary>
     private const int SourceBlockBytes = 10_000;
 
+    //TODO: Only legacy?
     internal static byte[] BinaryPermToTemp(
         string sourcePath,
         string translationPath,
