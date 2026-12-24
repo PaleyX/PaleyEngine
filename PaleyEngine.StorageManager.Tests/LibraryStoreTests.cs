@@ -79,15 +79,13 @@ public class LibraryStoreTests
                 Environment.UserName);
 
             const string libraryName = "Test Library";
-            const string definition =
-                "<selection><attr id=\"Sex\" /></selection>";
             const string notes = "A test library";
 
             // Save the library. This should also initialise
             // the database automatically if it does not exist.
             var id = store.SaveLibrary(
                 libraryName,
-                definition,
+                LibraryDefinition,
                 notes,
                 user);
 
@@ -148,7 +146,7 @@ public class LibraryStoreTests
                     reader.GetString(1));
 
                 Assert.Equal(
-                    definition,
+                    LibraryDefinition,
                     reader.GetString(2));
 
                 Assert.Equal(
@@ -212,7 +210,7 @@ public class LibraryStoreTests
             // Save the original library.
             var originalId = store.SaveLibrary(
                 "Test Library",
-                "<selection />",
+                LibraryDefinition,
                 "Original library",
                 user);
 
@@ -225,7 +223,7 @@ public class LibraryStoreTests
             var exception = Assert.Throws<StorageManagerException>(() =>
                 store.SaveLibrary(
                     "test library",
-                    "<selection />",
+                    LibraryDefinition,
                     "Duplicate library",
                     user));
 
@@ -297,14 +295,12 @@ public class LibraryStoreTests
                 Environment.UserName);
 
             const string name = "Test Library";
-            const string definition =
-                "<selection><attr id=\"Sex\" /></selection>";
             const string notes = "A test library";
 
             // Save a library and retrieve it by its GUID.
             var id = store.SaveLibrary(
                 name,
-                definition,
+                LibraryDefinition,
                 notes,
                 user);
 
@@ -316,7 +312,7 @@ public class LibraryStoreTests
             // Verify its identity and saved content.
             Assert.Equal(id, library.Id);
             Assert.Equal(name, library.Name);
-            Assert.Equal(definition, library.Definition);
+            Assert.Equal(LibraryDefinition, library.Definition);
             Assert.Equal(notes, library.Notes);
 
             // Verify creator attribution.
@@ -394,19 +390,19 @@ public class LibraryStoreTests
             // Save libraries in deliberately unsorted order.
             var zebraId = store.SaveLibrary(
                 "Zebra",
-                "<selection><attr id=\"Z\" /></selection>",
+                LibraryDefinition,
                 "Zebra notes",
                 user);
 
             var appleId = store.SaveLibrary(
                 "apple",
-                "<selection><attr id=\"A\" /></selection>",
+                LibraryDefinition,
                 "Apple notes",
                 user);
 
             var mangoId = store.SaveLibrary(
                 "Mango",
-                "<selection><attr id=\"M\" /></selection>",
+                LibraryDefinition,
                 null,
                 user);
 
@@ -428,7 +424,7 @@ public class LibraryStoreTests
 
             // Verify that complete library data was retrieved.
             Assert.Equal(
-                "<selection><attr id=\"A\" /></selection>",
+                LibraryDefinition,
                 libraries[0].Definition);
 
             Assert.Equal(
@@ -500,4 +496,62 @@ public class LibraryStoreTests
             Directory.Delete(directory, recursive: true);
         }
     }
+
+    [Theory]
+    [InlineData("<Library>")]
+    [InlineData("<selection />")]
+    public void SaveLibrary_InvalidDefinition_DoesNotCreateDatabase(
+        string definition)
+    {
+        // Create an isolated temporary directory.
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            $"PaleyEngine_{Guid.NewGuid():N}");
+
+        Directory.CreateDirectory(directory);
+
+        try
+        {
+            var store = new LibraryStore(directory);
+
+            var user = new StorageUser(
+                Environment.UserName,
+                Environment.UserName);
+
+            var databasePath = Path.Combine(
+                directory,
+                "libraries.db");
+
+            // The database must not exist before saving.
+            Assert.False(File.Exists(databasePath));
+
+            // Invalid XML must be rejected at the storage boundary.
+            var exception = Assert.Throws<StorageManagerException>(() =>
+                store.SaveLibrary(
+                    "Invalid Library",
+                    definition,
+                    null,
+                    user));
+
+            Assert.Equal(
+                "Invalid Library XML definition.",
+                exception.Message);
+
+            // Validation must happen before Initialise().
+            // No SQLite database should have been created.
+            Assert.False(File.Exists(databasePath));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static string LibraryDefinition =>
+        """
+        <Library ver="1.0">
+            <generator>PaleyEngine.Blazor</generator>
+            <selection />
+        </Library>
+        """;
 }

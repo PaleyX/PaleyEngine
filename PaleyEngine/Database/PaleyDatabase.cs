@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Xml.Linq;
 using PaleyEngine.StorageManager;
+using PaleyEngine.Schemas;
 
 namespace PaleyEngine.Database;
 
@@ -169,7 +170,7 @@ internal class PaleyDatabase
 
             var document = XDocument.Load(pathname);
 
-            Tools.ValidateXml(document, "PaleyEngine.Xml.AttributesSchema.xsd");
+            SchemaValidator.ValidateXml(document, SchemaType.Attributes);
 
             var attributes = from a in document.Descendants("Attribute")
                              select new AttributeEntry(a);
@@ -191,7 +192,7 @@ internal class PaleyDatabase
 
             var document = XDocument.Load(pathname);
 
-            Tools.ValidateXml(document, "PaleyEngine.Xml.ValuesSchema.xsd");
+            SchemaValidator.ValidateXml(document, SchemaType.Values);
 
             var values = from e in document.Descendants("Value")
                          select
@@ -224,7 +225,7 @@ internal class PaleyDatabase
         {
             var document = XDocument.Load(DatabasePath);
 
-            Tools.ValidateXml(document, "PaleyEngine.Xml.InfoSchema.xsd");
+            SchemaValidator.ValidateXml(document, SchemaType.Info);
 
             BitmapLength = Tools.GetInfo<int>(document, "BitmapLength");
             BitmapVersion = Tools.GetInfo<string>(document, "BitmapVersion");

@@ -113,7 +113,13 @@ public sealed class LibraryEndpointTests : IDisposable
         var request = new
         {
             Name = "Test Library",
-            Definition = "<selection />",
+            definition =
+            """
+            <Library ver="1.0">
+                <generator>PaleyEngine.Blazor</generator>
+                <selection />
+            </Library>
+            """,
             Notes = "Created by API integration test"
         };
 
@@ -161,7 +167,13 @@ public sealed class LibraryEndpointTests : IDisposable
         var firstRequest = new
         {
             Name = "Test Library",
-            Definition = "<selection />",
+            definition =
+            """
+            <Library ver="1.0">
+                <generator>PaleyEngine.Blazor</generator>
+                <selection />
+            </Library>
+            """,
             Notes = "Original Library"
         };
 
@@ -179,7 +191,13 @@ public sealed class LibraryEndpointTests : IDisposable
         var duplicateRequest = new
         {
             Name = "test library",
-            Definition = "<selection />",
+            Definition =
+                """
+                <Library ver="1.0">
+                    <generator>PaleyEngine.Blazor</generator>
+                    <selection />
+                </Library>
+                """,
             Notes = "Duplicate Library"
         };
 

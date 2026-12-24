@@ -1,4 +1,5 @@
 ﻿using PaleyEngine.Database;
+using PaleyEngine.Schemas;
 using System.Diagnostics;
 using System.Xml.Linq;
 
@@ -22,9 +23,7 @@ internal sealed class Counter
 
     internal QueryResult Execute(XDocument document)
     {
-        Tools.ValidateXml(
-            document,
-            "PaleyEngine.Xml.CountSchema.xsd");
+        SchemaValidator.ValidateXml(document, SchemaType.Count);
 
         var countLevel =
             document.Root?.Attribute("lev")?.Value;
