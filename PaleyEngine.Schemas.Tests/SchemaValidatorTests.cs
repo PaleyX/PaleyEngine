@@ -1,6 +1,4 @@
-﻿using PaleyEngine.Schemas;
-using System.Data;
-using System.Xml.Linq;
+﻿using System.Xml.Linq;
 
 namespace PaleyEngine.Schemas.Tests;
 

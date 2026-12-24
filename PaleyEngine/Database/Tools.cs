@@ -1,9 +1,4 @@
-﻿using System.Collections.Concurrent;
-using System.Reflection;
-using System.Xml.Linq;
-using System.Xml.Schema;
-
-namespace PaleyEngine.Database;
+﻿namespace PaleyEngine.Database;
 
 /// <summary>
 /// Shared database utilities, including cached XML schema
