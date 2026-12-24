@@ -16,7 +16,7 @@ internal sealed class UrnStreamer
         ArgumentNullException.ThrowIfNull(result);
 
         using var stream = new FileStream(
-            _database.TempPerm,
+            _database.Info.TempPerm,
             FileMode.Open,
             FileAccess.Read,
             FileShare.Read);

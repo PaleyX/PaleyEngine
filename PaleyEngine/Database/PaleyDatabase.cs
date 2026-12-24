@@ -20,6 +20,10 @@ internal class PaleyDatabase
 
     private ValueEntry? _universe;
 
+    internal LibraryStore LibraryStore { get; }
+    internal DatabaseInfo Info { get; private set; } = null!;
+    private string DatabasePath { get; }
+
     internal PaleyDatabase(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -28,36 +32,10 @@ internal class PaleyDatabase
 
         LoadNewDatabase(path);
 
-        // counts for properties display
-        AttributeCount = _attributes.Count;
-        ValuesCount = _attributes.Sum(a => a.Value.Values.Count());
-        InfoCount = _attributes.Sum(a => a.Value.Values.Sum(v => v.Tally));
-
         // Library storage belongs to the currently opened bitmap database.
         // The SQLite file is created lazily on first access.
         LibraryStore = new LibraryStore(DatabaseDirectory);
     }
-
-    internal LibraryStore LibraryStore { get; }
-
-    internal int FileLength { get; private set; }
-    internal int BitmapLength { get; private set; }
-    internal string BitmapVersion { get; private set; }
-    public string DatabaseDescription { get; private set; }
-    internal string DatabaseVersion { get; private set; }
-    internal string DataFile { get; private set; }
-    internal int FileSplit { get; private set; }
-    internal int MaxPermUrn { get; private set; }
-    internal int MaxTempUrn { get; private set; }
-    internal string PermTemp { get; private set; }
-    internal string TempPerm { get; private set; }
-    internal string Indexer { get; private set; }
-
-    internal long AttributeCount { get; private set; }
-    internal long ValuesCount { get; private set; }
-    internal long InfoCount { get; private set; }
-
-    private string DatabasePath { get; }
 
     /// <summary>
     /// Directory containing the bitmap database and its associated files.
@@ -223,27 +201,13 @@ internal class PaleyDatabase
     {
         try
         {
-            var document = XDocument.Load(DatabasePath);
-
-            SchemaValidator.ValidateXml(document, SchemaType.Info);
-
-            BitmapLength = Tools.GetInfo<int>(document, "BitmapLength");
-            BitmapVersion = Tools.GetInfo<string>(document, "BitmapVersion");
-            DatabaseDescription = Tools.GetInfo<string>(document, "DatabaseDescription");
-            DatabaseVersion = Tools.GetInfo<string>(document, "DatabaseVersion");
-            DataFile = Tools.GetInfo<string>(document, "DataFile");
-            FileLength = Tools.GetInfo<int>(document, "FileLength");
-            FileSplit = Tools.GetInfo<int>(document, "FileSplit");
-            MaxPermUrn = Tools.GetInfo<int>(document, "MaxPermUrn");
-            MaxTempUrn = Tools.GetInfo<int>(document, "MaxTempUrn");
-            PermTemp = Tools.GetInfo<string>(document, "PermTemp");
-            TempPerm = Tools.GetInfo<string>(document, "TempPerm");
+            Info = DatabaseInfoReader.Read(DatabasePath);
 
             ValidateInfo();
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            throw new PaleyEngineException("Cannot get database info: " + e.Message);
+            throw new PaleyEngineException("Cannot get database info: " + ex.Message, ex);
         }
     }
 
@@ -266,17 +230,17 @@ internal class PaleyDatabase
             throw new PaleyEngineException("Cannot get directory name from: " + DatabasePath);
         }
 
-        DataFile = Tools.GetPath(DatabaseDirectory, DataFile);
-        PermTemp = Tools.GetPath(DatabaseDirectory, PermTemp);
-        TempPerm = Tools.GetPath(DatabaseDirectory, TempPerm);
+        Info.DataFile = Tools.GetPath(DatabaseDirectory, Info.DataFile);
+        Info.PermTemp = Tools.GetPath(DatabaseDirectory, Info.PermTemp);
+        Info.TempPerm = Tools.GetPath(DatabaseDirectory, Info.TempPerm);
 
-        if (FileSplit == 0)
+        if (Info.FileSplit == 0)
             throw new PaleyEngineException("Bad file split in info");
 
-        if (BitmapLength == 0)
+        if (Info.BitmapLength == 0)
             throw new PaleyEngineException("Bad bitmap length in info");
 
-        if (FileLength == 0)
+        if (Info.FileLength == 0)
             throw new PaleyEngineException("Bad file length in info");
     }
 }

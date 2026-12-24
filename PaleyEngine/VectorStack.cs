@@ -26,13 +26,7 @@ internal class VectorStack
             throw new PaleyEngineException($"Maximum query nesting depth ({MaxStackSize}) exceeded.");
         }
 
-        var vector = new BitVector
-            (
-                _database.DataFile,
-                _database.FileLength,
-                _database.FileSplit,
-                _database.BitmapLength
-            );
+        var vector = new BitVector(_database);
 
         if(logicType is LogicType.And or LogicType.Not)
         {

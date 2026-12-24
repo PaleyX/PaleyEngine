@@ -22,12 +22,12 @@ internal sealed class UrnExporter
 
         result.BitVector.DumpVector(tempSource.Pathname);
 
-        var length = new FileInfo(_database.PermTemp).Length;
+        var length = new FileInfo(_database.Info.PermTemp).Length;
 
         UrnTranslator.BinaryTempToPerm(
             tempSource.Pathname,
             tempObject.Pathname,
-            _database.TempPerm,
+            _database.Info.TempPerm,
             length);
 
         foreach (var urn in EnumerateUrns(tempObject.Pathname, result.SelectionCount))

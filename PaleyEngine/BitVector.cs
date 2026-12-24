@@ -32,7 +32,7 @@ internal sealed class BitVector
     }
 
     internal BitVector(PaleyDatabase database)
-        : this(database.DataFile, database.FileLength, database.FileSplit, database.BitmapLength)
+        : this(database.Info.DataFile, database.Info.FileLength, database.Info.FileSplit, database.Info.BitmapLength)
     {
     }
 

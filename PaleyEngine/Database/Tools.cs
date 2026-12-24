@@ -12,24 +12,6 @@ namespace PaleyEngine.Database;
 internal static class Tools
 {
     /// <summary>
-    /// Retrieves a named value from an XML document.
-    /// </summary>
-    internal static T GetInfo<T>(XDocument document, string name)
-    {
-        try
-        {
-            return (T)Convert.ChangeType(
-                document.Descendants(name).First().Value,
-                typeof(T));
-        }
-        catch
-        {
-            throw new PaleyEngineException(
-                "Cannot find element: " + name);
-        }
-    }
-
-    /// <summary>
     /// Returns the full path of an existing database file.
     /// </summary>
     internal static string GetPath(string directory, string filename)

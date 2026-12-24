@@ -117,7 +117,7 @@ internal sealed class Counter
         if (value == null)
             throw new PaleyEngineException($"Unable to locate filter: {countLevel}");
 
-        var vector = new BitVector(_database.DataFile, _database.FileLength, _database.FileSplit, _database.BitmapLength);
+        var vector = new BitVector(_database);
 
         vector.GetData(value);
 
