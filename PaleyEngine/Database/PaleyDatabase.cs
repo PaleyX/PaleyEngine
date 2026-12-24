@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Xml.Linq;
+using PaleyEngine.StorageManager;
 
 namespace PaleyEngine.Database;
 
@@ -13,7 +14,7 @@ namespace PaleyEngine.Database;
 /// </summary>
 internal class PaleyDatabase
 {
-    private readonly Dictionary<string, AttributeEntry> _attributes 
+    private readonly Dictionary<string, AttributeEntry> _attributes
         = new(StringComparer.OrdinalIgnoreCase);
 
     private ValueEntry? _universe;
@@ -30,7 +31,13 @@ internal class PaleyDatabase
         AttributeCount = _attributes.Count;
         ValuesCount = _attributes.Sum(a => a.Value.Values.Count());
         InfoCount = _attributes.Sum(a => a.Value.Values.Sum(v => v.Tally));
+
+        // Library storage belongs to the currently opened bitmap database.
+        // The SQLite file is created lazily on first access.
+        LibraryStore = new LibraryStore(DatabaseDirectory);
     }
+
+    internal LibraryStore LibraryStore { get; }
 
     internal int FileLength { get; private set; }
     internal int BitmapLength { get; private set; }

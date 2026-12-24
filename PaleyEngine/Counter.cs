@@ -150,6 +150,13 @@ internal sealed class Counter
                         ProcessLogicXml(element, logicType, vectorStack);
                     }
                     break;
+                case "library":
+                    {
+                        ProcessLibraryXml(element, logicType, vectorStack);
+                    }
+                    break;
+                default:
+                    throw new PaleyEngineException($"Unknown logic element: {element.Name.LocalName}");
             }
         }
     }
@@ -205,6 +212,16 @@ internal sealed class Counter
         //ShowAudit(new FcData.AuditEventArgs(FcData.AuditType.LogicEnd, type));
     }
 
+    private void ProcessLibraryXml(XElement libraryElement, LogicType logicType, VectorStack vectorStack)
+    {
+        Debug.Assert(libraryElement.Name.LocalName == "library");
+
+        // checked by xsd so know it isn't null
+        var id = libraryElement.Attribute("id")!.Value;
+
+        //_database.
+    }
+    
     private void ProcessAttributeXmlSimple(IEnumerable<XElement> elements, string attribute, VectorStack vectorStack)
     {
         Debug.Assert(elements != null);

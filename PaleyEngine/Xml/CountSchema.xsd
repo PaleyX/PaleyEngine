@@ -74,19 +74,16 @@
 		</xs:simpleContent>
 	</xs:complexType>
 
-	<!-- Library type - see Entity type-->
-	<xs:complexType name="libraryType">
-		<xs:simpleContent>
-			<xs:extension base="nonEmptyString">
-				<xs:attribute name="id" type="nonEmptyString" use="required" />
-				<xs:attribute name="lev" type="xs:string" use="required" />
-				<xs:attribute name="t" type="xs:double" use="required" />
-				<xs:attribute name="l" type="xs:double" use="required" />
-				<xs:attribute name="color" type="xs:string" />
-				<xs:attribute name="disabled" type="xs:boolean" use="optional" />
-			</xs:extension>
-		</xs:simpleContent>
-	</xs:complexType>
+  <!-- Library reference -->
+  <xs:complexType name="libraryType">
+    <xs:attribute name="id" type="nonEmptyString" use="required" />
+    <xs:attribute name="name" type="nonEmptyString" use="required" />
+    <xs:attribute name="l" type="xs:double" use="required" />
+    <xs:attribute name="t" type="xs:double" use="required" />
+    <xs:attribute name="lev" type="xs:string" use="optional" />
+    <xs:attribute name="color" type="xs:string" use="optional" />
+    <xs:attribute name="disabled" type="xs:boolean" use="optional" />
+  </xs:complexType>
 
 	<!-- Logic -->
 	<xs:group name="logicBlock">

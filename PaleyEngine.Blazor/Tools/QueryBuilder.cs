@@ -250,14 +250,16 @@ public sealed class QueryBuilder
 
     /// <summary>
     /// Serialises a reference to a saved Library.
-    /// The Library's logic is resolved by the engine,
-    /// rather than embedded in the query.
+    ///
+    /// The GUID identifies the Library; its name is included
+    /// for readability and debugging only.
     /// </summary>
     private XElement BuildLibraryReference(LibraryNode library)
     {
         return new XElement(
             "library",
             new XAttribute("id", library.LibraryId),
+            new XAttribute("name", library.Name),
             new XAttribute("l", library.Left),
             new XAttribute("t", library.Top));
     }

@@ -17,8 +17,6 @@ namespace PaleyEngine;
 public sealed class PaleyEngine
 {
     private readonly PaleyDatabase _database;
-    private readonly LibraryStore _libraryStore;
-
 
     /// <summary>
     /// Opens a PaleyEngine database.
@@ -40,10 +38,6 @@ public sealed class PaleyEngine
         }
 
         _database = new PaleyDatabase(databasePath);
-
-        // Library storage belongs to the currently opened bitmap database.
-        // The SQLite file is created lazily on first access.
-        _libraryStore = new LibraryStore(_database.DatabaseDirectory);
     }
 
     /// <summary>
@@ -152,7 +146,7 @@ public sealed class PaleyEngine
         string? notes,
         StorageUser user)
     {
-        return _libraryStore.SaveLibrary(
+        return _database.LibraryStore.SaveLibrary(
             name,
             definition,
             notes,
@@ -166,7 +160,7 @@ public sealed class PaleyEngine
     /// <returns>The stored library, or null if it does not exist.</returns>
     public StoredLibrary? GetLibrary(Guid id)
     {
-        return _libraryStore.GetLibrary(id);
+        return _database.LibraryStore.GetLibrary(id);
     }
 
     /// <summary>
@@ -176,7 +170,7 @@ public sealed class PaleyEngine
     /// <returns>A read-only list of stored libraries.</returns>
     public IReadOnlyList<StoredLibrary> ListLibraries()
     {
-        return _libraryStore.ListLibraries();
+        return _database.LibraryStore.ListLibraries();
     }
 
     /// <summary>
