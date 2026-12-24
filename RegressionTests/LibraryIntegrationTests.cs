@@ -81,8 +81,13 @@ public sealed class LibraryIntegrationTests
                 Environment.UserName);
 
             const string name = "Integration Test Library";
-            const string definition = "<selection />";
-            const string notes = "Created by regression test";
+            const string definition =
+                """
+                <Library ver="1.0">
+                    <generator>PaleyEngine.Blazor</generator>
+                    <selection />
+                </Library>
+                """; const string notes = "Created by regression test";
 
             // Save through PaleyEngine, not LibraryStore.
             var id = engine.SaveLibrary(

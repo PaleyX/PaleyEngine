@@ -1,4 +1,5 @@
 ﻿using PaleyEngine.Database;
+using PaleyEngine.Schemas;
 using System.Diagnostics;
 using System.Xml.Linq;
 
@@ -22,9 +23,7 @@ internal sealed class Counter
 
     internal QueryResult Execute(XDocument document)
     {
-        Tools.ValidateXml(
-            document,
-            "PaleyEngine.Xml.CountSchema.xsd");
+        SchemaValidator.ValidateXml(document, SchemaType.Count);
 
         var countLevel =
             document.Root?.Attribute("lev")?.Value;
@@ -118,7 +117,7 @@ internal sealed class Counter
         if (value == null)
             throw new PaleyEngineException($"Unable to locate filter: {countLevel}");
 
-        var vector = new BitVector(_database.DataFile, _database.FileLength, _database.FileSplit, _database.BitmapLength);
+        var vector = new BitVector(_database);
 
         vector.GetData(value);
 
@@ -150,6 +149,13 @@ internal sealed class Counter
                         ProcessLogicXml(element, logicType, vectorStack);
                     }
                     break;
+                case "library":
+                    {
+                        ProcessLibraryXml(element, logicType, vectorStack);
+                    }
+                    break;
+                default:
+                    throw new PaleyEngineException($"Unknown logic element: {element.Name.LocalName}");
             }
         }
     }
@@ -205,6 +211,41 @@ internal sealed class Counter
         //ShowAudit(new FcData.AuditEventArgs(FcData.AuditType.LogicEnd, type));
     }
 
+    private void ProcessLibraryXml(XElement libraryElement, LogicType logicType, VectorStack vectorStack)
+    {
+        Debug.Assert(libraryElement.Name.LocalName == "library");
+
+        try
+        {
+            // checked by xsd so know it isn't null
+            var id = libraryElement.Attribute("id")!.Value;
+
+            // id -> guid - the xsd has already validated it as a guid
+            var guid = Guid.Parse(id);
+
+            // get the library 
+            var library = _database.LibraryStore.GetLibrary(guid);
+            if (library is null)
+            {
+                throw new PaleyEngineException($"Cannot retrieve library: {guid}");
+            }
+
+            var logic = XDocument.Parse(library.Definition);
+
+            // Libraries are checked against the xsd when they are saved
+            // so we know these aren't null
+            var selection = logic.Element("Library")!.Element("selection")!;
+
+            vectorStack.Push(LogicType.And);
+            ParseAndCount(selection.Elements(), LogicType.And, vectorStack);
+            vectorStack.Pop(logicType);
+        }
+        catch (Exception e)
+        {
+            throw new PaleyEngineException("Error processing library", e);
+        }
+    }
+    
     private void ProcessAttributeXmlSimple(IEnumerable<XElement> elements, string attribute, VectorStack vectorStack)
     {
         Debug.Assert(elements != null);
@@ -217,129 +258,4 @@ internal sealed class Counter
             vectorStack.OrValue(value);
         }
     }
-
-    //private void DumpPerms(VectorStack vectorStack, string? keycode = null, string keycode2 = null)
-    //{
-    //    Debug.Assert(vectorStack.Size == 1);
-
-    //    // temp for now - will need a chosen path later
-    //    var path = Path.Combine(Path.GetDirectoryName(_database.DataFile), "PermDump.txt");
-
-    //    //TODO - write to CSV 
-
-    //    using var writer = new StreamWriter(path);
-    //    var vector = vectorStack.GetTopVector();
-
-    //    using TemporaryFile tempSource = new(),
-    //                        tempObject = new();
-
-    //    vector.DumpVector(tempSource.Pathname);
-
-    //    // Translate Temp 2 Perm
-    //    var length = new FileInfo(_database.PermTemp).Length;
-
-    //    //using (var translator = new UrnTranslator())
-    //    //{
-    //    //    translator.BinaryTempToPerm(tempSource.Pathname, tempObject.Pathname, _database.TempPerm, length);
-    //    //}
-    //    UrnTranslator.BinaryTempToPerm(tempSource.Pathname, tempObject.Pathname, _database.TempPerm, length);
-    //    //LegacyUrnTranslator.BinaryTempToPerm(tempSource.Pathname, tempObject.Pathname, _database.TempPerm, length);
-
-
-    //    var exported = CreateUrnsFromBitFile(writer, tempObject.Pathname, keycode, keycode2, vector.Tally());
-    //}
-
-    //private static int CreateUrnsFromBitFile(TextWriter writer, string dumpedPath, string keycode1, string keycode2, long expected)
-    //{
-    //    //Debug.Assert(HasCount());
-    //    var currentTally = 0;
-
-    //    using var stream = new FileStream(dumpedPath, FileMode.Open, FileAccess.Read, FileShare.None);
-    //    using var reader = new BinaryReader(stream);
-
-    //    var hasKeycode1 = !string.IsNullOrWhiteSpace(keycode1);
-    //    var hasKeycode2 = !string.IsNullOrWhiteSpace(keycode2);
-
-    //    //OnUrnExportProgress.Raise(this, new ProgressEventArgs(0, 100));
-
-    //    int urn = 0;
-    //    //int oldPercent = 0;
-
-    //    const int TOREAD = 2048;
-
-    //    for (; ; )
-    //    {
-    //        byte[] buffer = reader.ReadBytes(TOREAD);
-
-    //        for (int i = 0; i < buffer.Length; i++)
-    //        {
-    //            byte b = buffer[i];
-    //            int temp = 0;
-
-    //            while (b > 0)
-    //            {
-    //                if ((b & 1) > 0)
-    //                {
-    //                    long write = urn + temp;
-
-    //                    writer.Write(write.ToString());
-
-    //                    if (hasKeycode1)
-    //                    {
-    //                        writer.Write(keycode1);
-
-    //                        if (hasKeycode2)
-    //                        {
-    //                            writer.Write(keycode2);
-    //                        }
-    //                    }
-
-    //                    writer.WriteLine();
-    //                    ++currentTally;
-    //                }
-
-    //                b >>= 1;
-    //                ++temp;
-    //            }
-
-    //            urn += 8;
-    //        }
-
-    //        // progress
-    //        //if (currentTally > 0)
-    //        //{
-    //        //    int percent = (int)(((double)currentTally / (double)expected) * 100d);
-    //        //    if (percent != oldPercent)
-    //        //    {
-    //        //        OnUrnExportProgress.Raise(this, new ProgressEventArgs(percent, 100));
-    //        //        oldPercent = percent;
-    //        //    }
-    //        //}
-
-    //        if (buffer.Length < TOREAD)
-    //            break;
-    //    }
-
-    //    if (currentTally != expected)
-    //    {
-    //        throw new PaleyEngineException($"WARNING - Export didn't export all URNs. Exported {currentTally:N0} from {expected:N0}");
-    //        //OnStatusText.Raise(this, new TextInfoEventArgs(string.Format("WARNING - Export didn't export all URNs. Exported {0:N0} from {1:N0}", currentTally, expected)));
-    //    }
-
-    //    //OnUrnExportProgress.Raise(this, new ProgressEventArgs(100, 100));
-
-    //    return currentTally;
-    //}
-
-    ///// <summary>
-    ///// Is there a current count active
-    ///// </summary>
-    ///// <returns>true if a count is currently active</returns>
-    ////public bool HasCount()
-    //{
-    //    if (_VectorStack == null || _VectorStack.Size < 1)
-    //        return false;
-
-    //    return true;
-    //}
 }

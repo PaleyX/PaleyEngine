@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<xs:schema
+    id="CountSchema"
+    xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <!-- ================================================== -->
+  <!-- Shared selection definitions                       -->
+  <!-- ================================================== -->
+
+  <xs:include schemaLocation="SelectionSchema.xsd" />
+
+
+  <!-- ================================================== -->
+  <!-- Count-specific split types                         -->
+  <!-- ================================================== -->
+
+  <!-- Split types -->
+  <xs:simpleType name="enumSplitTypes">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="value" />
+      <xs:enumeration value="entity" />
+      <xs:enumeration value="library" />
+    </xs:restriction>
+  </xs:simpleType>
+
+
+  <!-- Split Attribute -->
+  <xs:complexType name="splitAttribute">
+
+    <xs:sequence minOccurs="1"
+                 maxOccurs="unbounded">
+
+      <xs:element name="value"
+                  type="nonEmptyString" />
+
+    </xs:sequence>
+
+    <xs:attribute name="id"
+                  type="nonEmptyString"
+                  use="required" />
+
+    <xs:attribute name="op"
+                  type="nonEmptyString"
+                  use="required" />
+
+    <xs:attribute name="lev"
+                  type="xs:string"
+                  use="required" />
+
+  </xs:complexType>
+
+
+  <!-- Split Entity -->
+  <xs:complexType name="splitEntity">
+
+    <xs:simpleContent>
+
+      <xs:extension base="nonEmptyString">
+
+        <xs:attribute name="id"
+                      type="nonEmptyString"
+                      use="required" />
+
+        <xs:attribute name="lev"
+                      type="xs:string"
+                      use="required" />
+
+      </xs:extension>
+
+    </xs:simpleContent>
+
+  </xs:complexType>
+
+
+  <!-- Split Library -->
+  <xs:complexType name="splitLibrary">
+
+    <xs:simpleContent>
+
+      <xs:extension base="nonEmptyString">
+
+        <xs:attribute name="id"
+                      type="nonEmptyString"
+                      use="required" />
+
+        <xs:attribute name="lev"
+                      type="xs:string"
+                      use="required" />
+
+      </xs:extension>
+
+    </xs:simpleContent>
+
+  </xs:complexType>
+
+
+  <!-- ================================================== -->
+  <!-- Count document                                     -->
+  <!-- ================================================== -->
+
+  <xs:element name="Count">
+
+    <xs:complexType>
+
+      <xs:sequence>
+
+        <xs:element name="generator"
+                    type="nonEmptyString"
+                    minOccurs="1"
+                    maxOccurs="1" />
+
+        <xs:element name="database"
+                    type="nonEmptyString"
+                    minOccurs="1"
+                    maxOccurs="1" />
+
+
+        <!-- Selection -->
+        <xs:element name="selection"
+                    minOccurs="1"
+                    maxOccurs="1">
+
+          <xs:complexType>
+            <xs:group ref="logicBlock" />
+          </xs:complexType>
+
+        </xs:element>
+
+
+        <!-- Splits -->
+        <xs:element name="splits"
+                    minOccurs="0"
+                    maxOccurs="1">
+
+          <xs:complexType>
+
+            <xs:sequence minOccurs="1"
+                         maxOccurs="unbounded">
+
+              <xs:element name="split">
+
+                <xs:complexType>
+
+                  <xs:choice minOccurs="1"
+                             maxOccurs="1">
+
+                    <xs:element name="attr"
+                                type="splitAttribute" />
+
+                    <xs:element name="entity"
+                                type="splitEntity" />
+
+                    <xs:element name="library"
+                                type="splitLibrary" />
+
+                  </xs:choice>
+
+                  <xs:attribute name="type"
+                                type="enumSplitTypes"
+                                use="required" />
+
+                  <xs:attribute name="qty"
+                                type="nonEmptyString"
+                                use="required" />
+
+                  <xs:attribute name="key"
+                                type="xs:string"
+                                use="required" />
+
+                  <xs:attribute name="key2"
+                                type="xs:string"
+                                use="optional" />
+
+                </xs:complexType>
+
+              </xs:element>
+
+            </xs:sequence>
+
+          </xs:complexType>
+
+        </xs:element>
+
+      </xs:sequence>
+
+
+      <!-- Count attributes -->
+      <xs:attribute name="lev"
+                    type="nonEmptyString"
+                    use="required" />
+
+      <xs:attribute name="ver"
+                    type="xs:string"
+                    use="required" />
+
+      <xs:attribute name="date"
+                    type="xs:string"
+                    use="required" />
+
+    </xs:complexType>
+
+  </xs:element>
+
+</xs:schema>

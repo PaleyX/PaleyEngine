@@ -1,5 +1,6 @@
 ﻿using PaleyEngine.Database;
 using System.Diagnostics;
+using PaleyEngine.Schemas;
 
 namespace PaleyEngine;
 
@@ -8,6 +9,8 @@ internal class VectorStack
     private readonly PaleyDatabase _database;
 
     private readonly Stack<BitVector> _stack;
+
+    private const int MaxStackSize = 64;
 
     internal VectorStack(PaleyDatabase database)
     {
@@ -19,13 +22,12 @@ internal class VectorStack
 
     internal void Push(LogicType logicType)
     {
-        var vector = new BitVector
-            (
-                _database.DataFile,
-                _database.FileLength,
-                _database.FileSplit,
-                _database.BitmapLength
-            );
+        if (Size >= MaxStackSize)
+        {
+            throw new PaleyEngineException($"Maximum query nesting depth ({MaxStackSize}) exceeded.");
+        }
+
+        var vector = new BitVector(_database);
 
         if(logicType is LogicType.And or LogicType.Not)
         {
@@ -43,7 +45,7 @@ internal class VectorStack
         _stack.Push(vector);
     }
 
-    internal void OrValue(ValueEntry value)
+    internal void OrValue(ValueInfo value)
     {
         Debug.Assert(Size >= 1);
         _stack.Peek().GetData(value);

@@ -1,57 +1,27 @@
-﻿using System.Reflection;
-using System.Xml;
-using System.Xml.Linq;
-using System.Xml.Schema;
+﻿namespace PaleyEngine.Database;
 
-namespace PaleyEngine.Database;
-
+/// <summary>
+/// Shared database utilities, including cached XML schema
+/// validation and database file handling.
+/// </summary>
 internal static class Tools
 {
-    internal static void ValidateXml(XDocument document, string schemaPath)
-    {
-        var a = Assembly.GetExecutingAssembly();
-
-        using var stream = a.GetManifestResourceStream(schemaPath);
-        if (stream is null)
-        {
-            throw new PaleyEngineException($"Cannot find schema resource: {schemaPath}");
-        }
-
-        var schemaSet = new XmlSchemaSet();
-        schemaSet.Add("", XmlReader.Create(stream));
-
-        document.Validate(schemaSet, SchemaValidationEventHandler);
-    }
-
-    private static void SchemaValidationEventHandler(object? sender, ValidationEventArgs e)
-    {
-        throw new PaleyEngineException("Schema validation error: " + e.Message);
-    }
-
-    internal static T GetInfo<T>(XDocument document, string name)
-    {
-        try
-        {
-            return (T)Convert.ChangeType(document.Descendants(name).First().Value, typeof(T));
-        }
-        catch
-        {
-            throw new PaleyEngineException("Cannot find element: " + name);
-        }
-    }
-
+    /// <summary>
+    /// Returns the full path of an existing database file.
+    /// </summary>
     internal static string GetPath(string directory, string filename)
     {
         ArgumentException.ThrowIfNullOrEmpty(directory);
         ArgumentException.ThrowIfNullOrEmpty(filename);
 
         var path = Path.Combine(directory, filename);
+
         if (!File.Exists(path))
         {
-            throw new FileNotFoundException($"File not found: {path}");
+            throw new FileNotFoundException(
+                $"File not found: {path}");
         }
 
         return path;
     }
 }
-

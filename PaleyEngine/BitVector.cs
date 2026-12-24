@@ -1,5 +1,6 @@
 ﻿using PaleyEngine.Database;
 using System.Diagnostics;
+using PaleyEngine.Schemas;
 
 namespace PaleyEngine;
 
@@ -32,7 +33,7 @@ internal sealed class BitVector
     }
 
     internal BitVector(PaleyDatabase database)
-        : this(database.DataFile, database.FileLength, database.FileSplit, database.BitmapLength)
+        : this(database.Info.DataFile, database.Info.FileLength, database.Info.FileSplit, database.Info.BitmapLength)
     {
     }
 
@@ -46,7 +47,7 @@ internal sealed class BitVector
         Array.Clear(_vector);
     }
 
-    internal void GetData(ValueEntry value)
+    internal void GetData(ValueInfo value)
     {
         GetData(value.Offset, value.Number);
     }

@@ -1,4 +1,7 @@
 ﻿using Microsoft.Data.Sqlite;
+using System.Xml;
+using System.Xml.Linq;
+using PaleyEngine.Schemas;
 
 namespace PaleyEngine.StorageManager;
 
@@ -32,6 +35,7 @@ public sealed class LibraryStore
         string? notes,
         StorageUser user)
     {
+        ValidateLibraryDefinition(definition);
         Initialise();
 
         var id = Guid.NewGuid();
@@ -102,6 +106,34 @@ public sealed class LibraryStore
         }
 
         return id;
+    }
+
+    /// <summary>
+    /// Validates a Library's XML definition before persistence.
+    /// Converts XML and schema validation failures into
+    /// StorageManager exceptions.
+    /// </summary>
+    private static void ValidateLibraryDefinition(string definition)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(definition);
+
+        try
+        {
+            var document = XDocument.Parse(
+                definition,
+                LoadOptions.None);
+
+            SchemaValidator.ValidateXml(
+                document,
+                SchemaType.Library);
+        }
+        catch (Exception ex) when (
+            ex is XmlException or SchemasException)
+        {
+            throw new StorageManagerException(
+                "Invalid Library XML definition.",
+                ex);
+        }
     }
 
     /// <summary>

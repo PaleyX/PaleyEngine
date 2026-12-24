@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<xs:schema
+    xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <!-- ================================================== -->
+  <!-- Shared simple types                                -->
+  <!-- ================================================== -->
+
+  <!-- Non-empty string -->
+  <xs:simpleType name="nonEmptyString">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- GUID in standard 8-4-4-4-12 format -->
+  <xs:simpleType name="guidType">
+    <xs:restriction base="xs:string">
+      <xs:pattern
+          value="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Logic types -->
+  <xs:simpleType name="enumLogicTypes">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="OR" />
+      <xs:enumeration value="AND" />
+      <xs:enumeration value="NOT" />
+    </xs:restriction>
+  </xs:simpleType>
+
+
+  <!-- ================================================== -->
+  <!-- Entity reference                                   -->
+  <!-- ================================================== -->
+
+  <xs:complexType name="entityType">
+    <xs:simpleContent>
+      <xs:extension base="nonEmptyString">
+        <xs:attribute name="id"
+                      type="nonEmptyString"
+                      use="required" />
+
+        <xs:attribute name="lev"
+                      type="xs:string"
+                      use="required" />
+
+        <xs:attribute name="t"
+                      type="xs:double"
+                      use="required" />
+
+        <xs:attribute name="l"
+                      type="xs:double"
+                      use="required" />
+
+        <xs:attribute name="color"
+                      type="xs:string" />
+
+        <xs:attribute name="disabled"
+                      type="xs:boolean"
+                      use="optional" />
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+
+  <!-- ================================================== -->
+  <!-- Library reference                                  -->
+  <!-- ================================================== -->
+
+  <!--
+        A Library is identified by its GUID.
+
+        The name is included for readability and debugging.
+        The engine resolves the Library using its GUID.
+
+        Position is mandatory because Library references
+        are also Designer elements.
+    -->
+
+  <xs:complexType name="libraryType">
+
+    <xs:attribute name="id"
+                  type="guidType"
+                  use="required" />
+
+    <xs:attribute name="name"
+                  type="nonEmptyString"
+                  use="required" />
+
+    <xs:attribute name="l"
+                  type="xs:double"
+                  use="required" />
+
+    <xs:attribute name="t"
+                  type="xs:double"
+                  use="required" />
+
+    <xs:attribute name="lev"
+                  type="xs:string"
+                  use="optional" />
+
+    <xs:attribute name="color"
+                  type="xs:string"
+                  use="optional" />
+
+    <xs:attribute name="disabled"
+                  type="xs:boolean"
+                  use="optional" />
+
+  </xs:complexType>
+
+
+  <!-- ================================================== -->
+  <!-- Recursive selection logic                          -->
+  <!-- ================================================== -->
+
+  <!--
+        Shared by Count and Library documents.
+
+        A selection can contain:
+          - Attributes
+          - Entities
+          - Library references
+          - Nested AND/OR/NOT logic
+
+        Nested logic uses this same group recursively.
+    -->
+
+  <xs:group name="logicBlock">
+
+    <xs:sequence>
+
+      <xs:choice minOccurs="0"
+                 maxOccurs="unbounded">
+
+        <!-- Attribute -->
+        <xs:element name="attr">
+
+          <xs:complexType>
+
+            <xs:sequence minOccurs="1"
+                         maxOccurs="unbounded">
+
+              <xs:element name="value"
+                          type="nonEmptyString" />
+
+            </xs:sequence>
+
+            <xs:attribute name="id"
+                          type="nonEmptyString"
+                          use="required" />
+
+            <xs:attribute name="op"
+                          type="nonEmptyString"
+                          use="required" />
+
+            <xs:attribute name="lev"
+                          type="xs:string"
+                          use="required" />
+
+            <xs:attribute name="t"
+                          type="xs:double"
+                          use="required" />
+
+            <xs:attribute name="l"
+                          type="xs:double"
+                          use="required" />
+
+            <xs:attribute name="color"
+                          type="xs:string" />
+
+            <xs:attribute name="disabled"
+                          type="xs:boolean"
+                          use="optional" />
+
+          </xs:complexType>
+
+        </xs:element>
+
+
+        <!-- Entity -->
+        <xs:element name="entity"
+                    type="entityType" />
+
+
+        <!-- Library -->
+        <xs:element name="library"
+                    type="libraryType" />
+
+
+        <!-- Nested logic -->
+        <xs:element name="logic">
+
+          <xs:complexType>
+
+            <xs:group ref="logicBlock" />
+
+            <xs:attribute name="type"
+                          type="enumLogicTypes"
+                          use="required" />
+
+            <xs:attribute name="l"
+                          type="xs:double"
+                          use="required" />
+
+            <xs:attribute name="t"
+                          type="xs:double"
+                          use="required" />
+
+            <xs:attribute name="w"
+                          type="xs:double"
+                          use="required" />
+
+            <xs:attribute name="h"
+                          type="xs:double"
+                          use="required" />
+
+            <xs:attribute name="color"
+                          type="nonEmptyString"
+                          use="required" />
+
+            <xs:attribute name="disabled"
+                          type="xs:boolean"
+                          use="optional" />
+
+            <xs:attribute name="usertitle"
+                          type="xs:string"
+                          use="optional" />
+
+          </xs:complexType>
+
+        </xs:element>
+
+      </xs:choice>
+
+    </xs:sequence>
+
+  </xs:group>
+
+</xs:schema>

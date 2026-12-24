@@ -6,6 +6,7 @@ using PaleyEngine.Api.Query;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using PaleyEngine.Api.Tests.Models;
 
 namespace PaleyEngine.Api.Tests;
 

@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
-using System.Xml.Linq;
+using PaleyEngine.StorageManager;
+using PaleyEngine.Schemas;
 
 namespace PaleyEngine.Database;
 
@@ -13,10 +14,14 @@ namespace PaleyEngine.Database;
 /// </summary>
 internal class PaleyDatabase
 {
-    private readonly Dictionary<string, AttributeEntry> _attributes 
+    private readonly Dictionary<string, AttributeEntry> _attributes
         = new(StringComparer.OrdinalIgnoreCase);
 
-    private ValueEntry? _universe;
+    private ValueInfo? _universe;
+
+    internal LibraryStore LibraryStore { get; }
+    internal DatabaseInfo Info { get; private set; } = null!;
+    private string DatabasePath { get; }
 
     internal PaleyDatabase(string path)
     {
@@ -26,30 +31,10 @@ internal class PaleyDatabase
 
         LoadNewDatabase(path);
 
-        // counts for properties display
-        AttributeCount = _attributes.Count;
-        ValuesCount = _attributes.Sum(a => a.Value.Values.Count());
-        InfoCount = _attributes.Sum(a => a.Value.Values.Sum(v => v.Tally));
+        // Library storage belongs to the currently opened bitmap database.
+        // The SQLite file is created lazily on first access.
+        LibraryStore = new LibraryStore(DatabaseDirectory);
     }
-
-    internal int FileLength { get; private set; }
-    internal int BitmapLength { get; private set; }
-    internal string BitmapVersion { get; private set; }
-    public string DatabaseDescription { get; private set; }
-    internal string DatabaseVersion { get; private set; }
-    internal string DataFile { get; private set; }
-    internal int FileSplit { get; private set; }
-    internal int MaxPermUrn { get; private set; }
-    internal int MaxTempUrn { get; private set; }
-    internal string PermTemp { get; private set; }
-    internal string TempPerm { get; private set; }
-    internal string Indexer { get; private set; }
-
-    internal long AttributeCount { get; private set; }
-    internal long ValuesCount { get; private set; }
-    internal long InfoCount { get; private set; }
-
-    private string DatabasePath { get; }
 
     /// <summary>
     /// Directory containing the bitmap database and its associated files.
@@ -62,14 +47,16 @@ internal class PaleyDatabase
     {
         foreach (var attribute in _attributes)
         {
-            if (!attribute.Value.IsSystem)
+            var info = attribute.Value.Info;
+
+            if (!info.IsSystem)
             {
                 yield return new AttributeDefinition
                 (
-                    attribute.Value.Id,
-                    attribute.Value.Description,
-                    attribute.Value.Group,
-                    attribute.Value.Type
+                    info.Id,
+                    info.Name,
+                    info.Group,
+                    info.Type
                 );
             }
         }
@@ -96,7 +83,7 @@ internal class PaleyDatabase
         ));
     }
 
-    internal IEnumerable<ValueEntry> GetValueEntries(string attributeName)
+    internal IEnumerable<ValueInfo> GetValueEntries(string attributeName)
     {
         if (!_attributes.TryGetValue(attributeName, out var attribute))
         {
@@ -122,14 +109,14 @@ internal class PaleyDatabase
         }
     }
 
-    internal ValueEntry GetUniverse()
+    internal ValueInfo GetUniverse()
     {
         _universe ??= GetValue("UNIVERSE", "EVERYBODY");
 
         return _universe;
     }
 
-    internal ValueEntry GetValue(string attributeName, string valueName)
+    internal ValueInfo GetValue(string attributeName, string valueName)
     {
         ArgumentException.ThrowIfNullOrEmpty(attributeName);
         ArgumentException.ThrowIfNullOrEmpty(valueName);
@@ -142,7 +129,7 @@ internal class PaleyDatabase
         return attribute.GetValue(valueName);
     }
 
-    internal ValueEntry? GetFilter(string filter)
+    internal ValueInfo? GetFilter(string filter)
     {
         // get attribute id
         var attribute = _attributes.FirstOrDefault(a => string.Compare(a.Key, "Filter", true) == 0);
@@ -154,25 +141,30 @@ internal class PaleyDatabase
 
     private void LoadAttributes()
     {
-        Debug.Assert(_attributes.Count == 0, "Attributes dictionary should be empty before loading attributes.");
+        Debug.Assert(
+            _attributes.Count == 0,
+            "Attributes dictionary should be empty before loading attributes.");
 
         try
         {
             var pathname = GetPath("attributes.lki");
 
-            var document = XDocument.Load(pathname);
+            // Load validated, strongly typed attribute metadata.
+            var attributes = XmlDataReader.ReadAttributes(pathname);
 
-            Tools.ValidateXml(document, "PaleyEngine.Xml.AttributesSchema.xsd");
+            // Create engine entries that manage their associated values.
+            foreach (var info in attributes)
+            {
+                var entry = new AttributeEntry(info);
 
-            var attributes = from a in document.Descendants("Attribute")
-                             select new AttributeEntry(a);
-
-            // Add the attributes to the dictionary
-            attributes.ToList().ForEach(a => _attributes.Add(a.Description, a));
+                _attributes.Add(info.Name, entry);
+            }
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            throw new PaleyEngineException("Cannot load attributes: " + e.Message, e);
+            throw new PaleyEngineException(
+                "Cannot load attributes: " + ex.Message,
+                ex);
         }
     }
 
@@ -182,32 +174,32 @@ internal class PaleyDatabase
         {
             var pathname = GetPath("values.lki");
 
-            var document = XDocument.Load(pathname);
+            // Load validated, strongly typed values.
+            var values = XmlDataReader.ReadValues(pathname);
 
-            Tools.ValidateXml(document, "PaleyEngine.Xml.ValuesSchema.xsd");
-
-            var values = from e in document.Descendants("Value")
-                         select
-                         (
-                            value: new ValueEntry(e),
-                            attributeId: Convert.ToInt32(e.Attribute("id")!.Value)
-                         );
-
+            // Build an ID-based lookup once, avoiding a linear
+            // attribute search for every value.
+            var attributesById = _attributes.Values
+                .ToDictionary(attribute => attribute.Info.Id);
 
             foreach (var value in values)
             {
-                var attribute = _attributes.FirstOrDefault(a => a.Value.Id == value.attributeId);
-                if (attribute.Key == null || attribute.Value == null)
+                if (!attributesById.TryGetValue(
+                        value.AttributeId,
+                        out var attribute))
                 {
-                    throw new PaleyEngineException($"Cannot find AttributeId {value.attributeId} loading values");
+                    throw new PaleyEngineException(
+                        $"Cannot find AttributeId {value.AttributeId} loading values");
                 }
 
-                attribute.Value.AddValue(value.value);
+                attribute.AddValue(value);
             }
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            throw new PaleyEngineException("Cannot load values: " + e.Message, e);
+            throw new PaleyEngineException(
+                "Cannot load values: " + ex.Message,
+                ex);
         }
     }
 
@@ -215,27 +207,12 @@ internal class PaleyDatabase
     {
         try
         {
-            var document = XDocument.Load(DatabasePath);
-
-            Tools.ValidateXml(document, "PaleyEngine.Xml.InfoSchema.xsd");
-
-            BitmapLength = Tools.GetInfo<int>(document, "BitmapLength");
-            BitmapVersion = Tools.GetInfo<string>(document, "BitmapVersion");
-            DatabaseDescription = Tools.GetInfo<string>(document, "DatabaseDescription");
-            DatabaseVersion = Tools.GetInfo<string>(document, "DatabaseVersion");
-            DataFile = Tools.GetInfo<string>(document, "DataFile");
-            FileLength = Tools.GetInfo<int>(document, "FileLength");
-            FileSplit = Tools.GetInfo<int>(document, "FileSplit");
-            MaxPermUrn = Tools.GetInfo<int>(document, "MaxPermUrn");
-            MaxTempUrn = Tools.GetInfo<int>(document, "MaxTempUrn");
-            PermTemp = Tools.GetInfo<string>(document, "PermTemp");
-            TempPerm = Tools.GetInfo<string>(document, "TempPerm");
-
+            Info = XmlDataReader.ReadInfo(DatabasePath);
             ValidateInfo();
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            throw new PaleyEngineException("Cannot get database info: " + e.Message);
+            throw new PaleyEngineException("Cannot get database info: " + ex.Message, ex);
         }
     }
 
@@ -258,17 +235,17 @@ internal class PaleyDatabase
             throw new PaleyEngineException("Cannot get directory name from: " + DatabasePath);
         }
 
-        DataFile = Tools.GetPath(DatabaseDirectory, DataFile);
-        PermTemp = Tools.GetPath(DatabaseDirectory, PermTemp);
-        TempPerm = Tools.GetPath(DatabaseDirectory, TempPerm);
+        Info.DataFile = Tools.GetPath(DatabaseDirectory, Info.DataFile);
+        Info.PermTemp = Tools.GetPath(DatabaseDirectory, Info.PermTemp);
+        Info.TempPerm = Tools.GetPath(DatabaseDirectory, Info.TempPerm);
 
-        if (FileSplit == 0)
+        if (Info.FileSplit == 0)
             throw new PaleyEngineException("Bad file split in info");
 
-        if (BitmapLength == 0)
+        if (Info.BitmapLength == 0)
             throw new PaleyEngineException("Bad bitmap length in info");
 
-        if (FileLength == 0)
+        if (Info.FileLength == 0)
             throw new PaleyEngineException("Bad file length in info");
     }
 }

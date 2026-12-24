@@ -1,0 +1,27 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="Xml\AttributesSchema.xsd" />
+    <None Remove="Xml\CountSchema.xsd" />
+    <None Remove="Xml\InfoSchema.xsd" />
+    <None Remove="Xml\LibrarySchema.xsd" />
+    <None Remove="Xml\SelectionSchema.xsd" />
+    <None Remove="Xml\ValuesSchema.xsd" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Xml\AttributesSchema.xsd" />
+    <EmbeddedResource Include="Xml\CountSchema.xsd" />
+    <EmbeddedResource Include="Xml\InfoSchema.xsd" />
+    <EmbeddedResource Include="Xml\LibrarySchema.xsd" />
+    <EmbeddedResource Include="Xml\SelectionSchema.xsd" />
+    <EmbeddedResource Include="Xml\ValuesSchema.xsd" />
+  </ItemGroup>
+
+</Project>

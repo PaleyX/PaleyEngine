@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<xs:schema
+  id="LibrarySchema"
+  xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <!-- Shared selection definitions -->
+  <xs:include schemaLocation="SelectionSchema.xsd" />
+
+  <!--
+        Saved Library definition.
+
+        A Library contains the same selection logic as a Count,
+        but does not have Count-specific metadata, filters or splits.
+    -->
+  <xs:element name="Library">
+
+    <xs:complexType>
+
+      <xs:sequence>
+
+        <!-- Application that generated the Library -->
+        <xs:element
+          name="generator"
+          type="nonEmptyString"
+          minOccurs="1"
+          maxOccurs="1" />
+
+        <!-- Complete selection logic -->
+        <xs:element
+          name="selection"
+          minOccurs="1"
+          maxOccurs="1">
+
+          <xs:complexType>
+            <xs:group ref="logicBlock" />
+          </xs:complexType>
+
+        </xs:element>
+
+      </xs:sequence>
+
+      <!-- Library XML format version -->
+      <xs:attribute
+        name="ver"
+        type="nonEmptyString"
+        use="required" />
+
+    </xs:complexType>
+
+  </xs:element>
+
+</xs:schema>
