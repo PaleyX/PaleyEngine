@@ -80,11 +80,12 @@ public static class DesignCanvasTraversal
         /// </summary>
         public DesignCanvas? FindCanvas(Guid id)
         {
-            if (canvas.Nodes.Any(node => node.Id == id))
+            if (canvas.LogicNodes.Any(node => node.Id == id) ||
+                canvas.Leaves.Any(leaf => leaf.Id == id))
             {
                 return canvas;
             }
-
+            
             foreach (var node in canvas.LogicNodes)
             {
                 var owner = FindCanvas(

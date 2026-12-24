@@ -38,17 +38,18 @@ public sealed class DesignCanvas
             .OfType<AttributeNode>();
 
     /// <summary>
-    /// All nodes belonging directly to this canvas.
+    /// Enumerates the supported Designer nodes belonging
+    /// directly to this canvas.
     ///
-    /// This currently retains ILogicNode for compatibility.
-    /// We will migrate it to DesignerNode separately.
+    /// The DesignerNode union restricts the result to Logic
+    /// nodes and the supported DesignerLeaf types.
     /// </summary>
-    public IEnumerable<ILogicNode> Nodes =>
+    public IEnumerable<DesignerNode> DesignerNodes =>
         _logicNodes
-            .Cast<ILogicNode>()
+            .Select(node => (DesignerNode)node)
             .Concat(
-                _leaves.Select(
-                    leaf => (ILogicNode)GetLeafNode(leaf)));
+                _leaves.Select(leaf => (DesignerNode)leaf));
+
 
     /// <summary>
     /// Returns the underlying LeafNode from a DesignerLeaf union.

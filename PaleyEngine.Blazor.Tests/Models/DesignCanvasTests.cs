@@ -456,9 +456,9 @@ public sealed class DesignCanvasTests
 
         canvas.AddLeaf(library);
 
-        // Libraries participate in normal canvas traversal.
+        // The Library is stored in the canvas leaf collection.
         Assert.Single(canvas.Leaves);
-        Assert.Contains(library, canvas.Nodes);
+        Assert.Contains(library, canvas.Leaves);
 
         // The canvas node can be found by its own identifier.
         Assert.Same(
