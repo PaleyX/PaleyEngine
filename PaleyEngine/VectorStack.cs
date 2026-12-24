@@ -9,6 +9,8 @@ internal class VectorStack
 
     private readonly Stack<BitVector> _stack;
 
+    private const int MaxStackSize = 64;
+
     internal VectorStack(PaleyDatabase database)
     {
         _database = database;
@@ -19,6 +21,11 @@ internal class VectorStack
 
     internal void Push(LogicType logicType)
     {
+        if (Size >= MaxStackSize)
+        {
+            throw new PaleyEngineException($"Maximum query nesting depth ({MaxStackSize}) exceeded.");
+        }
+
         var vector = new BitVector
             (
                 _database.DataFile,
