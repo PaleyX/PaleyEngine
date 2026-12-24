@@ -568,39 +568,15 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
     }
 
     /// <summary>
-    /// Completes dragging a leaf node between Designer canvases.
-    /// Supports both Attributes and Library references.
+    /// Moves an existing Attribute or Library reference between
+    /// Designer canvases, preserving its identity and properties.
     /// </summary>
     private void EndLeafDrag(ILeafNode leaf)
     {
-        if (leaf is not LeafNode node)
-        {
-            throw new NotSupportedException(leaf.GetType().Name);
-        }
+        // Extract the original union from its containing canvas.
+        var extracted = rootCanvas.ExtractLeaf(leaf.Id);
 
-        EndLeafDrag(node);
-    }
-
-    /// <summary>
-    /// Moves a leaf node between Designer canvases,
-    /// preserving its identity and type-specific properties.
-    /// </summary>
-    private void EndLeafDrag(LeafNode leaf)
-    {
-        // Find the canvas currently containing this leaf.
-        var sourceCanvas =
-            rootCanvas.FindCanvas<LeafNode>(leaf.Id);
-
-        if (sourceCanvas is null)
-        {
-            return;
-        }
-
-        // Extract the existing object rather than creating a copy.
-        var extractedLeaf =
-            sourceCanvas.Extract<LeafNode>(leaf.Id);
-
-        if (extractedLeaf is null)
+        if (extracted is null)
         {
             return;
         }
@@ -610,24 +586,34 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
         var canvasBounds =
             _canvasBounds[_lastDropTargetId!.Value];
 
-        extractedLeaf.Left = Math.Max(
+        // The union contains either an AttributeNode or LibraryNode.
+        // Both inherit the positioning properties from LeafNode.
+        var node = extracted.Value switch
+        {
+            AttributeNode attribute => (LeafNode)attribute,
+            LibraryNode library => library
+        };
+
+        node.Left = Math.Max(
             0,
             (int)(
                 _lastDragX -
                 canvasBounds.Left -
                 _attributeOffsetX));
 
-        extractedLeaf.Top = Math.Max(
+        node.Top = Math.Max(
             0,
             (int)(
                 _lastDragY -
                 canvasBounds.Top -
                 _attributeOffsetY));
 
-        targetCanvas.AddLeaf(extractedLeaf);
+        // Reinsert the original union, not a converted LeafNode.
+        targetCanvas.AddLeaf(extracted.Value);
 
         RefreshBounds();
     }
+
 
     /// <summary>
     /// Returns the canvas selected as the final drop target.
@@ -655,11 +641,19 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
 
         var leaf = CreateLeaf(info);
 
-        leaf.Left = (int)(info.ClientX - info.OffsetX);
-        leaf.Top = (int)(info.ClientY - info.OffsetY);
-        leaf.ZIndex = 100000;
+        var node = leaf switch
+        {
+            AttributeNode attribute => (LeafNode)attribute,
+            LibraryNode library => library,
+            null => throw new InvalidOperationException(
+                "DesignerLeaf contains no node.")
+        };
 
-        state.GhostLeaf = leaf;
+        node.Left = (int)(info.ClientX - info.OffsetX);
+        node.Top = (int)(info.ClientY - info.OffsetY);
+        node.ZIndex = 100000;
+
+        state.GhostLeaf = node;
     }
 
     /// <summary>
@@ -740,34 +734,44 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
         // Create the appropriate leaf using our C# 15 union.
         var leaf = CreateLeaf(info);
 
-        leaf.Left = Math.Max(
+        var node = leaf switch
+        {
+            AttributeNode attribute => (LeafNode)attribute,
+            LibraryNode library => library,
+            null => throw new InvalidOperationException(
+                "DesignerLeaf contains no node.")
+        };
+        
+        node.Left = Math.Max(
             0,
             (int)(
                 dragInfo.ClientX -
                 canvasBounds.Left -
                 dragInfo.OffsetX));
 
-        leaf.Top = Math.Max(
+        node.Top = Math.Max(
             0,
             (int)(
                 dragInfo.ClientY -
                 canvasBounds.Top -
                 dragInfo.OffsetY));
 
-        leaf.ZIndex = targetCanvas.MaxZIndex + 1;
+        node.ZIndex = targetCanvas.MaxZIndex + 1;
 
         targetCanvas.AddLeaf(leaf);
 
         CancelTreeLeafDrag();
         RefreshBounds();
 
-        return leaf;
+        return node;
     }
 
     /// <summary>
-    /// Creates a Designer leaf from an Explorer item.
+    /// Creates a supported Designer leaf from an Explorer item.
+    /// The return type restricts the result to the leaf types
+    /// declared in the DesignerLeaf union.
     /// </summary>
-    private static LeafNode CreateLeaf(TreeLeafDragInfo info)
+    private static DesignerLeaf CreateLeaf(TreeLeafDragInfo info)
     {
         return info.Item switch
         {
@@ -783,5 +787,4 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
             }
         };
     }
-
 }

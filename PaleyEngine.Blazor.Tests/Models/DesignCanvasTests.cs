@@ -550,4 +550,29 @@ public sealed class DesignCanvasTests
 
         Assert.Equal(2, canvas.Leaves.Count);
     }
+
+    [Fact]
+    public void DesignerNode_ShouldAcceptNestedDesignerLeaf()
+    {
+        var attribute = new AttributeNode
+        {
+            Name = "Age"
+        };
+
+        DesignerLeaf leaf = attribute;
+        DesignerNode node = leaf;
+
+        var name = node switch
+        {
+            LogicNode logic => logic.Type,
+
+            DesignerLeaf designerLeaf => designerLeaf switch
+            {
+                AttributeNode attr => attr.Name,
+                LibraryNode library => library.Name
+            }
+        };
+
+        Assert.Equal("Age", name);
+    }
 }
