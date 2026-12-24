@@ -5,17 +5,17 @@ using System.Xml.Serialization;
 namespace PaleyEngine.Schemas;
 
 /// <summary>
-/// Loads, validates and deserialises a bitmap database's Info XML.
+/// Loads, validates and deserialises an Attributes XML document.
 /// </summary>
-public static class DatabaseInfoReader
+public static class AttributesReader
 {
     private static readonly XmlSerializer Serializer =
-        new(typeof(DatabaseInfo));
+        new(typeof(AttributesDocument));
 
     /// <summary>
-    /// Reads an Info XML file and returns its typed contents.
+    /// Reads an attributes.lki file and returns its attributes.
     /// </summary>
-    public static DatabaseInfo Read(string path)
+    public static IReadOnlyList<AttributeInfo> Read(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
@@ -23,15 +23,18 @@ public static class DatabaseInfoReader
         {
             var document = XDocument.Load(path);
 
-            // Validate against the embedded Info schema.
+            // Validate against the embedded Attributes schema.
             SchemaValidator.ValidateXml(
                 document,
-                SchemaType.Info);
+                SchemaType.Attributes);
 
             // Deserialise the validated document.
             using var reader = document.CreateReader();
 
-            return (DatabaseInfo)Serializer.Deserialize(reader)!;
+            var result =
+                (AttributesDocument)Serializer.Deserialize(reader)!;
+
+            return result.Attributes;
         }
         catch (Exception ex) when (
             ex is XmlException
@@ -39,7 +42,7 @@ public static class DatabaseInfoReader
                 or SchemasException)
         {
             throw new SchemasException(
-                $"Cannot read database Info XML: {path}",
+                $"Cannot read Attributes XML: {path}",
                 ex);
         }
     }

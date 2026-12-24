@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using System.Xml.Linq;
 using PaleyEngine.StorageManager;
 using PaleyEngine.Schemas;
 
@@ -18,7 +17,7 @@ internal class PaleyDatabase
     private readonly Dictionary<string, AttributeEntry> _attributes
         = new(StringComparer.OrdinalIgnoreCase);
 
-    private ValueEntry? _universe;
+    private ValueInfo? _universe;
 
     internal LibraryStore LibraryStore { get; }
     internal DatabaseInfo Info { get; private set; } = null!;
@@ -48,14 +47,16 @@ internal class PaleyDatabase
     {
         foreach (var attribute in _attributes)
         {
-            if (!attribute.Value.IsSystem)
+            var info = attribute.Value.Info;
+
+            if (!info.IsSystem)
             {
                 yield return new AttributeDefinition
                 (
-                    attribute.Value.Id,
-                    attribute.Value.Description,
-                    attribute.Value.Group,
-                    attribute.Value.Type
+                    info.Id,
+                    info.Name,
+                    info.Group,
+                    info.Type
                 );
             }
         }
@@ -82,7 +83,7 @@ internal class PaleyDatabase
         ));
     }
 
-    internal IEnumerable<ValueEntry> GetValueEntries(string attributeName)
+    internal IEnumerable<ValueInfo> GetValueEntries(string attributeName)
     {
         if (!_attributes.TryGetValue(attributeName, out var attribute))
         {
@@ -108,14 +109,14 @@ internal class PaleyDatabase
         }
     }
 
-    internal ValueEntry GetUniverse()
+    internal ValueInfo GetUniverse()
     {
         _universe ??= GetValue("UNIVERSE", "EVERYBODY");
 
         return _universe;
     }
 
-    internal ValueEntry GetValue(string attributeName, string valueName)
+    internal ValueInfo GetValue(string attributeName, string valueName)
     {
         ArgumentException.ThrowIfNullOrEmpty(attributeName);
         ArgumentException.ThrowIfNullOrEmpty(valueName);
@@ -128,7 +129,7 @@ internal class PaleyDatabase
         return attribute.GetValue(valueName);
     }
 
-    internal ValueEntry? GetFilter(string filter)
+    internal ValueInfo? GetFilter(string filter)
     {
         // get attribute id
         var attribute = _attributes.FirstOrDefault(a => string.Compare(a.Key, "Filter", true) == 0);
@@ -140,25 +141,30 @@ internal class PaleyDatabase
 
     private void LoadAttributes()
     {
-        Debug.Assert(_attributes.Count == 0, "Attributes dictionary should be empty before loading attributes.");
+        Debug.Assert(
+            _attributes.Count == 0,
+            "Attributes dictionary should be empty before loading attributes.");
 
         try
         {
             var pathname = GetPath("attributes.lki");
 
-            var document = XDocument.Load(pathname);
+            // Load validated, strongly typed attribute metadata.
+            var attributes = XmlDataReader.ReadAttributes(pathname);
 
-            SchemaValidator.ValidateXml(document, SchemaType.Attributes);
+            // Create engine entries that manage their associated values.
+            foreach (var info in attributes)
+            {
+                var entry = new AttributeEntry(info);
 
-            var attributes = from a in document.Descendants("Attribute")
-                             select new AttributeEntry(a);
-
-            // Add the attributes to the dictionary
-            attributes.ToList().ForEach(a => _attributes.Add(a.Description, a));
+                _attributes.Add(info.Name, entry);
+            }
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            throw new PaleyEngineException("Cannot load attributes: " + e.Message, e);
+            throw new PaleyEngineException(
+                "Cannot load attributes: " + ex.Message,
+                ex);
         }
     }
 
@@ -168,32 +174,32 @@ internal class PaleyDatabase
         {
             var pathname = GetPath("values.lki");
 
-            var document = XDocument.Load(pathname);
+            // Load validated, strongly typed values.
+            var values = XmlDataReader.ReadValues(pathname);
 
-            SchemaValidator.ValidateXml(document, SchemaType.Values);
-
-            var values = from e in document.Descendants("Value")
-                         select
-                         (
-                            value: new ValueEntry(e),
-                            attributeId: Convert.ToInt32(e.Attribute("id")!.Value)
-                         );
-
+            // Build an ID-based lookup once, avoiding a linear
+            // attribute search for every value.
+            var attributesById = _attributes.Values
+                .ToDictionary(attribute => attribute.Info.Id);
 
             foreach (var value in values)
             {
-                var attribute = _attributes.FirstOrDefault(a => a.Value.Id == value.attributeId);
-                if (attribute.Key == null || attribute.Value == null)
+                if (!attributesById.TryGetValue(
+                        value.AttributeId,
+                        out var attribute))
                 {
-                    throw new PaleyEngineException($"Cannot find AttributeId {value.attributeId} loading values");
+                    throw new PaleyEngineException(
+                        $"Cannot find AttributeId {value.AttributeId} loading values");
                 }
 
-                attribute.Value.AddValue(value.value);
+                attribute.AddValue(value);
             }
         }
-        catch (Exception e)
+        catch (Exception ex)
         {
-            throw new PaleyEngineException("Cannot load values: " + e.Message, e);
+            throw new PaleyEngineException(
+                "Cannot load values: " + ex.Message,
+                ex);
         }
     }
 
@@ -201,8 +207,7 @@ internal class PaleyDatabase
     {
         try
         {
-            Info = DatabaseInfoReader.Read(DatabasePath);
-
+            Info = XmlDataReader.ReadInfo(DatabasePath);
             ValidateInfo();
         }
         catch (Exception ex)

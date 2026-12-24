@@ -232,7 +232,8 @@ internal sealed class Counter
 
             var logic = XDocument.Parse(library.Definition);
 
-            //TODO: validate retrieved library xml
+            // Libraries are checked against the xsd when they are saved
+            // so we know these aren't null
             var selection = logic.Element("Library")!.Element("selection")!;
 
             vectorStack.Push(LogicType.And);

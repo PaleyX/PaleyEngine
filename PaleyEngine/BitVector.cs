@@ -1,5 +1,6 @@
 ﻿using PaleyEngine.Database;
 using System.Diagnostics;
+using PaleyEngine.Schemas;
 
 namespace PaleyEngine;
 
@@ -46,7 +47,7 @@ internal sealed class BitVector
         Array.Clear(_vector);
     }
 
-    internal void GetData(ValueEntry value)
+    internal void GetData(ValueInfo value)
     {
         GetData(value.Offset, value.Number);
     }

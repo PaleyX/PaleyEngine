@@ -1,5 +1,6 @@
 ﻿using PaleyEngine.Database;
 using System.Diagnostics;
+using PaleyEngine.Schemas;
 
 namespace PaleyEngine;
 
@@ -44,7 +45,7 @@ internal class VectorStack
         _stack.Push(vector);
     }
 
-    internal void OrValue(ValueEntry value)
+    internal void OrValue(ValueInfo value)
     {
         Debug.Assert(Size >= 1);
         _stack.Peek().GetData(value);
