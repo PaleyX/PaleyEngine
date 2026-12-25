@@ -6,19 +6,32 @@ public class DatabaseFixture : IDisposable
 {
     public DatabaseFixture()
     {
-        Attributes = XDocument.Load(@"..\..\..\Data\Million7\attributes.lki");
-        Values = XDocument.Load(@"..\..\..\Data\Million7\values.lki");
+        // Resolve the test database relative to the test assembly.
+        // Path.Combine uses the correct directory separators
+        // for Windows and Linux.
+        var databaseDirectory = Path.GetFullPath(
+            Path.Combine(
+                AppContext.BaseDirectory,
+                "..",
+                "..",
+                "..",
+                "Data",
+                "Million7"));
 
-        Assert.NotNull(Attributes);
+        Attributes = XDocument.Load(
+            Path.Combine(databaseDirectory, "attributes.lki"));
+
+        Values = XDocument.Load(
+            Path.Combine(databaseDirectory, "values.lki"));
+
         Assert.NotNull(Attributes.Root);
         Assert.Equal(7, Attributes.Root.Elements().Count());
 
-        Assert.NotNull(Values);
         Assert.NotNull(Values.Root);
         Assert.Equal(6758, Values.Root.Elements().Count());
-        
-        PaleyEngine = new PaleyEngine.PaleyEngine(@"..\..\..\Data\Million7\info.lki");
-        //PaleyEngine.OpenDatabase(@"..\..\..\Data\Million7\info.lki");
+
+        PaleyEngine = new PaleyEngine.PaleyEngine(
+            Path.Combine(databaseDirectory, "info.lki"));
     }
 
     public PaleyEngine.PaleyEngine PaleyEngine { get; }
@@ -29,6 +42,6 @@ public class DatabaseFixture : IDisposable
 
     public void Dispose()
     {
-        // nowt for now
+        // No resources to release currently.
     }
 }

@@ -12,9 +12,16 @@ public sealed class LibraryIntegrationTests
     [Fact]
     public void SaveLibrary_CreatesStorageAlongsideBitmapDatabase()
     {
-        // Locate the existing Million7 test database.
+        // Resolve Million7 relative to the test assembly.
+        // Works on both Windows and Linux.
         var sourceDirectory = Path.GetFullPath(
-            @"..\..\..\Data\Million7");
+            Path.Combine(
+                AppContext.BaseDirectory,
+                "..",
+                "..",
+                "..",
+                "Data",
+                "Million7"));
 
         // Create an isolated directory for this test.
         var testDirectory = Path.Combine(

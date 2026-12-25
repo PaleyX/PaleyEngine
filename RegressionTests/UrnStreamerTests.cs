@@ -10,8 +10,16 @@ public sealed class UrnStreamerTests(DatabaseFixture fixture)
     private readonly PaleyEngine.PaleyEngine _engine =
         fixture.PaleyEngine;
 
-    private readonly PaleyDatabase _database =
-        new(@"..\..\..\Data\Million7\info.lki");
+    private readonly PaleyDatabase _database = new(
+        Path.GetFullPath(
+            Path.Combine(
+                AppContext.BaseDirectory,
+                "..",
+                "..",
+                "..",
+                "Data",
+                "Million7",
+                "info.lki")));
 
     [Theory]
     [InlineData("1")]
