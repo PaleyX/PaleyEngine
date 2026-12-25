@@ -34,7 +34,9 @@
                 <DesignerToolBar AddAnd='() => AddNode("AND")'
                                  AddOr='() => AddNode("OR")'
                                  AddNot='() => AddNode("NOT")'
-                                 SaveLibrary="SaveLibrary" />
+                                 SaveLibrary="SaveLibrary"
+                                 SaveSnapshot="SaveSnapshot"
+                                 CanSaveSnapshot="CanExportUrns" />
 
                 <div class="toolbar-separator"></div>
             }
@@ -171,6 +173,11 @@
                            ErrorMessage="@_saveLibraryError"
                            SaveRequested="SaveLibraryDetails"
                            CancelRequested="CloseSaveLibraryDialog" />
+        
+        <SaveSnapshotDialog Visible="_showSaveSnapshotDialog"
+                            ErrorMessage="@_saveSnapshotError"
+                            SaveRequested="SaveSnapshotDetails"
+                            CancelRequested="CloseSaveSnapshotDialog" />
 
         <StatusBar Result="_queryResult"
                    IsExecuting="_isExecuting" />
@@ -205,6 +212,8 @@
     private bool _showSaveLibraryDialog;
     private string? _saveLibraryError;
     private string _dialogAttributeName = "";
+    private bool _showSaveSnapshotDialog;
+    private string? _saveSnapshotError;
     private AttributeNode? _editingAttribute;
 
     private async Task RunQuery()
@@ -625,5 +634,41 @@
     {
         _saveLibraryError = null;
         _showSaveLibraryDialog = false;
+    }
+
+    /// <summary>
+    /// Begins saving the current executed query as a Snapshot.
+    /// </summary>
+    private void SaveSnapshot()
+    {
+        if (!CanExportUrns)
+        {
+            return;
+        }
+
+        _saveSnapshotError = null;
+        _showSaveSnapshotDialog = true;
+    }
+
+    private Task SaveSnapshotDetails(
+        (string Name, string Notes) details)
+    {
+        if (!CanExportUrns)
+        {
+            _saveSnapshotError =
+                "The query has changed. Please run it again.";
+            return Task.CompletedTask;
+        }
+
+        // Snapshot persistence will be implemented next.
+        _showSaveSnapshotDialog = false;
+
+        return Task.CompletedTask;
+    }
+
+    private void CloseSaveSnapshotDialog()
+    {
+        _saveSnapshotError = null;
+        _showSaveSnapshotDialog = false;
     }
 }

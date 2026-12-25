@@ -23,7 +23,16 @@
 <button class="library-button"
         @onclick="SaveLibrary"
         title="Save current Designer logic as a Library">
-    <span>Save Library</span>
+    <Library />
+    <span>Library</span>
+</button>
+
+<button class="library-button"
+        @onclick="SaveSnapshot"
+        disabled="@(!CanSaveSnapshot)"
+        title="Save the current query result as a Snapshot">
+    <Snapshot />
+    <span>Snapshot</span>
 </button>
 
 @code
@@ -39,4 +48,10 @@
 
     [Parameter]
     public EventCallback SaveLibrary { get; set; }
+
+    [Parameter]
+    public EventCallback SaveSnapshot { get; set; }
+
+    [Parameter]
+    public bool CanSaveSnapshot { get; set; }
 }
