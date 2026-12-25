@@ -5,17 +5,11 @@ namespace PaleyEngine.Blazor.Tools;
 
 public static class DesignCanvasDebugTool
 {
-    public static string ToDebugString(
-        DesignCanvas canvas)
+    public static string ToDebugString(DesignCanvas canvas)
     {
-        var builder =
-            new StringBuilder();
+        var builder = new StringBuilder();
 
-        AppendCanvas(
-            builder,
-            canvas,
-            0,
-            "ROOT");
+        AppendCanvas(builder, canvas, 0, "ROOT");
 
         return builder.ToString();
 
@@ -25,19 +19,26 @@ public static class DesignCanvasDebugTool
             int level,
             string name)
         {
-            var indent =
-                new string(
-                    ' ',
-                    level * 4);
+            var indent = new string(' ', level * 4);
 
             builder.AppendLine($"{indent}{name}");
 
-            foreach (var attribute in canvas.Attributes)
+            // Display both Attributes and Libraries.
+            foreach (var leaf in canvas.Leaves)
             {
-                builder.AppendLine(
-                    $"{indent}    @{attribute.Name}");
+                var text = leaf switch
+                {
+                    AttributeNode attribute =>
+                        $"@{attribute.Name}",
+
+                    LibraryNode library =>
+                        $"#{library.Name}"
+                };
+
+                builder.AppendLine($"{indent}    {text}");
             }
 
+            // Recursively display nested logic canvases.
             foreach (var node in canvas.LogicNodes)
             {
                 AppendCanvas(

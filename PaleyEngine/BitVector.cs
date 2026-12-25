@@ -279,6 +279,7 @@ internal sealed class BitVector
         }
     }
 
+    //TODO: Only used by legacy code
     internal void DumpVector(string pathname)
     {
         Debug.Assert(_vector != null);
