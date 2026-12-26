@@ -255,6 +255,99 @@ public sealed class UrnTranslatorTests
         }
     }
 
+    [Fact]
+    public void TempToPerm_TranslatesSelectedUrns()
+    {
+        // Temporary URNs 0, 2 and 4 are selected.
+        var source = CreateVector(0, 2, 4);
+
+        using TranslationFixture fixture = new(
+            [],
+            10, 11, 20, 21, 30, 31, 40, 41);
+
+        byte[] result = UrnTranslator.TempToPerm(
+            source,
+            fixture.TranslationFile,
+            maxPermUrn: 40);
+
+        Assert.True(IsBitSet(result, 10));
+        Assert.True(IsBitSet(result, 20));
+        Assert.True(IsBitSet(result, 30));
+
+        Assert.Equal(3, CountBits(result));
+    }
+
+    [Fact]
+    public void TempToPerm_IncludesMaximumPermanentUrn()
+    {
+        var source = CreateVector(0);
+
+        using TranslationFixture fixture = new(
+            [],
+            100);
+
+        byte[] result = UrnTranslator.TempToPerm(
+            source,
+            fixture.TranslationFile,
+            maxPermUrn: 100);
+
+        Assert.True(IsBitSet(result, 100));
+        Assert.Equal(1, CountBits(result));
+
+        // Bitmap length must retain 8-byte alignment.
+        Assert.Equal(0, result.Length % 8);
+    }
+
+    [Fact]
+    public void TempToPerm_RejectsNegativePermanentUrn()
+    {
+        var source = CreateVector(0);
+
+        using TranslationFixture fixture = new(
+            [],
+            -1);
+
+        Assert.Throws<PaleyEngineException>(() =>
+            UrnTranslator.TempToPerm(
+                source,
+                fixture.TranslationFile,
+                maxPermUrn: 100));
+    }
+
+    [Fact]
+    public void TempToPerm_RejectsPermanentUrnAboveMaximum()
+    {
+        var source = CreateVector(0);
+
+        using TranslationFixture fixture = new(
+            [],
+            101);
+
+        Assert.Throws<PaleyEngineException>(() =>
+            UrnTranslator.TempToPerm(
+                source,
+                fixture.TranslationFile,
+                maxPermUrn: 100));
+    }
+
+    [Fact]
+    public void TempToPerm_EmptySelectionProducesEmptyBitmap()
+    {
+        var source = CreateVector();
+
+        using TranslationFixture fixture = new(
+            [],
+            0);
+
+        byte[] result = UrnTranslator.TempToPerm(
+            source,
+            fixture.TranslationFile,
+            maxPermUrn: 100);
+
+        Assert.Equal(0, CountBits(result));
+        Assert.Equal(0, result.Length % 8);
+    }
+
     private static bool IsBitSet(
         byte[] buffer,
         int bit)
@@ -271,6 +364,30 @@ public sealed class UrnTranslatorTests
     {
         return buffer.Sum(
             value => BitOperations.PopCount(value));
+    }
+
+    /// <summary>
+    /// Creates a BitVector containing the specified temporary URNs.
+    /// </summary>
+    private static BitVector CreateVector(params int[] temporaryUrns)
+    {
+        const int vectorLength = 64;
+
+        var vector = new BitVector(
+            dataPathname: "",
+            fileLength: vectorLength,
+            fileSplit: vectorLength,
+            bitmapLength: vectorLength);
+
+        var buffer = vector.GetBuffer();
+
+        foreach (int urn in temporaryUrns)
+        {
+            buffer[urn / 8] |=
+                (byte)(1 << (urn % 8));
+        }
+
+        return vector;
     }
 
     private sealed class TranslationFixture : IDisposable

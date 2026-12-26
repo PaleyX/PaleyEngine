@@ -40,6 +40,66 @@ internal static class UrnTranslator
         Dump(buffer, objectPath);
     }
 
+    /// <summary>
+    /// Translates a temporary-URN bitmap into a permanent-URN bitmap.
+    /// The destination includes URNs from zero through MaxPermUrn.
+    /// </summary>
+    internal static byte[] TempToPerm(
+        BitVector source,
+        string translationPath,
+        long maxPermUrn)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentException.ThrowIfNullOrWhiteSpace(translationPath);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxPermUrn);
+
+        // One bit per permanent URN, including MaxPermUrn.
+        long byteLength = checked((maxPermUrn / 8) + 1);
+
+        // Preserve the engine's 8-byte bitmap alignment.
+        byteLength = checked(((byteLength + 7) / 8) * 8);
+
+        if (byteLength > Array.MaxLength)
+        {
+            throw new PaleyEngineException(
+                "Permanent-URN bitmap exceeds supported array size.");
+        }
+
+        var bitmap = new byte[(int)byteLength];
+
+        using var stream = new FileStream(
+            translationPath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read);
+
+        using var reader = new BinaryReader(stream);
+
+        foreach (long temporaryUrn in source.EnumerateSetBits())
+        {
+            // Each temporary URN maps to one Int32 permanent URN.
+            long position = checked(temporaryUrn * sizeof(int));
+
+            stream.Seek(position, SeekOrigin.Begin);
+
+            int permanentUrn = reader.ReadInt32();
+
+            if (permanentUrn < 0 || permanentUrn > maxPermUrn)
+            {
+                throw new PaleyEngineException(
+                    $"Invalid permanent URN {permanentUrn} " +
+                    $"for temporary URN {temporaryUrn}.");
+            }
+
+            int byteIndex = permanentUrn / 8;
+            int bitIndex = permanentUrn % 8;
+
+            bitmap[byteIndex] |= (byte)(1 << bitIndex);
+        }
+
+        return bitmap;
+    }
+
     private static byte[] Translate(
         string sourcePath,
         string translationPath,

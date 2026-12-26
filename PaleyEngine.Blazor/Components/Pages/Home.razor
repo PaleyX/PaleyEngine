@@ -3,6 +3,7 @@
 @inject QueryBuilder QueryBuilder
 @inject MetadataService MetadataService
 @inject LibraryService LibraryService
+@inject SnapshotService SnapshotService
 @inject BusyState BusyState
 @inject UrnDownloadTicketStore UrnDownloadTicketStore
 @inject NavigationManager Navigation
@@ -650,20 +651,52 @@
         _showSaveSnapshotDialog = true;
     }
 
-    private Task SaveSnapshotDetails(
+    /// <summary>
+    /// Saves the current executed query as a Snapshot.
+    /// Keeps the dialog open if saving fails.
+    /// </summary>
+    private async Task SaveSnapshotDetails(
         (string Name, string Notes) details)
     {
+        _saveSnapshotError = null;
+
+        // The query must still match the current Designer state.
         if (!CanExportUrns)
         {
             _saveSnapshotError =
                 "The query has changed. Please run it again.";
-            return Task.CompletedTask;
+            return;
         }
 
-        // Snapshot persistence will be implemented next.
-        _showSaveSnapshotDialog = false;
+        try
+        {
+            // Generate the complete Count XML, including the filter.
+            var definition = QueryBuilder.Build(
+                RootCanvas,
+                _selectedFilter);
 
-        return Task.CompletedTask;
+            await SnapshotService.SaveSnapshotAsync(
+                details.Name,
+                definition,
+                details.Notes,
+                _queryResult!.QueryId,
+                DesignerSession.SessionId);
+
+            // Close only after a successful save.
+            _showSaveSnapshotDialog = false;
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode ==
+                  System.Net.HttpStatusCode.Conflict)
+        {
+            _saveSnapshotError =
+                "A Snapshot with this name already exists.";
+        }
+        catch (Exception)
+        {
+            _saveSnapshotError =
+                "Unable to save the Snapshot. Please try again.";
+        }
     }
 
     private void CloseSaveSnapshotDialog()

@@ -136,7 +136,7 @@ public sealed class UrnStreamerTests(DatabaseFixture fixture)
         var streamer = new UrnStreamer(_database);
 
         var actual = streamer.GetUrns(result)
-            .OrderBy(urn => urn)
+            .Order()
             .ToArray();
 
         // Load the independently generated reference URNs
@@ -151,7 +151,7 @@ public sealed class UrnStreamerTests(DatabaseFixture fixture)
 
         var expected = File.ReadLines(referencePath)
             .Select(long.Parse)
-            .OrderBy(urn => urn)
+            .Order()
             .ToArray();
 
         // Both sources must contain the expected number of URNs.

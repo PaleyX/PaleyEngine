@@ -33,6 +33,9 @@ public class Program
         builder.Services.AddHttpClient<LibraryService>(
             client => client.BaseAddress = apiUri);
 
+        builder.Services.AddHttpClient<SnapshotService>(
+            client => client.BaseAddress = apiUri);
+
         // Add services to the container.
         builder.Services.AddRazorComponents()
             .AddInteractiveServerComponents();
