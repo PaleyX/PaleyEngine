@@ -1,7 +1,8 @@
-﻿using System.Numerics;
-using System.Xml.Linq;
+﻿using PaleyEngine;
 using PaleyEngine.Schemas;
 using PaleyEngine.Translations;
+using System.Numerics;
+using System.Xml.Linq;
 
 namespace RegressionTests;
 
@@ -138,5 +139,82 @@ public sealed class PermanentUrnTranslationTests(
             (permanentBitmap[maxByte] & (1 << maxBit)) != 0,
             $"Maximum permanent URN {maxPermUrn} " +
             "was not selected by the universe query.");
+    }
+
+    /// <summary>
+    /// Verifies that translating a real query selection from
+    /// temporary URNs to permanent URNs and back again preserves
+    /// exactly the original selection.
+    ///
+    /// This exercises both translation directions using the
+    /// actual Million7 translation files.
+    /// </summary>
+    [Fact]
+    public void Universe_TempToPermToTemp_PreservesSelection()
+    {
+        // Locate the Million7 database.
+        var databaseDirectory = Path.GetFullPath(
+            Path.Combine(
+                AppContext.BaseDirectory,
+                "..",
+                "..",
+                "..",
+                "Data",
+                "Million7"));
+
+        var infoPath = Path.Combine(
+            databaseDirectory,
+            "info.lki");
+
+        var info = XmlDataReader.ReadInfo(infoPath);
+
+        // Execute a query selecting the entire universe.
+        var document = new XDocument(
+            new XElement(
+                "Count",
+                new XAttribute("lev", "individuals"),
+                new XAttribute("ver", "1"),
+                new XAttribute("date", "x"),
+                new XElement("generator", "RegressionTests"),
+                new XElement("database", "Million7"),
+                new XElement(
+                    "selection",
+                    new XElement(
+                        "attr",
+                        new XAttribute("id", "UNIVERSE"),
+                        new XAttribute("op", "="),
+                        new XAttribute("lev", ""),
+                        new XAttribute("l", "0"),
+                        new XAttribute("t", "0"),
+                        new XElement("value", "EVERYBODY")))));
+
+        var result = fixture.PaleyEngine.Execute(document);
+
+        // Translate the temporary selection to permanent URNs.
+        var permanentBitmap = UrnTranslator.TempToPerm(
+            result.BitVector,
+            Path.Combine(databaseDirectory, info.TempPerm),
+            info.MaxPermUrn);
+
+        // Translate the permanent selection back to temporary URNs.
+        var restoredBitmap = UrnTranslator.PermToTemp(
+            permanentBitmap,
+            Path.Combine(databaseDirectory, info.PermTemp),
+            info.MaxTempUrn);
+
+        // Enumerate the original temporary URNs.
+        var originalUrns =
+            result.BitVector.EnumerateSetBits().ToArray();
+
+        // Enumerate the restored temporary URNs.
+        var restoredUrns =
+            BitVectorOperations.EnumerateSetBits(restoredBitmap)
+                .ToArray();
+
+        // Every temporary URN must survive the round trip.
+        Assert.Equal(originalUrns, restoredUrns);
+
+        // The number of selected records must also be preserved.
+        Assert.Equal(result.SelectionCount, restoredUrns.LongLength);
     }
 }

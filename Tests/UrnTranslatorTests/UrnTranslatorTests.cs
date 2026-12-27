@@ -348,6 +348,141 @@ public sealed class UrnTranslatorTests
         Assert.Equal(0, result.Length % 8);
     }
 
+    [Fact]
+    public void PermToTemp_TranslatesSelectedPermanentUrns()
+    {
+        // Permanent URNs 1, 3 and 5 are selected.
+        byte[] source = new byte[8];
+
+        source[0] = 0b00101010;
+
+        // Permanent URN -> Temporary URN mappings.
+        using TranslationFixture fixture = new(
+            [],
+            0, 10, 0, 20, 0, 30);
+
+        byte[] result = UrnTranslator.PermToTemp(
+            source,
+            fixture.TranslationFile,
+            maxTempUrn: 30);
+
+        Assert.True(IsBitSet(result, 10));
+        Assert.True(IsBitSet(result, 20));
+        Assert.True(IsBitSet(result, 30));
+
+        Assert.Equal(3, CountBits(result));
+
+        // Preserve eight-byte alignment.
+        Assert.Equal(0, result.Length % 8);
+    }
+
+    [Fact]
+    public void PermToTemp_SkipsMissingPermanentUrns()
+    {
+        // Select permanent URNs 1, 2, 3 and 7.
+        // URN 2 has a zero mapping.
+        // URN 7 is beyond the translation file.
+        byte[] source = new byte[8];
+
+        source[0] = 0b10001110;
+
+        using TranslationFixture fixture = new(
+            [],
+            0, 10, 0, 20);
+
+        byte[] result = UrnTranslator.PermToTemp(
+            source,
+            fixture.TranslationFile,
+            maxTempUrn: 30);
+
+        Assert.True(IsBitSet(result, 10));
+        Assert.True(IsBitSet(result, 20));
+
+        Assert.Equal(2, CountBits(result));
+    }
+
+    [Fact]
+    public void PermToTemp_IncludesMaximumTemporaryUrn()
+    {
+        // Permanent URN 1 maps to the highest valid temporary URN.
+        byte[] source = new byte[8];
+        source[0] = 0b00000010;
+
+        using TranslationFixture fixture = new(
+            [],
+            0, 100);
+
+        byte[] result = UrnTranslator.PermToTemp(
+            source,
+            fixture.TranslationFile,
+            maxTempUrn: 100);
+
+        Assert.True(IsBitSet(result, 100));
+        Assert.Equal(1, CountBits(result));
+        Assert.Equal(0, result.Length % 8);
+    }
+
+    [Fact]
+    public void PermToTemp_RejectsNegativeTemporaryUrn()
+    {
+        byte[] source = new byte[8];
+        source[0] = 0b00000010;
+
+        using TranslationFixture fixture = new(
+            [],
+            0, -1);
+
+        Assert.Throws<PaleyEngineException>(() =>
+            UrnTranslator.PermToTemp(
+                source,
+                fixture.TranslationFile,
+                maxTempUrn: 100));
+    }
+
+    [Fact]
+    public void PermToTemp_RejectsTemporaryUrnAboveMaximum()
+    {
+        byte[] source = new byte[8];
+        source[0] = 0b00000010;
+
+        using TranslationFixture fixture = new(
+            [],
+            0, 101);
+
+        Assert.Throws<PaleyEngineException>(() =>
+            UrnTranslator.PermToTemp(
+                source,
+                fixture.TranslationFile,
+                maxTempUrn: 100));
+    }
+
+    [Fact]
+    public void PermToTemp_RejectsIncompleteTranslationEntry()
+    {
+        // Permanent URN 1 requires bytes 4 through 7.
+        byte[] source = new byte[8];
+        source[0] = 0b00000010;
+
+        using TranslationFixture fixture = new(
+            [],
+            0);
+
+        // Append only two bytes of the next Int32.
+        using (var stream = new FileStream(
+            fixture.TranslationFile,
+            FileMode.Append,
+            FileAccess.Write))
+        {
+            stream.Write([0x01, 0x02]);
+        }
+
+        Assert.Throws<PaleyEngineException>(() =>
+            UrnTranslator.PermToTemp(
+                source,
+                fixture.TranslationFile,
+                maxTempUrn: 100));
+    }
+
     private static bool IsBitSet(
         byte[] buffer,
         int bit)

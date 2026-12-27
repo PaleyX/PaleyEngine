@@ -1,5 +1,7 @@
-﻿using PaleyEngine.Database;
+﻿using PaleyEngine.Compression;
+using PaleyEngine.Database;
 using PaleyEngine.Schemas;
+using PaleyEngine.Translations;
 using System.Diagnostics;
 using System.Xml.Linq;
 
@@ -154,6 +156,11 @@ internal sealed class Counter
                         ProcessLibraryXml(element, logicType, vectorStack);
                     }
                     break;
+                case "snapshot":
+                    {
+                        ProcessSnapshotXml(element, logicType, vectorStack);
+                    }
+                    break;
                 default:
                     throw new PaleyEngineException($"Unknown logic element: {element.Name.LocalName}");
             }
@@ -198,8 +205,6 @@ internal sealed class Counter
             _ => throw new PaleyEngineException("Unknown logic type")
         };
 
-        //ShowAudit(new FcData.AuditEventArgs(FcData.AuditType.LogicStart, type));
-
         vectorStack.Push(logicTypeThis);
         if (logicElement.Elements().Any())
         {
@@ -207,8 +212,6 @@ internal sealed class Counter
         }
 
         vectorStack.Pop(logicType);
-
-        //ShowAudit(new FcData.AuditEventArgs(FcData.AuditType.LogicEnd, type));
     }
 
     private void ProcessLibraryXml(XElement libraryElement, LogicType logicType, VectorStack vectorStack)
@@ -245,7 +248,44 @@ internal sealed class Counter
             throw new PaleyEngineException("Error processing library", e);
         }
     }
-    
+
+    private void ProcessSnapshotXml(XElement libraryElement, LogicType logicType, VectorStack vectorStack)
+    {
+        Debug.Assert(libraryElement.Name.LocalName == "snapshot");
+
+        try
+        {
+            // checked by xsd so know it isn't null
+            var id = libraryElement.Attribute("id")!.Value;
+
+            // id -> guid - the xsd has already validated it as a guid
+            var guid = Guid.Parse(id);
+
+            // Get the bitmap
+            var bitmap = _database.SnapshotStore.GetBitmap(guid);
+
+            // Decompress the saved permanent-URN bitmap.
+            var permanentBitmap = BitmapCompressor.Decompress(bitmap);
+
+            // Translate permament URNs to temporary URNs.
+            //var temporaryBitmap = UrnTranslator.BinaryPermToTemp(
+            //    permanentBitmap,
+            //    _database.Info.PermTemp,
+            //    _database.Info.MaxPermUrn);
+
+            throw new NotImplementedException("Snapshot processing");
+
+            // Last thing
+            vectorStack.Pop(logicType);
+        }
+        catch(Exception e)
+        {
+            throw new PaleyEngineException("Error processing snapshot", e);
+        }
+    }
+
+
+
     private void ProcessAttributeXmlSimple(IEnumerable<XElement> elements, string attribute, VectorStack vectorStack)
     {
         Debug.Assert(elements != null);
