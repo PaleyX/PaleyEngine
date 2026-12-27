@@ -100,33 +100,28 @@ internal static class UrnTranslator
     }
 
     /// <summary>
-    /// Translates a permanent-URN bitmap into a temporary-URN bitmap
+    /// Translates a permanent-URN bitmap directly into a BitVector
     /// using the current database's PermTemp translation file.
     ///
-    /// Permanent URNs identify records across database rebuilds,
-    /// whereas temporary URNs identify their positions within the
-    /// currently loaded database.
+    /// Permanent URNs identify records across database rebuilds.
+    /// Temporary URNs identify positions in the current database.
     ///
-    /// The translation file contains one Int32 temporary URN at
-    /// the offset permanentUrn * sizeof(int).
+    /// Each permanent URN addresses an Int32 translation entry at
+    /// permanentUrn * sizeof(int).
     ///
-    /// Temporary URNs start at 1. A zero entry therefore indicates
-    /// that the permanent URN is not present in the current database.
+    /// Temporary URNs start at 1. A zero mapping indicates that
+    /// the permanent URN no longer exists in the current database.
     ///
-    /// The translation file may also be shorter than the range of
-    /// permanent URNs contained in an older Snapshot. An offset at
-    /// or beyond EOF likewise indicates an absent record.
+    /// An offset at or beyond the translation file's end likewise
+    /// indicates an absent record. Both cases are skipped.
     ///
-    /// Missing records are skipped rather than treated as errors.
-    /// Consequently, restoring a Snapshot produces the intersection
-    /// of its saved selection with the current database.
+    /// Negative mappings, temporary URNs exceeding MaxTempUrn,
+    /// and incomplete Int32 entries indicate invalid translation data.
     ///
-    /// Negative translation values, out-of-range temporary URNs,
-    /// and incomplete Int32 entries indicate invalid translation
-    /// data and cause an exception.
+    /// The destination BitVector determines the bitmap's physical
+    /// length. MaxTempUrn defines the valid logical URN range.
     ///
-    /// The destination bitmap includes temporary URNs from zero
-    /// through MaxTempUrn and is aligned to an eight-byte boundary.
+    /// The destination must be a newly created, empty BitVector.
     /// </summary>
     /// <param name="permanentBitmap">
     /// Bitmap containing the saved permanent-URN selection.
@@ -137,32 +132,29 @@ internal static class UrnTranslator
     /// <param name="maxTempUrn">
     /// Highest valid temporary URN, inclusive.
     /// </param>
-    /// <returns>
-    /// An eight-byte-aligned temporary-URN bitmap containing
-    /// the records still present in the current database.
-    /// </returns>
-    internal static byte[] PermToTemp(
+    /// <param name="destination">
+    /// Fresh BitVector receiving the translated selection.
+    /// </param>
+    internal static void PermToTemp(
         byte[] permanentBitmap,
         string translationPath,
-        long maxTempUrn)
+        long maxTempUrn,
+        BitVector destination)
     {
         ArgumentNullException.ThrowIfNull(permanentBitmap);
         ArgumentException.ThrowIfNullOrWhiteSpace(translationPath);
         ArgumentOutOfRangeException.ThrowIfNegative(maxTempUrn);
+        ArgumentNullException.ThrowIfNull(destination);
 
-        // One bit per temporary URN, including MaxTempUrn.
-        long byteLength = checked((maxTempUrn / 8) + 1);
+        // BitVector owns the physical bitmap dimensions.
+        var bitmap = destination.GetBuffer();
 
-        // Preserve the engine's eight-byte bitmap alignment.
-        byteLength = checked(((byteLength + 7) / 8) * 8);
-
-        if (byteLength > Array.MaxLength)
+        // Ensure the buffer can represent the highest valid URN.
+        if (maxTempUrn / 8 >= bitmap.Length)
         {
             throw new PaleyEngineException(
-                "Temporary-URN bitmap exceeds supported array size.");
+                "BitVector is too small for MaxTempUrn.");
         }
-
-        var bitmap = new byte[(int)byteLength];
 
         using var stream = new FileStream(
             translationPath,
@@ -172,32 +164,20 @@ internal static class UrnTranslator
 
         using var reader = new BinaryReader(stream);
 
-        // Historical note:
-        //
-        // The direct-offset URN translation scheme originated in
-        // Datablaster, the predecessor to Listknife/OmniCount.
-        //
-        // The idea came to Jonathan Palethorpe while sitting in
-        // the Antigallican pub on Tooley Street, London.
-        //
-        // The pub has since disappeared, but the algorithm survives.
-
         foreach (long permanentUrn in
                  BitVectorOperations.EnumerateSetBits(permanentBitmap))
         {
-            // Each permanent URN addresses one Int32 translation entry.
+            // Direct-offset translation: one Int32 per permanent URN.
             long position = checked(permanentUrn * sizeof(int));
 
-            // An older Snapshot may reference a permanent URN
-            // beyond the current database's translation file.
-            // Such records no longer exist and must be skipped.
+            // The Snapshot may contain permanent URNs beyond the
+            // current database's translation file. Skip them.
             if (position >= stream.Length)
             {
                 continue;
             }
 
-            // A partially present Int32 is invalid translation data,
-            // rather than an ordinary missing record.
+            // A partially present Int32 indicates corruption.
             if (stream.Length - position < sizeof(int))
             {
                 throw new PaleyEngineException(
@@ -208,14 +188,13 @@ internal static class UrnTranslator
 
             int temporaryUrn = reader.ReadInt32();
 
-            // Zero represents a permanent URN that is absent
-            // from the currently loaded database.
+            // Zero means the record no longer exists.
             if (temporaryUrn == 0)
             {
                 continue;
             }
 
-            // Negative or out-of-range values indicate corruption.
+            // Validate the logical temporary-URN range.
             if (temporaryUrn < 0 || temporaryUrn > maxTempUrn)
             {
                 throw new PaleyEngineException(
@@ -226,10 +205,15 @@ internal static class UrnTranslator
             int byteIndex = temporaryUrn / 8;
             int bitIndex = temporaryUrn % 8;
 
+            // Validate the physical BitVector capacity.
+            if (byteIndex >= bitmap.Length)
+            {
+                throw new PaleyEngineException(
+                    $"Temporary URN {temporaryUrn} exceeds BitVector capacity.");
+            }
+
             bitmap[byteIndex] |= (byte)(1 << bitIndex);
         }
-
-        return bitmap;
     }
 
     private static byte[] Translate(

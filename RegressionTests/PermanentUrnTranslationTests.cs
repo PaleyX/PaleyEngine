@@ -190,17 +190,27 @@ public sealed class PermanentUrnTranslationTests(
 
         var result = fixture.PaleyEngine.Execute(document);
 
-        // Translate the temporary selection to permanent URNs.
+        // Translate the temporary selection into permanent URNs.
         var permanentBitmap = UrnTranslator.TempToPerm(
             result.BitVector,
             Path.Combine(databaseDirectory, info.TempPerm),
             info.MaxPermUrn);
 
-        // Translate the permanent selection back to temporary URNs.
-        var restoredBitmap = UrnTranslator.PermToTemp(
+        // Create a fresh BitVector using the database's dimensions.
+        // This matches the representation used by query execution.
+        var restoredVector = new BitVector(
+            Path.Combine(databaseDirectory, info.DataFile),
+            info.FileLength,
+            info.FileSplit,
+            info.BitmapLength);
+
+        // Translate directly into the destination BitVector.
+        // No intermediate temporary bitmap or array copy is required.
+        UrnTranslator.PermToTemp(
             permanentBitmap,
             Path.Combine(databaseDirectory, info.PermTemp),
-            info.MaxTempUrn);
+            info.MaxTempUrn,
+            restoredVector);
 
         // Enumerate the original temporary URNs.
         var originalUrns =
@@ -208,8 +218,7 @@ public sealed class PermanentUrnTranslationTests(
 
         // Enumerate the restored temporary URNs.
         var restoredUrns =
-            BitVectorOperations.EnumerateSetBits(restoredBitmap)
-                .ToArray();
+            restoredVector.EnumerateSetBits().ToArray();
 
         // Every temporary URN must survive the round trip.
         Assert.Equal(originalUrns, restoredUrns);

@@ -301,7 +301,14 @@ internal sealed class BitVector
         return BitVectorOperations.EnumerateSetBits(_vector);
     }
 
-    // --- BEGIN: helpers for tests - remove when the safe version is fully tested
+    /// <summary>
+    /// Returns the underlying bitmap buffer for direct access
+    /// by trusted internal engine operations.
+    ///
+    /// The returned array is mutable and is not copied.
+    /// Callers must preserve the vector's dimensions and
+    /// ensure that bit positions remain within valid bounds.
+    /// </summary>
     internal byte[] GetBuffer()
     {
         return _vector;
@@ -319,5 +326,4 @@ internal sealed class BitVector
 
         return clone;
     }
-    //--- END
 }
