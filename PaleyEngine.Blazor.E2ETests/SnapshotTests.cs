@@ -20,7 +20,11 @@ public class SnapshotTests(AspireFixture fixture) : PageTest
 
         var saveSnapshot = Page.GetByRole(
             AriaRole.Button,
-            new() { Name = "Snapshot" });
+            new()
+            {
+                Name = "Snapshot",
+                Exact = true
+            });
 
         // No query has been executed yet.
         await Expect(saveSnapshot).ToBeDisabledAsync();

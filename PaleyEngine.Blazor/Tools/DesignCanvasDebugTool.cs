@@ -24,7 +24,7 @@ public static class DesignCanvasDebugTool
             builder.AppendLine($"{indent}{name}");
 
             // Display both Attributes and Libraries.
-            foreach (var leaf in canvas.Leaves)
+            foreach (var leaf in canvas.DesignerLeaves)
             {
                 var text = leaf switch
                 {
@@ -32,7 +32,10 @@ public static class DesignCanvasDebugTool
                         $"@{attribute.Name}",
 
                     LibraryNode library =>
-                        $"#{library.Name}"
+                        $"#{library.Name}",
+
+                    SnapshotNode snapshot =>
+                        $"%{snapshot.Name}"
                 };
 
                 builder.AppendLine($"{indent}    {text}");

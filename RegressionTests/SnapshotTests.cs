@@ -22,9 +22,7 @@ public sealed class SnapshotTests
         var sourceDirectory = Path.GetFullPath(
             Path.Combine(
                 AppContext.BaseDirectory,
-                "..",
-                "..",
-                "..",
+                "..","..","..",
                 "Data",
                 "Million7"));
 
@@ -105,7 +103,7 @@ public sealed class SnapshotTests
             // Obtain the expected permanent URNs through the
             // engine's existing URN streaming implementation.
             var expectedUrns = engine.GetUrns(result)
-                .OrderBy(urn => urn)
+                .Order()
                 .ToArray();
 
             // Save the executed selection as a Snapshot.

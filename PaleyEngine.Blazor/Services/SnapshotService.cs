@@ -1,4 +1,5 @@
 ﻿using System.Net.Http.Json;
+using PaleyEngine.Blazor.Models;
 
 namespace PaleyEngine.Blazor.Services;
 
@@ -8,6 +9,26 @@ namespace PaleyEngine.Blazor.Services;
 /// </summary>
 public sealed class SnapshotService(HttpClient httpClient)
 {
+    /// <summary>
+    /// Retrieves lightweight summaries of the Snapshots belonging
+    /// to the current database, ordered alphabetically by name.
+    ///
+    /// Count XML and compressed bitmaps are not transferred.
+    /// </summary>
+    /// <returns>
+    /// A list of saved Snapshot summaries.
+    /// </returns>
+    public async Task<List<StoredItemSummary>> ListSnapshotsAsync()
+    {
+        var snapshots =
+            await httpClient.GetFromJsonAsync<List<StoredItemSummary>>(
+                "/snapshots");
+
+        return snapshots
+               ?? throw new InvalidOperationException(
+                   "No Snapshot list returned.");
+    }
+
     /// <summary>
     /// Saves an executed query result as a Snapshot.
     /// The API handles permanent-URN translation and compression.

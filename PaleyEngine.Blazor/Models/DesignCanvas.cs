@@ -30,6 +30,13 @@ public sealed class DesignCanvas
             .ToList();
 
     /// <summary>
+    /// Returns the Designer leaves as their original union types,
+    /// preserving exhaustive pattern matching for consumers.
+    /// </summary>
+    public IReadOnlyList<DesignerLeaf> DesignerLeaves =>
+        _leaves.AsReadOnly();
+
+    /// <summary>
     /// Compatibility property for existing Attribute consumers.
     /// </summary>
     public IEnumerable<AttributeNode> Attributes =>
@@ -62,7 +69,8 @@ public sealed class DesignCanvas
         return leaf switch
         {
             AttributeNode attribute => attribute,
-            LibraryNode library => library
+            LibraryNode library => library,
+            SnapshotNode snapshot => snapshot,
         };
     }
 

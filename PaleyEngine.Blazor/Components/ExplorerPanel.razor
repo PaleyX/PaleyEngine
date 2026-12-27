@@ -9,12 +9,17 @@
                            DragMoved="DragMoved"
                            DragEnded="DragEnded" />
         }
-        else
+        else if (_activeTab == "Libraries")
         {
-            <LibraryExplorer
-                DragStarted="DragStarted"
-                DragMoved="DragMoved"
-                DragEnded="DragEnded" />
+            <LibraryExplorer DragStarted="DragStarted"
+                             DragMoved="DragMoved"
+                             DragEnded="DragEnded" />
+        }
+        else if (_activeTab == "Snapshots")
+        {
+            <SnapshotExplorer DragStarted="DragStarted"
+                              DragMoved="DragMoved"
+                              DragEnded="DragEnded" />
         }
     </div>
 
@@ -27,6 +32,11 @@
         <button class="explorer-tab @(_activeTab == "Libraries" ? "active" : "")"
                 @onclick='() => _activeTab = "Libraries"'>
             Libraries
+        </button>
+
+        <button class="explorer-tab @(_activeTab == "Snapshots" ? "active" : "")"
+                @onclick='() => _activeTab = "Snapshots"'>
+            Snapshots
         </button>
     </div>
 

@@ -1,0 +1,102 @@
+﻿@inject SnapshotService SnapshotService
+
+@using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Services
+
+<div class="snapshot-explorer">
+
+    <div class="snapshot-search">
+        <input type="text"
+               placeholder="Search Snapshots..."
+               @bind="_searchText"
+               @bind:event="oninput" />
+
+        <button title="Refresh Snapshots"
+                @onclick="LoadSnapshotsAsync">
+            ↻
+        </button>
+    </div>
+
+    <div class="snapshot-list">
+
+        @if (_isLoading)
+        {
+            <div class="snapshot-message">
+                Loading Snapshots...
+            </div>
+        }
+        else if (_error is not null)
+        {
+            <div class="snapshot-message snapshot-error">
+                @_error
+            </div>
+        }
+        else if (!FilteredSnapshots.Any())
+        {
+            <div class="snapshot-message">
+                No Snapshots found.
+            </div>
+        }
+        else
+        {
+            @foreach (var snapshot in FilteredSnapshots)
+            {
+                <TreeLeafDragItem @key="snapshot.Id"
+                                  Item="@(new ExplorerSnapshot(snapshot))"
+                                  DragStarted="DragStarted"
+                                  DragMoved="DragMoved"
+                                  DragEnded="DragEnded" />
+            }
+        }
+
+    </div>
+
+</div>
+
+@code
+{
+    [Parameter]
+    public EventCallback<TreeLeafDragInfo> DragStarted { get; set; }
+
+    [Parameter]
+    public EventCallback<TreeLeafDragInfo> DragMoved { get; set; }
+
+    [Parameter]
+    public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
+
+    private List<StoredItemSummary> _snapshots = [];
+    private string _searchText = "";
+    private string? _error;
+    private bool _isLoading;
+
+    private IEnumerable<StoredItemSummary> FilteredSnapshots =>
+        _snapshots.Where(snapshot =>
+            snapshot.Name.Contains(
+                _searchText,
+                StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSnapshotsAsync();
+    }
+
+    private async Task LoadSnapshotsAsync()
+    {
+        _isLoading = true;
+        _error = null;
+
+        try
+        {
+            _snapshots =
+                await SnapshotService.ListSnapshotsAsync();
+        }
+        catch (Exception)
+        {
+            _error = "Unable to load Snapshots.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}

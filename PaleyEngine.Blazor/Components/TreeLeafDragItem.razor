@@ -5,7 +5,7 @@
 @using PaleyEngine.Blazor.Models
 
 <div class="tree-drag-leaf @ItemTypeClass @(Designer.CanDrop == false ? "no-drop" : "")"
-     @ref="_element" @ref="_element"
+     @ref="_element"
      @onpointerdown="OnPointerDown"
      @onpointermove="OnPointerMove"
      @onpointerup="OnPointerUp">
@@ -17,15 +17,13 @@
         }
         else if (Item.Value is ExplorerLibrary)
         {
-            <svg viewBox="0 0 24 24"
-                 width="14"
-                 height="14"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="2">
-                <path d="M4 5h7l2 2h7v12H4z" />
-            </svg>
+            <Library />
         }
+        else if (Item.Value is ExplorerSnapshot)
+        {
+            <Snapshot />
+        }
+
     </span>
 
     <span class="leaf-name" title="@ItemName">
@@ -55,11 +53,11 @@
     private ElementReference _element;
     private bool _isDragging;
 
-    private string ItemName => Item.Value switch
+    private string ItemName => Item switch
     {
         ExplorerAttribute attribute => attribute.Definition.Name,
         ExplorerLibrary library => library.Definition.Name,
-        _ => ""
+        ExplorerSnapshot snapshot => snapshot.Definition.Name
     };
 
     private TreeLeafDragInfo CreateDragInfo(
@@ -122,11 +120,10 @@
     /// Preserves type-specific CSS classes for styling
     /// and existing Playwright selectors.
     /// </summary>
-    private string ItemTypeClass => Item.Value switch
+    private string ItemTypeClass => Item switch
     {
         ExplorerAttribute => "tree-drag-attribute",
         ExplorerLibrary => "tree-drag-library",
-        _ => ""
+        ExplorerSnapshot => "tree-drag-snapshot"
     };
-
 }
