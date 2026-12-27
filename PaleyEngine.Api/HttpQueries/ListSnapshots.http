@@ -1,0 +1,4 @@
+### List Snapshots
+
+GET https://localhost:7205/snapshots
+Accept: application/json

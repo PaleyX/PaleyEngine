@@ -1,15 +1,12 @@
 ﻿namespace PaleyEngine.Blazor.Models;
 
 /// <summary>
-/// Metadata describing a saved Library.
-/// The XML definition is retrieved separately when needed.
+/// Lightweight metadata describing a saved Library or Snapshot.
+/// Used for listing and sorting without retrieving XML or bitmaps.
 /// </summary>
-public sealed record LibraryDefinition(
+public sealed record StoredItemSummary(
     Guid Id,
     string Name,
-    string? Notes,
-    DateTime CreatedAt,
-    StorageUserDefinition CreatedBy,
     DateTime ModifiedAt,
     StorageUserDefinition ModifiedBy);
 

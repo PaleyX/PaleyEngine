@@ -1,5 +1,7 @@
-﻿using PaleyEngine.Database;
+﻿using PaleyEngine.Compression;
+using PaleyEngine.Database;
 using PaleyEngine.StorageManager;
+using PaleyEngine.Translations;
 using System.Xml.Linq;
 
 namespace PaleyEngine;
@@ -154,11 +156,52 @@ public sealed class PaleyEngine
     }
 
     /// <summary>
+    /// Saves an executed query result as a Snapshot.
+    ///
+    /// The temporary-URN selection is translated into permanent URNs,
+    /// compressed, and persisted alongside the Count XML definition.
+    /// </summary>
+    /// <param name="name">The unique Snapshot name.</param>
+    /// <param name="definition">The Count XML definition.</param>
+    /// <param name="notes">Optional descriptive notes.</param>
+    /// <param name="result">The executed query result.</param>
+    /// <param name="user">The user creating the Snapshot.</param>
+    /// <returns>The identifier of the saved Snapshot.</returns>
+    public Guid SaveSnapshot(
+        string name,
+        string definition,
+        string? notes,
+        QueryResult result,
+        StorageUser user)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
+        // Translate temporary URNs to permanent URNs.
+        var permanentBitmap = UrnTranslator.TempToPerm(
+            result.BitVector,
+            _database.Info.TempPerm,
+            _database.Info.MaxPermUrn);
+
+        // Compress the permanent-URN bitmap.
+        var compressedBitmap =
+            BitmapCompressor.Compress(permanentBitmap);
+
+        // StorageManager persists the XML and opaque bytes.
+        return _database.SnapshotStore.SaveSnapshot(
+            name,
+            definition,
+            compressedBitmap,
+            notes,
+            user);
+    }
+
+
+    /// <summary>
     /// Retrieves a previously saved library by its unique identifier.
     /// </summary>
     /// <param name="id">The library identifier.</param>
     /// <returns>The stored library, or null if it does not exist.</returns>
-    public StoredLibrary? GetLibrary(Guid id)
+    public StoredDefinition? GetLibrary(Guid id)
     {
         return _database.LibraryStore.GetLibrary(id);
     }
@@ -168,9 +211,23 @@ public sealed class PaleyEngine
     /// ordered alphabetically by name.
     /// </summary>
     /// <returns>A read-only list of stored libraries.</returns>
-    public IReadOnlyList<StoredLibrary> ListLibraries()
+    public IReadOnlyList<StoredItemSummary> ListLibraries()
     {
         return _database.LibraryStore.ListLibraries();
+    }
+
+    /// <summary>
+    /// Retrieves lightweight summaries of all Snapshots belonging
+    /// to the current database, ordered alphabetically by name.
+    ///
+    /// Count XML definitions and compressed bitmaps are not loaded.
+    /// </summary>
+    /// <returns>
+    /// A read-only list of Snapshot summaries.
+    /// </returns>
+    public IReadOnlyList<StoredItemSummary> ListSnapshots()
+    {
+        return _database.SnapshotStore.ListSnapshots();
     }
 
     /// <summary>

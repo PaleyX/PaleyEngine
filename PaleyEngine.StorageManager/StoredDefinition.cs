@@ -1,10 +1,12 @@
 ﻿namespace PaleyEngine.StorageManager;
 
 /// <summary>
-/// Represents a library definition retrieved from persistent storage.
-/// This is a storage model, independent of the query engine.
+/// Represents a stored query definition and its metadata.
+///
+/// Shared by Libraries and Snapshots when retrieving
+/// definitions without Snapshot bitmap data.
 /// </summary>
-public sealed record StoredLibrary(
+public sealed record StoredDefinition(
     Guid Id,
     string Name,
     string Definition,

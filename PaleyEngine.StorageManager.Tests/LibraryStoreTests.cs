@@ -372,7 +372,6 @@ public class LibraryStoreTests
     [Fact]
     public void ListLibraries_ReturnsLibrariesInAlphabeticalOrder()
     {
-        // Create an isolated temporary database.
         var directory = Path.Combine(
             Path.GetTempPath(),
             $"PaleyEngine_{Guid.NewGuid():N}");
@@ -387,7 +386,7 @@ public class LibraryStoreTests
                 Environment.UserName,
                 Environment.UserName);
 
-            // Save libraries in deliberately unsorted order.
+            // Save Libraries in deliberately unsorted order.
             var zebraId = store.SaveLibrary(
                 "Zebra",
                 LibraryDefinition,
@@ -406,10 +405,9 @@ public class LibraryStoreTests
                 null,
                 user);
 
-            // Retrieve all libraries.
+            // Retrieve lightweight Library summaries.
             var libraries = store.ListLibraries();
 
-            // Verify that all three libraries were returned.
             Assert.Equal(3, libraries.Count);
 
             // Verify case-insensitive alphabetical ordering.
@@ -417,38 +415,15 @@ public class LibraryStoreTests
             Assert.Equal("Mango", libraries[1].Name);
             Assert.Equal("Zebra", libraries[2].Name);
 
-            // Verify that the correct IDs were retained.
+            // Verify identifiers remain associated with their names.
             Assert.Equal(appleId, libraries[0].Id);
             Assert.Equal(mangoId, libraries[1].Id);
             Assert.Equal(zebraId, libraries[2].Id);
 
-            // Verify that complete library data was retrieved.
-            Assert.Equal(
-                LibraryDefinition,
-                libraries[0].Definition);
-
-            Assert.Equal(
-                "Apple notes",
-                libraries[0].Notes);
-
-            // Verify that nullable notes are handled correctly.
-            Assert.Null(libraries[1].Notes);
-
-            // Verify creator and last-editor attribution.
+            // Verify last-editor attribution and UTC timestamps.
             foreach (var library in libraries)
             {
-                Assert.Equal(user, library.CreatedBy);
                 Assert.Equal(user, library.ModifiedBy);
-
-                // Newly created libraries have matching timestamps.
-                Assert.Equal(
-                    library.CreatedAt,
-                    library.ModifiedAt);
-
-                // Timestamps must retain their UTC designation.
-                Assert.Equal(
-                    DateTimeKind.Utc,
-                    library.CreatedAt.Kind);
 
                 Assert.Equal(
                     DateTimeKind.Utc,
@@ -457,7 +432,6 @@ public class LibraryStoreTests
         }
         finally
         {
-            // LibraryStore disposes its SQLite connections internally.
             Directory.Delete(directory, recursive: true);
         }
     }

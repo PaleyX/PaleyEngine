@@ -20,6 +20,7 @@ internal class PaleyDatabase
     private ValueInfo? _universe;
 
     internal LibraryStore LibraryStore { get; }
+    internal SnapshotStore SnapshotStore { get; }
     internal DatabaseInfo Info { get; private set; } = null!;
     private string DatabasePath { get; }
 
@@ -31,9 +32,10 @@ internal class PaleyDatabase
 
         LoadNewDatabase(path);
 
-        // Library storage belongs to the currently opened bitmap database.
+        // Library and Snapshot storage belongs to the currently opened bitmap database.
         // The SQLite file is created lazily on first access.
         LibraryStore = new LibraryStore(DatabaseDirectory);
+        SnapshotStore = new SnapshotStore(DatabaseDirectory);
     }
 
     /// <summary>

@@ -12,7 +12,7 @@ public sealed record ExplorerAttribute(
 /// This is a definition, not a node placed on the Designer.
 /// </summary>
 public sealed record ExplorerLibrary(
-    LibraryDefinition Definition);
+    StoredItemSummary Definition);
 
 /// <summary>
 /// An Explorer item can be either an Attribute or a Library.

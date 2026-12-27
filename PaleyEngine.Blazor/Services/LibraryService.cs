@@ -49,10 +49,10 @@ public sealed class LibraryService(HttpClient httpClient)
     /// Retrieves the Libraries belonging to the current database.
     /// Libraries are returned alphabetically by name.
     /// </summary>
-    public async Task<List<LibraryDefinition>> ListLibrariesAsync()
+    public async Task<List<StoredItemSummary>> ListLibrariesAsync()
     {
         var libraries =
-            await httpClient.GetFromJsonAsync<List<LibraryDefinition>>(
+            await httpClient.GetFromJsonAsync<List<StoredItemSummary>>(
                 "/libraries");
 
         return libraries

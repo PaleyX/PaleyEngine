@@ -1,5 +1,6 @@
 ﻿using PaleyEngine.Api.Query;
 using PaleyEngine.Api.Snapshots;
+using PaleyEngine.StorageManager;
 
 namespace PaleyEngine.Api.Endpoints;
 
@@ -19,6 +20,7 @@ public static class SnapshotEndpoints
                 SaveSnapshotRequest request,
                 HttpRequest httpRequest,
                 QueryResultStore resultStore,
+                PaleyEngine engine,
                 ILogger<Program> logger) =>
             {
                 // Validate the Snapshot name.
@@ -70,9 +72,72 @@ public static class SnapshotEndpoints
                     request.QueryId,
                     request.Name);
 
-                // Snapshot persistence will be implemented next.
-                return Results.StatusCode(
-                    StatusCodes.Status501NotImplemented);
+                // Use the API process account until authenticated
+                // user identities are introduced.
+                var userName = Environment.UserName;
+
+                var user = new StorageUser(
+                    userName,
+                    userName);
+
+                try
+                {
+                    // PaleyEngine handles URN translation, compression
+                    // and persistence through StorageManager.
+                    var id = engine.SaveSnapshot(
+                        request.Name,
+                        request.Definition,
+                        request.Notes,
+                        queryResult,
+                        user);
+
+                    logger.LogInformation(
+                        "Snapshot saved. Id={SnapshotId} Name={SnapshotName} User={User}",
+                        id,
+                        request.Name,
+                        user.Id);
+
+                    return Results.Created(
+                        $"/snapshots/{id}",
+                        new
+                        {
+                            Id = id
+                        });
+                }
+                catch (StorageManagerException ex)
+                    when (ex.Message.Contains("already exists"))
+                {
+                    return Results.Conflict(new
+                    {
+                        Error = ex.Message
+                    });
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(
+                        ex,
+                        "Failed to save Snapshot '{SnapshotName}'",
+                        request.Name);
+
+                    return Results.Problem(
+                        "Unable to save the Snapshot.");
+                }
+            });
+
+        // List saved Snapshots without transferring Count XML or bitmaps.
+        app.MapGet(
+            "/snapshots",
+            (PaleyEngine engine) =>
+            {
+                return Results.Ok(
+                    engine.ListSnapshots()
+                        .Select(snapshot => new
+                        {
+                            snapshot.Id,
+                            snapshot.Name,
+                            snapshot.ModifiedAt,
+                            snapshot.ModifiedBy
+                        }));
             });
     }
 }

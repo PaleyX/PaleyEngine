@@ -180,7 +180,7 @@ public sealed class SnapshotEndpointTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveSnapshot_ValidQueryReachesPersistenceBoundary()
+    public async Task SaveSnapshot_ValidQueryReturnsCreated()
     {
         var sessionId = Guid.NewGuid();
 
@@ -225,11 +225,74 @@ public sealed class SnapshotEndpointTests : IDisposable
             request,
             sessionId);
 
-        // Persistence is not implemented yet.
-        // HTTP 501 proves the request passed validation
-        // and successfully retrieved the retained query.
+        // The Snapshot should now be persisted successfully.
         response.StatusCode.Should()
-            .Be(HttpStatusCode.NotImplemented);
+            .Be(HttpStatusCode.Created);
+
+        // Read the identifier assigned to the Snapshot.
+        using var savedDocument = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync());
+
+        var snapshotId = savedDocument.RootElement
+            .GetProperty("id")
+            .GetGuid();
+
+        snapshotId.Should().NotBe(Guid.Empty);
+
+        // Verify that the Snapshot appears in the listing.
+        using var listResponse =
+            await _client.GetAsync("/snapshots");
+
+        listResponse.StatusCode.Should()
+            .Be(HttpStatusCode.OK);
+
+        using var listDocument = JsonDocument.Parse(
+            await listResponse.Content.ReadAsStringAsync());
+
+        var snapshots = listDocument.RootElement
+            .EnumerateArray()
+            .ToList();
+
+        // The isolated database should contain our saved Snapshot.
+        snapshots.Should().ContainSingle();
+
+        var snapshot = snapshots.Single();
+
+        snapshot.GetProperty("id").GetGuid()
+            .Should().Be(snapshotId);
+
+        snapshot.GetProperty("name").GetString()
+            .Should().Be("Test Snapshot");
+
+        // The listing must not expose Count XML or bitmap data.
+        snapshot.TryGetProperty("definition", out _)
+            .Should().BeFalse();
+
+        snapshot.TryGetProperty("bitmap", out _)
+            .Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Verifies that listing Snapshots returns an empty collection
+    /// when no Snapshots have been saved.
+    ///
+    /// The API must return HTTP 200 with an empty JSON array.
+    /// </summary>
+    [Fact]
+    public async Task ListSnapshots_WhenEmpty_ReturnsEmptyArray()
+    {
+        // Each test uses its own isolated SQLite database.
+        using var response = await _client.GetAsync("/snapshots");
+
+        response.StatusCode.Should()
+            .Be(HttpStatusCode.OK);
+
+        var snapshots =
+            await response.Content.ReadFromJsonAsync<
+                List<JsonElement>>();
+
+        snapshots.Should().NotBeNull();
+        snapshots.Should().BeEmpty();
     }
 
     /// <summary>

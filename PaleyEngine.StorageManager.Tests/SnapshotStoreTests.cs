@@ -93,6 +93,7 @@ public sealed class SnapshotStoreTests
             // A new Snapshot has identical creation and modification times.
             Assert.Equal(reader.GetString(4), reader.GetString(5));
 
+            // Verify creator and last-editor attribution.
             Assert.Equal(user.Id, reader.GetString(6));
             Assert.Equal(user.DisplayName, reader.GetString(7));
             Assert.Equal(user.Id, reader.GetString(8));
@@ -123,6 +124,7 @@ public sealed class SnapshotStoreTests
                 "Original snapshot",
                 user);
 
+            // SQLite must reject a name differing only by case.
             var exception = Assert.Throws<StorageManagerException>(() =>
                 store.SaveSnapshot(
                     "test snapshot",
@@ -133,17 +135,18 @@ public sealed class SnapshotStoreTests
 
             Assert.Contains("already exists", exception.Message);
 
-            // The failed insert must leave the original unchanged.
-            var original = store.GetSnapshot(originalId);
+            // The failed insert must preserve the original bitmap.
+            var originalBitmap = store.GetBitmap(originalId);
 
-            Assert.NotNull(original);
-            Assert.Equal("Original snapshot", original.Notes);
+            Assert.NotNull(originalBitmap);
+            Assert.Equal(TestBitmap, originalBitmap);
 
             using var connection = OpenConnection(directory);
             using var command = connection.CreateCommand();
 
             command.CommandText = "SELECT COUNT(*) FROM Snapshots;";
 
+            // No additional row should have been inserted.
             Assert.Equal(1L, (long)command.ExecuteScalar()!);
         }
         finally
@@ -153,7 +156,7 @@ public sealed class SnapshotStoreTests
     }
 
     [Fact]
-    public void GetSnapshot_ReturnsSavedSnapshot()
+    public void GetBitmap_ReturnsSavedBitmap()
     {
         var directory = CreateTemporaryDirectory();
 
@@ -162,6 +165,7 @@ public sealed class SnapshotStoreTests
             var store = new SnapshotStore(directory);
             var user = CreateUser();
 
+            // Save an opaque bitmap payload.
             var id = store.SaveSnapshot(
                 "Test Snapshot",
                 CountDefinition,
@@ -169,22 +173,13 @@ public sealed class SnapshotStoreTests
                 "A test snapshot",
                 user);
 
-            var snapshot = store.GetSnapshot(id);
+            // Retrieve only the compressed bitmap.
+            var bitmap = store.GetBitmap(id);
 
-            Assert.NotNull(snapshot);
+            Assert.NotNull(bitmap);
 
-            Assert.Equal(id, snapshot.Id);
-            Assert.Equal("Test Snapshot", snapshot.Name);
-            Assert.Equal(CountDefinition, snapshot.Definition);
-            Assert.Equal(TestBitmap, snapshot.Bitmap);
-            Assert.Equal("A test snapshot", snapshot.Notes);
-
-            Assert.Equal(user, snapshot.CreatedBy);
-            Assert.Equal(user, snapshot.ModifiedBy);
-
-            Assert.Equal(snapshot.CreatedAt, snapshot.ModifiedAt);
-            Assert.Equal(DateTimeKind.Utc, snapshot.CreatedAt.Kind);
-            Assert.Equal(DateTimeKind.Utc, snapshot.ModifiedAt.Kind);
+            // StorageManager must preserve the bytes exactly.
+            Assert.Equal(TestBitmap, bitmap);
         }
         finally
         {
@@ -193,7 +188,7 @@ public sealed class SnapshotStoreTests
     }
 
     [Fact]
-    public void GetSnapshot_ReturnsNullWhenNotFound()
+    public void GetBitmap_ReturnsNullWhenNotFound()
     {
         var directory = CreateTemporaryDirectory();
 
@@ -201,9 +196,10 @@ public sealed class SnapshotStoreTests
         {
             var store = new SnapshotStore(directory);
 
-            Assert.Null(store.GetSnapshot(Guid.NewGuid()));
+            // A missing Snapshot must return null.
+            Assert.Null(store.GetBitmap(Guid.NewGuid()));
 
-            // A lookup should initialise the database lazily.
+            // Lookup should initialise the database lazily.
             Assert.True(File.Exists(
                 Path.Combine(directory, "libraries.db")));
         }
@@ -228,6 +224,7 @@ public sealed class SnapshotStoreTests
 
             Assert.False(File.Exists(databasePath));
 
+            // Invalid Count XML must be rejected before persistence.
             var exception = Assert.Throws<StorageManagerException>(() =>
                 store.SaveSnapshot(
                     "Invalid Snapshot",
@@ -240,7 +237,7 @@ public sealed class SnapshotStoreTests
                 "Invalid Snapshot Count XML definition.",
                 exception.Message);
 
-            // XML validation must occur before SQLite initialisation.
+            // XML validation must happen before SQLite initialisation.
             Assert.False(File.Exists(databasePath));
         }
         finally
@@ -261,6 +258,7 @@ public sealed class SnapshotStoreTests
             var libraryStore = new LibraryStore(directory);
             var snapshotStore = new SnapshotStore(directory);
 
+            // Save a Library and a Snapshot to the same SQLite database.
             var libraryId = libraryStore.SaveLibrary(
                 "Test Library",
                 LibraryDefinition,
@@ -274,8 +272,99 @@ public sealed class SnapshotStoreTests
                 null,
                 user);
 
+            // Verify both stores can retrieve their respective data.
             Assert.NotNull(libraryStore.GetLibrary(libraryId));
-            Assert.NotNull(snapshotStore.GetSnapshot(snapshotId));
+
+            Assert.Equal(
+                TestBitmap,
+                snapshotStore.GetBitmap(snapshotId));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ListSnapshots_ReturnsSnapshotsInAlphabeticalOrder()
+    {
+        var directory = CreateTemporaryDirectory();
+
+        try
+        {
+            var store = new SnapshotStore(directory);
+            var user = CreateUser();
+
+            // Save Snapshots in deliberately unsorted order.
+            var zebraId = store.SaveSnapshot(
+                "Zebra",
+                CountDefinition,
+                TestBitmap,
+                "Zebra notes",
+                user);
+
+            var appleId = store.SaveSnapshot(
+                "apple",
+                CountDefinition,
+                TestBitmap,
+                "Apple notes",
+                user);
+
+            var mangoId = store.SaveSnapshot(
+                "Mango",
+                CountDefinition,
+                TestBitmap,
+                null,
+                user);
+
+            // Retrieve lightweight Snapshot summaries.
+            var snapshots = store.ListSnapshots();
+
+            Assert.Equal(3, snapshots.Count);
+
+            // Verify case-insensitive alphabetical ordering.
+            Assert.Equal("apple", snapshots[0].Name);
+            Assert.Equal("Mango", snapshots[1].Name);
+            Assert.Equal("Zebra", snapshots[2].Name);
+
+            // Verify the correct GUIDs remain associated with each name.
+            Assert.Equal(appleId, snapshots[0].Id);
+            Assert.Equal(mangoId, snapshots[1].Id);
+            Assert.Equal(zebraId, snapshots[2].Id);
+
+            // Verify modification metadata is preserved.
+            foreach (var snapshot in snapshots)
+            {
+                Assert.Equal(user, snapshot.ModifiedBy);
+
+                Assert.Equal(
+                    DateTimeKind.Utc,
+                    snapshot.ModifiedAt.Kind);
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ListSnapshots_ReturnsEmptyListWhenNoSnapshotsExist()
+    {
+        var directory = CreateTemporaryDirectory();
+
+        try
+        {
+            var store = new SnapshotStore(directory);
+
+            // Listing should initialise the database automatically.
+            var snapshots = store.ListSnapshots();
+
+            Assert.NotNull(snapshots);
+            Assert.Empty(snapshots);
+
+            Assert.True(File.Exists(
+                Path.Combine(directory, "libraries.db")));
         }
         finally
         {

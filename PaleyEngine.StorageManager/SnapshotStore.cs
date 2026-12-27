@@ -173,10 +173,15 @@ public sealed class SnapshotStore
     }
 
     /// <summary>
-    /// Retrieves a stored Snapshot by its unique identifier.
-    /// Returns null if the Snapshot does not exist.
+    /// Retrieves the compressed bitmap belonging to a saved Snapshot.
+    /// The bitmap is returned as opaque bytes without decompression
+    /// or interpretation by StorageManager.
     /// </summary>
-    public StoredSnapshot? GetSnapshot(Guid id)
+    /// <param name="id">The unique identifier of the Snapshot.</param>
+    /// <returns>
+    /// The compressed bitmap, or null if the Snapshot does not exist.
+    /// </returns>
+    public byte[]? GetBitmap(Guid id)
     {
         Initialise();
 
@@ -187,52 +192,67 @@ public sealed class SnapshotStore
 
         command.CommandText =
             """
-            SELECT
-                Id,
-                Name,
-                Definition,
-                Bitmap,
-                Notes,
-                CreatedAt,
-                CreatedBy,
-                CreatedByName,
-                ModifiedAt,
-                ModifiedBy,
-                ModifiedByName
-            FROM Snapshots
-            WHERE Id = $id;
-            """;
+        SELECT Bitmap
+        FROM Snapshots
+        WHERE Id = $id;
+        """;
 
         command.Parameters.AddWithValue("$id", id.ToString());
 
+        return command.ExecuteScalar() as byte[];
+    }
+
+    /// <summary>
+    /// Retrieves all stored Snapshots as lightweight summaries,
+    /// ordered alphabetically by name.
+    ///
+    /// Count XML definitions and compressed bitmaps are not loaded.
+    /// </summary>
+    /// <returns>
+    /// A read-only list of Snapshot summaries.
+    /// </returns>
+    public IReadOnlyList<StoredItemSummary> ListSnapshots()
+    {
+        Initialise();
+
+        var snapshots = new List<StoredItemSummary>();
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+
+        command.CommandText =
+            """
+        SELECT
+            Id,
+            Name,
+            ModifiedAt,
+            ModifiedBy,
+            ModifiedByName
+        FROM Snapshots
+        ORDER BY Name COLLATE NOCASE;
+        """;
+
         using var reader = command.ExecuteReader();
 
-        if (!reader.Read())
-            return null;
+        while (reader.Read())
+        {
+            var modifiedBy = new StorageUser(
+                reader.GetString(3),
+                reader.GetString(4));
 
-        var createdBy = new StorageUser(
-            reader.GetString(6),
-            reader.GetString(7));
+            snapshots.Add(
+                new StoredItemSummary(
+                    Guid.Parse(reader.GetString(0)),
+                    reader.GetString(1),
+                    DateTime.Parse(
+                        reader.GetString(2),
+                        null,
+                        System.Globalization.DateTimeStyles.RoundtripKind),
+                    modifiedBy));
+        }
 
-        var modifiedBy = new StorageUser(
-            reader.GetString(9),
-            reader.GetString(10));
-
-        return new StoredSnapshot(
-            Guid.Parse(reader.GetString(0)),
-            reader.GetString(1),
-            reader.GetString(2),
-            reader.GetFieldValue<byte[]>(3),
-            reader.IsDBNull(4) ? null : reader.GetString(4),
-            DateTime.Parse(
-                reader.GetString(5),
-                null,
-                System.Globalization.DateTimeStyles.RoundtripKind),
-            createdBy,
-            DateTime.Parse(
-                reader.GetString(8),
-                null,
-                System.Globalization.DateTimeStyles.RoundtripKind),
-            modifiedBy);
+        return snapshots;
     }
 }
