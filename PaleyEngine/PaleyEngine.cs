@@ -185,4 +185,11 @@ public sealed class PaleyEngine
 
         return value.Tally;
     }
+
+    /// <summary>
+    /// Gets the description of the currently loaded database,
+    /// as defined in info.lki.
+    /// </summary>
+    public string DatabaseDescription =>
+        _database.Info.DatabaseDescription;
 }

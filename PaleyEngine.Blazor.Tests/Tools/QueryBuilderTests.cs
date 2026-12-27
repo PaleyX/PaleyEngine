@@ -8,16 +8,27 @@ public sealed class QueryBuilderTests
 {
     private readonly QueryBuilder _builder = new();
 
+    private const string DatabaseName = "Gort";
+    private const string Filter = "individuals";
+
     [Fact]
     public void Build_ShouldCreateCountDocument()
     {
         var canvas = new DesignCanvas();
 
         var xml =
-            _builder.Build(canvas);
+            _builder.Build(canvas, DatabaseName, Filter);
 
         var document =
             XDocument.Parse(xml);
+
+        Assert.Equal(
+            DatabaseName,
+            document.Root?.Element("database")?.Value);
+
+        Assert.Equal(
+            Filter,
+            document.Root?.Attribute("lev")?.Value);
 
         Assert.Equal(
             "Count",
@@ -43,7 +54,7 @@ public sealed class QueryBuilderTests
 
         canvas.AddAttribute(attribute);
 
-        var xml = _builder.Build(canvas);
+        var xml = _builder.Build(canvas, DatabaseName, Filter);
 
         var document = XDocument.Parse(xml);
 
@@ -74,7 +85,7 @@ public sealed class QueryBuilderTests
 
         canvas.AddAttribute(attribute);
 
-        var xml = _builder.Build(canvas);
+        var xml = _builder.Build(canvas, DatabaseName, Filter);
 
         var document = XDocument.Parse(xml);
 
@@ -112,7 +123,7 @@ public sealed class QueryBuilderTests
 
         canvas.AddNode(logic);
 
-        var xml = _builder.Build(canvas);
+        var xml = _builder.Build(canvas, DatabaseName, Filter);
 
         var document = XDocument.Parse(xml);
 
@@ -160,7 +171,7 @@ public sealed class QueryBuilderTests
 
         canvas.AddNode(logic);
 
-        var xml = _builder.Build(canvas);
+        var xml = _builder.Build(canvas, DatabaseName, Filter);
 
         var document = XDocument.Parse(xml);
 
@@ -216,7 +227,7 @@ public sealed class QueryBuilderTests
         outer.Canvas.AddNode(inner);
         canvas.AddNode(outer);
 
-        var xml = _builder.Build(canvas);
+        var xml = _builder.Build(canvas, DatabaseName, Filter);
 
         var document = XDocument.Parse(xml);
 
@@ -262,7 +273,7 @@ public sealed class QueryBuilderTests
 
         canvas.AddNode(logic);
 
-        var original = _builder.BuildSignature(canvas);
+        var original = _builder.BuildSignature(canvas, Filter);
 
         logic.Left = 200;
         logic.Top = 300;
@@ -270,7 +281,7 @@ public sealed class QueryBuilderTests
         logic.Height = 400;
         logic.ZIndex = 10;
 
-        var modified = _builder.BuildSignature(canvas);
+        var modified = _builder.BuildSignature(canvas, Filter);
 
         Assert.Equal(original, modified);
     }
@@ -287,11 +298,11 @@ public sealed class QueryBuilderTests
 
         canvas.AddNode(logic);
 
-        var original = _builder.BuildSignature(canvas);
+        var original = _builder.BuildSignature(canvas, Filter);
 
         logic.Type = "OR";
 
-        var modified = _builder.BuildSignature(canvas);
+        var modified = _builder.BuildSignature(canvas, Filter);
 
         Assert.NotEqual(original, modified);
     }
@@ -310,11 +321,11 @@ public sealed class QueryBuilderTests
 
         canvas.AddAttribute(attribute);
 
-        var original = _builder.BuildSignature(canvas);
+        var original = _builder.BuildSignature(canvas, Filter);
 
         attribute.SelectedValues.Add("Female");
 
-        var modified = _builder.BuildSignature(canvas);
+        var modified = _builder.BuildSignature(canvas, Filter);
 
         Assert.NotEqual(original, modified);
     }
@@ -346,8 +357,8 @@ public sealed class QueryBuilderTests
         });
 
         Assert.Equal(
-            _builder.BuildSignature(first),
-            _builder.BuildSignature(second));
+            _builder.BuildSignature(first, Filter),
+            _builder.BuildSignature(second, Filter));
     }
 
     [Fact]
@@ -377,13 +388,13 @@ public sealed class QueryBuilderTests
         canvas.AddNode(andNode);
         canvas.AddNode(orNode);
 
-        var original = _builder.BuildSignature(canvas);
+        var original = _builder.BuildSignature(canvas, Filter);
 
         andNode.Canvas.ExtractAttribute(attribute.Id);
 
         orNode.Canvas.AddAttribute(attribute);
 
-        var modified = _builder.BuildSignature(canvas);
+        var modified = _builder.BuildSignature(canvas, Filter);
 
         Assert.NotEqual(original, modified);
     }

@@ -7,18 +7,11 @@ namespace PaleyEngine.StorageManager;
 
 public sealed class LibraryStore
 {
-    private readonly string _databasePath;
     private readonly string _connectionString;
 
     public LibraryStore(string databaseDirectory)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(databaseDirectory);
-
-        _databasePath = Path.Combine(
-            databaseDirectory,
-            "libraries.db");
-
-        _connectionString = $"Data Source={_databasePath};Pooling=False";
+        _connectionString = Tools.CreateConnectionString(databaseDirectory);
     }
 
     /// <summary>

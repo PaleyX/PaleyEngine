@@ -180,7 +180,8 @@
                             SaveRequested="SaveSnapshotDetails"
                             CancelRequested="CloseSaveSnapshotDialog" />
 
-        <StatusBar Result="_queryResult"
+        <StatusBar DatabaseName="@_databaseName"
+                   Result="_queryResult"
                    IsExecuting="_isExecuting" />
 
     </div>
@@ -194,6 +195,8 @@
     private QueryExecutionResult? _queryResult;
     private bool _isExecuting;
     private string _activeTab = "Designer";
+
+    private string _databaseName = "";
 
     private readonly List<string> _filters = [];
     private string _selectedFilter = "individuals";
@@ -233,6 +236,7 @@
             _queryResult =
                 await QueryRunner.RunAsync(
                     RootCanvas,
+                    _databaseName,
                     _selectedFilter);
         }
         finally
@@ -576,6 +580,10 @@
             RootCanvas,
             _designer);
 
+        // Load database metadata.
+        _databaseName =
+            await MetadataService.GetDatabaseNameAsync();
+
         // Load available database filters.
         _filters.AddRange(
             await MetadataService.GetFiltersAsync());
@@ -673,6 +681,7 @@
             // Generate the complete Count XML, including the filter.
             var definition = QueryBuilder.Build(
                 RootCanvas,
+                _databaseName,
                 _selectedFilter);
 
             await SnapshotService.SaveSnapshotAsync(

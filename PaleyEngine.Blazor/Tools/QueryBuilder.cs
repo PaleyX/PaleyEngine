@@ -5,8 +5,18 @@ namespace PaleyEngine.Blazor.Tools;
 
 public sealed class QueryBuilder
 {
-    public string Build(DesignCanvas canvas, string filter = "individuals")
+    /// <summary>
+    /// Builds a Count XML definition for the supplied Designer canvas.
+    /// The database name is supplied by the caller rather than hardcoded.
+    /// </summary>
+    public string Build(
+        DesignCanvas canvas,
+        string databaseName,
+        string filter)
     {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentException.ThrowIfNullOrWhiteSpace(databaseName);
+
         var document =
             new XDocument(
                 new XElement(
@@ -30,7 +40,7 @@ public sealed class QueryBuilder
 
                     new XElement(
                         "database",
-                        "Million7"),
+                        databaseName),
 
                     BuildSelection(canvas)));
 
@@ -60,7 +70,7 @@ public sealed class QueryBuilder
 
     public string BuildSignature(
         DesignCanvas canvas,
-        string filter = "individuals")
+        string filter)
     {
         var signature =
             new XElement(

@@ -8,6 +8,7 @@
 @inject DesignerSession DesignerSession
 @inject QueryBuilder QueryBuilder
 @inject QueryService QueryService
+@inject MetadataService MetadataService
 
 <PageTitle>Query Test</PageTitle>
 
@@ -90,10 +91,14 @@
         }
     }
 
-    private void GenerateTestQuery()
+    private async Task GenerateTestQuery()
     {
-        Xml =
-            QueryBuilder.Build(
-                DesignerSession.RootCanvas);
+        var databaseName =
+            await MetadataService.GetDatabaseNameAsync();
+
+        Xml = QueryBuilder.Build(
+            DesignerSession.RootCanvas,
+            databaseName,
+            databaseName);
     }
 }
