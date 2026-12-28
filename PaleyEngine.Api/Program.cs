@@ -9,6 +9,7 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
+        builder.AddServiceDefaults();
         builder.Services.AddAuthorization();
         builder.Services.AddOpenApi();
         builder.Services.AddEndpointsApiExplorer();
