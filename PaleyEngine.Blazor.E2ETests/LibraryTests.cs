@@ -18,10 +18,10 @@ public class LibraryTests(AspireFixture fixture) : PageTest
         // Open the Save Library dialog.
         await Page.GetByRole(
                 AriaRole.Button,
-                new() { Name = "Save Library" })
+                new() { Name = "Library" })
             .ClickAsync();
 
-        var dialog = Page.Locator(".library-dialog-window");
+        var dialog = Page.Locator(".dialog-form-window");
 
         await Expect(dialog).ToBeVisibleAsync();
 
@@ -73,10 +73,10 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Page.GetByRole(
                 AriaRole.Button,
-                new() { Name = "Save Library" })
+                new() { Name = "Library" })
             .ClickAsync();
 
-        var dialog = Page.Locator(".library-dialog-window");
+        var dialog = Page.Locator(".dialog-form-window");
 
         await Expect(dialog).ToBeVisibleAsync();
 
@@ -131,10 +131,10 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Page.GetByRole(
                 AriaRole.Button,
-                new() { Name = "Save Library" })
+                new() { Name = "Library" })
             .ClickAsync();
 
-        var dialog = Page.Locator(".library-dialog-window");
+        var dialog = Page.Locator(".dialog-form-window");
 
         await Expect(dialog).ToBeVisibleAsync();
 
@@ -196,10 +196,10 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Page.GetByRole(
                 AriaRole.Button,
-                new() { Name = "Save Library" })
+                new() { Name = "Library" })
             .ClickAsync();
 
-        var dialog = Page.Locator(".library-dialog-window");
+        var dialog = Page.Locator(".dialog-form-window");
 
         await Expect(dialog).ToBeVisibleAsync();
 
@@ -298,10 +298,10 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Page.GetByRole(
                 AriaRole.Button,
-                new() { Name = "Save Library" })
+                new() { Name = "Library" })
             .ClickAsync();
 
-        var dialog = Page.Locator(".library-dialog-window");
+        var dialog = Page.Locator(".dialog-form-window");
 
         await Expect(dialog).ToBeVisibleAsync();
 

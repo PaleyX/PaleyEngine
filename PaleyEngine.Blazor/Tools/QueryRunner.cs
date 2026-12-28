@@ -12,10 +12,16 @@ public sealed class QueryRunner(
 {
     public async Task<QueryExecutionResult> RunAsync(
         DesignCanvas canvas,
-        string filter = "individuals")
+        string databaseName,
+        string filter)
     {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentException.ThrowIfNullOrWhiteSpace(databaseName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(filter);
+
         var xml = queryBuilder.Build(
             canvas,
+            databaseName,
             filter);
 
         var signature = queryBuilder.BuildSignature(

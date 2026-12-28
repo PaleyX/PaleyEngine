@@ -1,5 +1,7 @@
-/* CSS for LeafBox component */
-/* Shared styling for Attribute and Library leaf nodes */
+/* =========================================================
+   LeafBox
+   Shared styling for Attribute, Library and Snapshot nodes.
+   ========================================================= */
 
 .leaf-box {
     position: absolute;
@@ -30,6 +32,34 @@
         cursor: no-drop;
     }
 
+
+/* =========================================================
+   Leaf type colours
+   ========================================================= */
+
+/* Attributes retain their existing soft blue appearance. */
+.attribute-box {
+    background: #eef5fb;
+    border-color: #a7bfd8;
+}
+
+/* Libraries use a subtle lavender tint. */
+.library-box {
+    background: #f3f0fa;
+    border-color: #c7b9df;
+}
+
+/* Snapshots use a subtle warm amber tint. */
+.snapshot-box {
+    background: #fff7e8;
+    border-color: #dfc69a;
+}
+
+
+/* =========================================================
+   Close button
+   ========================================================= */
+
 .leaf-close {
     position: absolute;
     top: 2px;
@@ -47,19 +77,47 @@
         color: #d32f2f;
     }
 
+
+/* =========================================================
+   Icons
+   ========================================================= */
+
 .leaf-icon {
     flex-shrink: 0;
     height: 18px;
     line-height: 18px;
 }
 
-    .leaf-icon svg {
+    /*
+   ::deep allows the component's scoped CSS to reach SVGs
+   rendered by child icon components.
+*/
+    .leaf-icon ::deep svg {
         width: 18px;
         height: 18px;
-        stroke: #7fa4c8;
         fill: none;
-        stroke-width: 2;
+        stroke-width: 1.5;
     }
+
+/* Preserve the original Attribute icon colour. */
+.attribute-box .leaf-icon ::deep svg {
+    stroke: #7fa4c8;
+}
+
+/* Library icon: muted purple. */
+.library-box .leaf-icon ::deep svg {
+    stroke: #9580bd;
+}
+
+/* Snapshot icon: muted amber. */
+.snapshot-box .leaf-icon ::deep svg {
+    stroke: #b58b48;
+}
+
+
+/* =========================================================
+   Names
+   ========================================================= */
 
 .leaf-name {
     flex-shrink: 0;
@@ -74,10 +132,14 @@
     text-align: center;
 }
 
+
+/* =========================================================
+   Attribute details
+   ========================================================= */
+
 .leaf-details {
     flex-shrink: 0;
     font-size: 11px;
     line-height: 13px;
     color: #6f7f8f;
 }
-

@@ -22,11 +22,6 @@ internal class VectorStack
 
     internal void Push(LogicType logicType)
     {
-        if (Size >= MaxStackSize)
-        {
-            throw new PaleyEngineException($"Maximum query nesting depth ({MaxStackSize}) exceeded.");
-        }
-
         var vector = new BitVector(_database);
 
         if(logicType is LogicType.And or LogicType.Not)
@@ -40,6 +35,16 @@ internal class VectorStack
             {
                 throw new PaleyEngineException($"Unsupported logic type: {logicType}");
             }
+        }
+
+        Push(vector);
+    }
+
+    internal void Push(BitVector vector)
+    {
+        if (Size >= MaxStackSize)
+        {
+            throw new PaleyEngineException($"Maximum query nesting depth ({MaxStackSize}) exceeded.");
         }
 
         _stack.Push(vector);

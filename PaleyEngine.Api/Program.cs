@@ -59,6 +59,7 @@ public class Program
         app.MapQueryEndpoints();
         app.MapLibraryEndpoints();
         app.MapMetadataEndpoints();
+        app.MapSnapshotEndpoints();
 
         app.Run();
     }

@@ -25,7 +25,9 @@
     max-width: 90vw;
 }
 
-/* Header */
+/* =========================================================
+   Header
+   ========================================================= */
 
 .dialog-header {
     display: flex;
@@ -36,6 +38,7 @@
     background: #edf2f7;
     border-bottom: 1px solid #c5d0db;
     border-radius: 2px;
+    gap: 10px;
 }
 
 .dialog-title {
@@ -44,7 +47,78 @@
     color: #34495e;
 }
 
-/* Footer */
+/* =========================================================
+   Form Dialogs
+   ========================================================= */
+
+.dialog-form-window {
+    width: 480px;
+    max-width: calc(100vw - 32px);
+    height: auto;
+}
+
+    .dialog-form-window .dialog-footer {
+        justify-content: flex-end;
+    }
+
+.dialog-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+}
+
+.dialog-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+    .dialog-field label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--pe-text);
+    }
+
+    .dialog-field input,
+    .dialog-field textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px;
+        border: 1px solid var(--pe-border);
+        border-radius: 3px;
+        font: inherit;
+        font-size: 13px;
+    }
+
+    .dialog-field textarea {
+        min-height: 100px;
+        resize: vertical;
+    }
+
+        .dialog-field input:focus,
+        .dialog-field textarea:focus {
+            outline: 1px solid var(--pe-primary);
+            border-color: var(--pe-primary);
+        }
+
+/* =========================================================
+   Validation Errors
+   ========================================================= */
+
+.dialog-error {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border: 1px solid #e5a5a5;
+    border-radius: 4px;
+    background: #fff1f1;
+    color: #a12626;
+    font-size: 13px;
+}
+
+/* =========================================================
+   Footer
+   ========================================================= */
 
 .dialog-footer {
     display: flex;

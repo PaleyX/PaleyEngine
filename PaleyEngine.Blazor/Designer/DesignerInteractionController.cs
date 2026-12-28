@@ -421,6 +421,15 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
                     ZIndex = 100000
                 },
 
+                SnapshotNode snapshot => new SnapshotNode
+                {
+                    Name = snapshot.Name,
+                    SnapshotId = snapshot.SnapshotId,
+                    Left = (int)(info.ClientX - _attributeOffsetX),
+                    Top = (int)(info.ClientY - _attributeOffsetY),
+                    ZIndex = 100000
+                },
+
                 _ => throw new NotSupportedException(
                     leaf.GetType().Name)
             };
@@ -586,12 +595,14 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
         var canvasBounds =
             _canvasBounds[_lastDropTargetId!.Value];
 
-        // The union contains either an AttributeNode or LibraryNode.
-        // Both inherit the positioning properties from LeafNode.
+        // The union contains either an AttributeNode, LibraryNode
+        // or SnapshotNode
+        // All inherit the positioning properties from LeafNode.
         var node = extracted.Value switch
         {
             AttributeNode attribute => (LeafNode)attribute,
-            LibraryNode library => library
+            LibraryNode library => library,
+            SnapshotNode snapshot => snapshot
         };
 
         node.Left = Math.Max(
@@ -645,6 +656,7 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
         {
             AttributeNode attribute => (LeafNode)attribute,
             LibraryNode library => library,
+            SnapshotNode snapshot => snapshot,
             null => throw new InvalidOperationException(
                 "DesignerLeaf contains no node.")
         };
@@ -738,6 +750,7 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
         {
             AttributeNode attribute => (LeafNode)attribute,
             LibraryNode library => library,
+            SnapshotNode snapshot => snapshot,
             null => throw new InvalidOperationException(
                 "DesignerLeaf contains no node.")
         };
@@ -771,6 +784,11 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
     /// The return type restricts the result to the leaf types
     /// declared in the DesignerLeaf union.
     /// </summary>
+    /// <summary>
+    /// Creates a supported Designer leaf from an Explorer item.
+    /// The return type restricts the result to the leaf types
+    /// declared in the DesignerLeaf union.
+    /// </summary>
     private static DesignerLeaf CreateLeaf(TreeLeafDragInfo info)
     {
         return info.Item switch
@@ -784,6 +802,12 @@ public sealed class DesignerInteractionController(DesignCanvas rootCanvas, Desig
             {
                 Name = library.Definition.Name,
                 LibraryId = library.Definition.Id
+            },
+
+            ExplorerSnapshot snapshot => new SnapshotNode
+            {
+                Name = snapshot.Definition.Name,
+                SnapshotId = snapshot.Definition.Id
             }
         };
     }

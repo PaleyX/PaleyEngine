@@ -22,7 +22,7 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <!-- Logic types -->
+  <!-- Supported Boolean logic types -->
   <xs:simpleType name="enumLogicTypes">
     <xs:restriction base="xs:string">
       <xs:enumeration value="OR" />
@@ -33,36 +33,52 @@
 
 
   <!-- ================================================== -->
-  <!-- Entity reference                                   -->
+  <!-- Snapshot reference                                 -->
   <!-- ================================================== -->
 
-  <xs:complexType name="entityType">
-    <xs:simpleContent>
-      <xs:extension base="nonEmptyString">
-        <xs:attribute name="id"
-                      type="nonEmptyString"
-                      use="required" />
+  <!--
+      A Snapshot reference identifies a previously saved
+      selection using its GUID.
 
-        <xs:attribute name="lev"
-                      type="xs:string"
-                      use="required" />
+      The name is included for readability and debugging.
+      PaleyEngine resolves the saved selection using the GUID.
 
-        <xs:attribute name="t"
-                      type="xs:double"
-                      use="required" />
+      Position is mandatory because Snapshot references
+      are also Designer elements.
 
-        <xs:attribute name="l"
-                      type="xs:double"
-                      use="required" />
+      A Snapshot reference contains no bitmap data.
+  -->
 
-        <xs:attribute name="color"
-                      type="xs:string" />
+  <xs:complexType name="snapshotType">
 
-        <xs:attribute name="disabled"
-                      type="xs:boolean"
-                      use="optional" />
-      </xs:extension>
-    </xs:simpleContent>
+    <xs:attribute name="id"
+                  type="guidType"
+                  use="required" />
+
+    <xs:attribute name="name"
+                  type="nonEmptyString"
+                  use="required" />
+
+    <xs:attribute name="l"
+                  type="xs:double"
+                  use="required" />
+
+    <xs:attribute name="t"
+                  type="xs:double"
+                  use="required" />
+
+    <xs:attribute name="lev"
+                  type="xs:string"
+                  use="optional" />
+
+    <xs:attribute name="color"
+                  type="xs:string"
+                  use="optional" />
+
+    <xs:attribute name="disabled"
+                  type="xs:boolean"
+                  use="optional" />
+
   </xs:complexType>
 
 
@@ -71,14 +87,15 @@
   <!-- ================================================== -->
 
   <!--
-        A Library is identified by its GUID.
+      A Library reference identifies reusable query logic
+      using its GUID.
 
-        The name is included for readability and debugging.
-        The engine resolves the Library using its GUID.
+      The name is included for readability and debugging.
+      PaleyEngine resolves the Library using its GUID.
 
-        Position is mandatory because Library references
-        are also Designer elements.
-    -->
+      Position is mandatory because Library references
+      are also Designer elements.
+  -->
 
   <xs:complexType name="libraryType">
 
@@ -118,16 +135,16 @@
   <!-- ================================================== -->
 
   <!--
-        Shared by Count and Library documents.
+      Shared by Count and Library documents.
 
-        A selection can contain:
-          - Attributes
-          - Entities
-          - Library references
-          - Nested AND/OR/NOT logic
+      A selection can contain:
+        - Attributes
+        - Snapshot references
+        - Library references
+        - Nested AND/OR/NOT logic
 
-        Nested logic uses this same group recursively.
-    -->
+      Nested logic uses this same group recursively.
+  -->
 
   <xs:group name="logicBlock">
 
@@ -181,17 +198,17 @@
         </xs:element>
 
 
-        <!-- Entity -->
-        <xs:element name="entity"
-                    type="entityType" />
+        <!-- Snapshot reference -->
+        <xs:element name="snapshot"
+                    type="snapshotType" />
 
 
-        <!-- Library -->
+        <!-- Library reference -->
         <xs:element name="library"
                     type="libraryType" />
 
 
-        <!-- Nested logic -->
+        <!-- Nested Boolean logic -->
         <xs:element name="logic">
 
           <xs:complexType>

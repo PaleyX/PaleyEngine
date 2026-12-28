@@ -279,6 +279,7 @@ internal sealed class BitVector
         }
     }
 
+    //TODO: Only used by legacy code
     internal void DumpVector(string pathname)
     {
         Debug.Assert(_vector != null);
@@ -291,28 +292,23 @@ internal sealed class BitVector
         writer.Flush();
     }
 
+    /// <summary>
+    /// Enumerates the identifiers represented by set bits
+    /// in this vector, in ascending order.
+    /// </summary>
     internal IEnumerable<long> EnumerateSetBits()
     {
-        for (int byteIndex = 0; byteIndex < _vector.Length; byteIndex++)
-        {
-            byte value = _vector[byteIndex];
-
-            if (value == 0)
-            {
-                continue;
-            }
-
-            for (int bit = 0; bit < 8; bit++)
-            {
-                if ((value & (1 << bit)) != 0)
-                {
-                    yield return ((long)byteIndex * 8) + bit;
-                }
-            }
-        }
+        return BitVectorOperations.EnumerateSetBits(_vector);
     }
 
-    // --- BEGIN: helpers for tests - remove when the safe version is fully tested
+    /// <summary>
+    /// Returns the underlying bitmap buffer for direct access
+    /// by trusted internal engine operations.
+    ///
+    /// The returned array is mutable and is not copied.
+    /// Callers must preserve the vector's dimensions and
+    /// ensure that bit positions remain within valid bounds.
+    /// </summary>
     internal byte[] GetBuffer()
     {
         return _vector;
@@ -330,5 +326,4 @@ internal sealed class BitVector
 
         return clone;
     }
-    //--- END
 }

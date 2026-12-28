@@ -1,0 +1,114 @@
+﻿@using PaleyEngine.Blazor.Components.Icons
+
+@if (Visible)
+{
+    <div class="dialog-backdrop">
+        <div class="dialog-window dialog-form-window">
+
+            <div class="dialog-header">
+                <Snapshot />
+                <span class="dialog-title">Save Snapshot</span>
+            </div>
+
+            <div class="dialog-content">
+
+                <div class="dialog-field">
+                    <label for="snapshot-name">Name</label>
+
+                    <input id="snapshot-name"
+                           type="text"
+                           maxlength="200"
+                           @bind="_name"
+                           @bind:event="oninput" />
+                </div>
+
+                <div class="dialog-field">
+                    <label for="snapshot-notes">Notes</label>
+
+                    <textarea id="snapshot-notes"
+                              rows="5"
+                              @bind="_notes"></textarea>
+                </div>
+
+                @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+                {
+                    <div class="dialog-error" role="alert">
+                        @ErrorMessage
+                    </div>
+                }
+
+            </div>
+
+            <div class="dialog-footer">
+                <div class="dialog-buttons">
+
+                    <button class="dialog-ok"
+                            @onclick="Save"
+                            disabled="@string.IsNullOrWhiteSpace(_name)">
+                        Save
+                    </button>
+
+                    <button class="dialog-cancel"
+                            @onclick="Cancel">
+                        Cancel
+                    </button>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public bool Visible { get; set; }
+
+    /// <summary>
+    /// Optional error message displayed when saving fails.
+    /// </summary>
+    [Parameter]
+    public string? ErrorMessage { get; set; }
+
+    [Parameter]
+    public EventCallback<(string Name, string Notes)>
+        SaveRequested
+    { get; set; }
+
+    [Parameter]
+    public EventCallback CancelRequested { get; set; }
+
+    private string _name = "";
+    private string _notes = "";
+    private bool _wasVisible;
+
+    protected override void OnParametersSet()
+    {
+        // Clear the fields whenever the dialog opens.
+        if (Visible && !_wasVisible)
+        {
+            _name = "";
+            _notes = "";
+        }
+
+        _wasVisible = Visible;
+    }
+
+    private async Task Save()
+    {
+        var name = _name.Trim();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return;
+        }
+
+        await SaveRequested.InvokeAsync((name, _notes));
+    }
+
+    private async Task Cancel()
+    {
+        await CancelRequested.InvokeAsync();
+    }
+}

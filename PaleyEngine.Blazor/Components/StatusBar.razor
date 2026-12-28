@@ -1,23 +1,27 @@
 ﻿@using PaleyEngine.Blazor.Tools
 
-@if (IsExecuting)
-{
-    <div class="status-bar">
-        <div class="status-running">
-            Running query...
-        </div>
-    </div>
-}
-else if (Result is null)
-{
-    <div class="status-bar">
-        Query not executed
-    </div>
-}
-else
-{
-    <div class="status-bar">
+<div class="status-bar">
 
+    <div class="status-metric">
+        <span class="status-label">
+            Database
+        </span>
+
+        <span class="status-value">
+            @DatabaseName
+        </span>
+    </div>
+
+    <div class="status-separator">|</div>
+
+    @if (Result is null)
+    {
+        <div class="status-label">
+            Query not executed
+        </div>
+    }
+    else
+    {
         <div class="status-metric">
             <span class="status-label">
                 Universe
@@ -63,25 +67,27 @@ else
                 @ExecutionMilliseconds ms
             </span>
         </div>
+    }
 
-    </div>
-}
+    @if (IsExecuting)
+    {
+        <div class="status-running">
+            Running query...
+        </div>
+    }
+
+</div>
 
 @code
 {
-    [Parameter]
-    public QueryExecutionResult? Result
-    {
-        get;
-        set;
-    }
+    [Parameter, EditorRequired]
+    public required string DatabaseName { get; set; }
 
     [Parameter]
-    public bool IsExecuting
-    {
-        get;
-        set;
-    }
+    public QueryExecutionResult? Result { get; set; }
+
+    [Parameter]
+    public bool IsExecuting { get; set; }
 
     private string MatchPercentage =>
         Result is null ||
@@ -99,42 +105,40 @@ else
 }
 
 <style>
-.status-bar {
-    flex-shrink: 0;
+    .status-bar {
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        min-height: 36px;
+        padding: 0 12px;
+        background: #f6f6f6;
+        font-size: 14px;
+    }
 
-    display: flex;
-    align-items: center;
+    .status-metric {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
 
-    min-height: 36px;
+    .status-label {
+        color: #666;
+    }
 
-    padding: 0 12px;
+    .status-value {
+        font-weight: 600;
+    }
 
-    background: #f6f6f6;
+    .status-separator {
+        margin: 0 12px;
+        color: #999;
+    }
 
-    font-size: 14px;
-}
-
-.status-metric {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.status-label {
-    color: #666;
-}
-
-.status-value {
-    font-weight: 600;
-}
-
-.status-separator {
-    margin: 0 12px;
-    color: #999;
-}
-
-.status-running {
-    font-weight: 600;
-    color: #1b6ec2;
-}
+    .status-running {
+        margin-left: auto;
+        padding-left: 20px;
+        font-weight: 600;
+        color: #1b6ec2;
+        white-space: nowrap;
+    }
 </style>

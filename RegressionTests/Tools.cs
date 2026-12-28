@@ -1,5 +1,6 @@
-﻿using System.Xml.Linq;
-using PaleyEngine;
+﻿using PaleyEngine;
+using PaleyEngine.StorageManager;
+using System.Xml.Linq;
 
 namespace RegressionTests;
 
@@ -58,4 +59,45 @@ internal static class Tools
 
     internal static XElement Attr(string attributeName, params string[] values) =>
         CreateAttributeElement(attributeName, values);
+
+    /// <summary>
+    /// Creates a reference to a saved Snapshot.
+    ///
+    /// The GUID identifies the saved selection. The name and
+    /// positioning attributes match the Count XML schema.
+    /// </summary>
+    internal static XElement Snapshot(Guid id, string name) =>
+        new(
+            "snapshot",
+            new XAttribute("id", id),
+            new XAttribute("name", name),
+            new XAttribute("l", "0"),
+            new XAttribute("t", "0"));
+
+    /// <summary>
+    /// Executes a selection against the supplied engine and saves
+    /// the resulting selection as a Snapshot.
+    ///
+    /// Intended for regression tests using isolated database storage.
+    /// </summary>
+    internal static Guid SaveSnapshot(
+        PaleyEngine.PaleyEngine engine,
+        string name,
+        XElement selection)
+    {
+        var query = CreateDocument(selection);
+
+        var result = engine.Execute(query);
+
+        var user = new StorageUser(
+            Environment.UserName,
+            Environment.UserName);
+
+        return engine.SaveSnapshot(
+            name,
+            query.ToString(),
+            null,
+            result,
+            user);
+    }
 }

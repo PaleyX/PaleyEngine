@@ -1,0 +1,4 @@
+### Get Database (name)
+
+GET https://localhost:7205/database
+Accept: application/json

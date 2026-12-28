@@ -60,6 +60,39 @@ internal static class BitVectorOperations
         NotVector256(objectVector, sourceVector);
     }
 
+    /// <summary>
+    /// Enumerates the identifiers represented by set bits
+    /// in a bitmap, in ascending order.
+    ///
+    /// Bit zero represents URN zero.
+    /// </summary>
+    /// <param name="bitmap">The bitmap to enumerate.</param>
+    /// <returns>
+    /// The identifiers of all set bits, in ascending order.
+    /// </returns>
+    internal static IEnumerable<long> EnumerateSetBits(byte[] bitmap)
+    {
+        ArgumentNullException.ThrowIfNull(bitmap);
+
+        for (int byteIndex = 0; byteIndex < bitmap.Length; byteIndex++)
+        {
+            byte value = bitmap[byteIndex];
+
+            if (value == 0)
+            {
+                continue;
+            }
+
+            for (int bit = 0; bit < 8; bit++)
+            {
+                if ((value & (1 << bit)) != 0)
+                {
+                    yield return ((long)byteIndex * 8) + bit;
+                }
+            }
+        }
+    }
+
     private static void NotUlong(
         Span<byte> destination,
         ReadOnlySpan<byte> source)

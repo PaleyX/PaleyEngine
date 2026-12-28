@@ -39,4 +39,15 @@ public sealed class MetadataService(HttpClient httpClient)
                    "No response returned.");
     }
 
+    /// <summary>
+    /// Returns the description of the currently loaded database.
+    /// The value originates from DatabaseDescription in info.lki.
+    /// </summary>
+    public async Task<string> GetDatabaseNameAsync()
+    {
+        return await httpClient.GetFromJsonAsync<string>(
+            "/database")
+            ?? throw new InvalidOperationException(
+                "No database name returned.");
+    }
 }

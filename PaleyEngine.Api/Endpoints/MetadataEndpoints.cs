@@ -43,5 +43,11 @@ public static class MetadataEndpoints
         app.MapGet(
             "/filters",
             (PaleyEngine engine) => engine.GetFilters());
+
+        // Returns the description of the currently loaded database.
+        app.MapGet(
+            "/database",
+            (PaleyEngine engine) =>
+                Results.Json(engine.DatabaseDescription));
     }
 }

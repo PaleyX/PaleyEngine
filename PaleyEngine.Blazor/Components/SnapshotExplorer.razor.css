@@ -1,0 +1,81 @@
+/* CSS for SnapshotExplorer component */
+/* CSS for SnapshotExplorer component */
+
+.snapshot-explorer {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: white;
+}
+
+.snapshot-search {
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+    border-bottom: 1px solid #e0e0e0;
+    background: #f8fafc;
+}
+
+    .snapshot-search input {
+        flex: 1;
+        min-width: 0;
+        padding: 4px 6px;
+        border: 1px solid #c8c8c8;
+        border-radius: 3px;
+        font-size: 12px;
+    }
+
+    .snapshot-search button {
+        padding: 2px 8px;
+        border: 1px solid #c8c8c8;
+        border-radius: 3px;
+        background: white;
+        color: #4878a8;
+        cursor: pointer;
+        font-size: 18px;
+    }
+
+        .snapshot-search button:hover {
+            background: #e8eff7;
+        }
+
+.snapshot-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.snapshot-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 8px;
+    cursor: default;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+    .snapshot-item:hover {
+        background: #eef5fb;
+    }
+
+.snapshot-icon {
+    color: #4878a8;
+    font-size: 12px;
+}
+
+.snapshot-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.snapshot-message {
+    padding: 12px;
+    color: #667788;
+    font-size: 13px;
+}
+
+.snapshot-error {
+    color: #a12626;
+}

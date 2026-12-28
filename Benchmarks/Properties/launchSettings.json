@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Benchmarks": {
+      "commandName": "Project",
+      "environmentVariables": {
+        "PALEYENGINE_BENCHMARK_DATABASE": "C:\\Users\\jonat\\source\\repos\\FreshCount - Original\\DBNEW\\info.lki"
+      }
+    }
+  }
+}

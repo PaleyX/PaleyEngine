@@ -10,8 +10,16 @@ public sealed class UrnStreamerTests(DatabaseFixture fixture)
     private readonly PaleyEngine.PaleyEngine _engine =
         fixture.PaleyEngine;
 
-    private readonly PaleyDatabase _database =
-        new(@"..\..\..\Data\Million7\info.lki");
+    private readonly PaleyDatabase _database = new(
+        Path.GetFullPath(
+            Path.Combine(
+                AppContext.BaseDirectory,
+                "..",
+                "..",
+                "..",
+                "Data",
+                "Million7",
+                "info.lki")));
 
     [Theory]
     [InlineData("1")]
@@ -128,7 +136,7 @@ public sealed class UrnStreamerTests(DatabaseFixture fixture)
         var streamer = new UrnStreamer(_database);
 
         var actual = streamer.GetUrns(result)
-            .OrderBy(urn => urn)
+            .Order()
             .ToArray();
 
         // Load the independently generated reference URNs
@@ -143,7 +151,7 @@ public sealed class UrnStreamerTests(DatabaseFixture fixture)
 
         var expected = File.ReadLines(referencePath)
             .Select(long.Parse)
-            .OrderBy(urn => urn)
+            .Order()
             .ToArray();
 
         // Both sources must contain the expected number of URNs.

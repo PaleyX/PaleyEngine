@@ -1,6 +1,9 @@
-﻿using PaleyEngine.Database;
+﻿using PaleyEngine.Compression;
+using PaleyEngine.Database;
 using PaleyEngine.Schemas;
+using PaleyEngine.Translations;
 using System.Diagnostics;
+using System.Net.Http.Headers;
 using System.Xml.Linq;
 
 namespace PaleyEngine;
@@ -154,6 +157,11 @@ internal sealed class Counter
                         ProcessLibraryXml(element, logicType, vectorStack);
                     }
                     break;
+                case "snapshot":
+                    {
+                        ProcessSnapshotXml(element, logicType, vectorStack);
+                    }
+                    break;
                 default:
                     throw new PaleyEngineException($"Unknown logic element: {element.Name.LocalName}");
             }
@@ -198,8 +206,6 @@ internal sealed class Counter
             _ => throw new PaleyEngineException("Unknown logic type")
         };
 
-        //ShowAudit(new FcData.AuditEventArgs(FcData.AuditType.LogicStart, type));
-
         vectorStack.Push(logicTypeThis);
         if (logicElement.Elements().Any())
         {
@@ -207,8 +213,6 @@ internal sealed class Counter
         }
 
         vectorStack.Pop(logicType);
-
-        //ShowAudit(new FcData.AuditEventArgs(FcData.AuditType.LogicEnd, type));
     }
 
     private void ProcessLibraryXml(XElement libraryElement, LogicType logicType, VectorStack vectorStack)
@@ -245,7 +249,63 @@ internal sealed class Counter
             throw new PaleyEngineException("Error processing library", e);
         }
     }
-    
+
+    /// <summary>
+    /// Processes a saved Snapshot reference within a Count query.
+    ///
+    /// Snapshots store compressed permanent-URN selections.
+    /// Query execution operates on temporary URNs, so the saved
+    /// bitmap must be decompressed and translated into the
+    /// current database's temporary-URN space.
+    ///
+    /// Permanent URNs no longer present in the current database
+    /// are omitted during translation.
+    ///
+    /// The resulting BitVector participates in the existing
+    /// Boolean query logic through VectorStack.
+    /// </summary>
+    private void ProcessSnapshotXml(XElement snapshotElement, LogicType logicType, VectorStack vectorStack)
+    {
+        Debug.Assert(snapshotElement.Name.LocalName == "snapshot");
+
+        try
+        {
+            // checked by xsd so know it isn't null
+            var id = snapshotElement.Attribute("id")!.Value;
+
+            // id -> guid - the xsd has already validated it as a guid
+            var guid = Guid.Parse(id);
+
+            // Get the bitmap
+            var bitmap = _database.SnapshotStore.GetBitmap(guid)
+                ?? throw new PaleyEngineException(
+                    $"Snapshot '{guid}' was not found.");
+
+            // Decompress the saved permanent-URN bitmap.
+            var permanentBitmap = BitmapCompression.Decompress(bitmap);
+
+            // create receiving BitVector
+            var bitVector = new BitVector(_database);
+
+            UrnTranslator.PermToTemp(
+                permanentBitmap,
+                _database.Info.PermTemp,
+                _database.Info.MaxTempUrn,
+                bitVector);
+
+            // add BitVector to stack
+            vectorStack.Push(bitVector);
+
+            // Apply the Snapshot selection using the same
+            // Boolean logic as Attributes and Libraries.
+            vectorStack.Pop(logicType);
+        }
+        catch(Exception e) when (e is not PaleyEngineException)
+        {
+            throw new PaleyEngineException("Error processing snapshot", e);
+        }
+    }
+
     private void ProcessAttributeXmlSimple(IEnumerable<XElement> elements, string attribute, VectorStack vectorStack)
     {
         Debug.Assert(elements != null);

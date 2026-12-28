@@ -3,6 +3,7 @@
 @inject QueryBuilder QueryBuilder
 @inject MetadataService MetadataService
 @inject LibraryService LibraryService
+@inject SnapshotService SnapshotService
 @inject BusyState BusyState
 @inject UrnDownloadTicketStore UrnDownloadTicketStore
 @inject NavigationManager Navigation
@@ -34,7 +35,9 @@
                 <DesignerToolBar AddAnd='() => AddNode("AND")'
                                  AddOr='() => AddNode("OR")'
                                  AddNot='() => AddNode("NOT")'
-                                 SaveLibrary="SaveLibrary" />
+                                 SaveLibrary="SaveLibrary"
+                                 SaveSnapshot="SaveSnapshot"
+                                 CanSaveSnapshot="CanExportUrns" />
 
                 <div class="toolbar-separator"></div>
             }
@@ -171,8 +174,14 @@
                            ErrorMessage="@_saveLibraryError"
                            SaveRequested="SaveLibraryDetails"
                            CancelRequested="CloseSaveLibraryDialog" />
+        
+        <SaveSnapshotDialog Visible="_showSaveSnapshotDialog"
+                            ErrorMessage="@_saveSnapshotError"
+                            SaveRequested="SaveSnapshotDetails"
+                            CancelRequested="CloseSaveSnapshotDialog" />
 
-        <StatusBar Result="_queryResult"
+        <StatusBar DatabaseName="@_databaseName"
+                   Result="_queryResult"
                    IsExecuting="_isExecuting" />
 
     </div>
@@ -186,6 +195,8 @@
     private QueryExecutionResult? _queryResult;
     private bool _isExecuting;
     private string _activeTab = "Designer";
+
+    private string _databaseName = "";
 
     private readonly List<string> _filters = [];
     private string _selectedFilter = "individuals";
@@ -205,6 +216,8 @@
     private bool _showSaveLibraryDialog;
     private string? _saveLibraryError;
     private string _dialogAttributeName = "";
+    private bool _showSaveSnapshotDialog;
+    private string? _saveSnapshotError;
     private AttributeNode? _editingAttribute;
 
     private async Task RunQuery()
@@ -223,6 +236,7 @@
             _queryResult =
                 await QueryRunner.RunAsync(
                     RootCanvas,
+                    _databaseName,
                     _selectedFilter);
         }
         finally
@@ -566,6 +580,10 @@
             RootCanvas,
             _designer);
 
+        // Load database metadata.
+        _databaseName =
+            await MetadataService.GetDatabaseNameAsync();
+
         // Load available database filters.
         _filters.AddRange(
             await MetadataService.GetFiltersAsync());
@@ -625,5 +643,74 @@
     {
         _saveLibraryError = null;
         _showSaveLibraryDialog = false;
+    }
+
+    /// <summary>
+    /// Begins saving the current executed query as a Snapshot.
+    /// </summary>
+    private void SaveSnapshot()
+    {
+        if (!CanExportUrns)
+        {
+            return;
+        }
+
+        _saveSnapshotError = null;
+        _showSaveSnapshotDialog = true;
+    }
+
+    /// <summary>
+    /// Saves the current executed query as a Snapshot.
+    /// Keeps the dialog open if saving fails.
+    /// </summary>
+    private async Task SaveSnapshotDetails(
+        (string Name, string Notes) details)
+    {
+        _saveSnapshotError = null;
+
+        // The query must still match the current Designer state.
+        if (!CanExportUrns)
+        {
+            _saveSnapshotError =
+                "The query has changed. Please run it again.";
+            return;
+        }
+
+        try
+        {
+            // Generate the complete Count XML, including the filter.
+            var definition = QueryBuilder.Build(
+                RootCanvas,
+                _databaseName,
+                _selectedFilter);
+
+            await SnapshotService.SaveSnapshotAsync(
+                details.Name,
+                definition,
+                details.Notes,
+                _queryResult!.QueryId,
+                DesignerSession.SessionId);
+
+            // Close only after a successful save.
+            _showSaveSnapshotDialog = false;
+        }
+        catch (HttpRequestException ex)
+            when (ex.StatusCode ==
+                  System.Net.HttpStatusCode.Conflict)
+        {
+            _saveSnapshotError =
+                "A Snapshot with this name already exists.";
+        }
+        catch (Exception)
+        {
+            _saveSnapshotError =
+                "Unable to save the Snapshot. Please try again.";
+        }
+    }
+
+    private void CloseSaveSnapshotDialog()
+    {
+        _saveSnapshotError = null;
+        _showSaveSnapshotDialog = false;
     }
 }

@@ -7,18 +7,11 @@ namespace PaleyEngine.StorageManager;
 
 public sealed class LibraryStore
 {
-    private readonly string _databasePath;
     private readonly string _connectionString;
 
     public LibraryStore(string databaseDirectory)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(databaseDirectory);
-
-        _databasePath = Path.Combine(
-            databaseDirectory,
-            "libraries.db");
-
-        _connectionString = $"Data Source={_databasePath};Pooling=False";
+        _connectionString = Tools.CreateConnectionString(databaseDirectory);
     }
 
     /// <summary>
@@ -175,7 +168,7 @@ public sealed class LibraryStore
     /// <returns>
     /// The stored library, or null if no matching library exists.
     /// </returns>
-    public StoredLibrary? GetLibrary(Guid id)
+    public StoredDefinition? GetLibrary(Guid id)
     {
         Initialise();
 
@@ -221,7 +214,7 @@ public sealed class LibraryStore
             reader.GetString(9));
 
         // Convert the persisted UTC timestamps back to DateTime.
-        return new StoredLibrary(
+        return new StoredDefinition(
             Guid.Parse(reader.GetString(0)),
             reader.GetString(1),
             reader.GetString(2),
@@ -239,72 +232,54 @@ public sealed class LibraryStore
     }
 
     /// <summary>
-    /// Retrieves all stored libraries, ordered alphabetically by name.
-    /// Returns an empty list when no libraries exist.
+    /// Retrieves all stored Libraries as lightweight summaries,
+    /// ordered alphabetically by name.
+    ///
+    /// XML definitions and other metadata are not loaded.
     /// </summary>
     /// <returns>
-    /// A read-only list of stored library definitions.
+    /// A read-only list of Library summaries.
     /// </returns>
-    public IReadOnlyList<StoredLibrary> ListLibraries()
+    public IReadOnlyList<StoredItemSummary> ListLibraries()
     {
-        // Ensure the database and Libraries table exist.
         Initialise();
 
-        var libraries = new List<StoredLibrary>();
+        var libraries = new List<StoredItemSummary>();
 
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
 
         using var command = connection.CreateCommand();
 
-        // Retrieve all libraries in case-insensitive name order.
         command.CommandText =
             """
-            SELECT
-                Id,
-                Name,
-                Definition,
-                Notes,
-                CreatedAt,
-                CreatedBy,
-                CreatedByName,
-                ModifiedAt,
-                ModifiedBy,
-                ModifiedByName
-            FROM Libraries
-            ORDER BY Name COLLATE NOCASE;
-            """;
+        SELECT
+            Id,
+            Name,
+            ModifiedAt,
+            ModifiedBy,
+            ModifiedByName
+        FROM Libraries
+        ORDER BY Name COLLATE NOCASE;
+        """;
 
         using var reader = command.ExecuteReader();
 
-        // Convert each database row into a StoredLibrary record.
         while (reader.Read())
         {
-            var createdBy = new StorageUser(
-                reader.GetString(5),
-                reader.GetString(6));
-
             var modifiedBy = new StorageUser(
-                reader.GetString(8),
-                reader.GetString(9));
+                reader.GetString(3),
+                reader.GetString(4));
 
-            var library = new StoredLibrary(
-                Guid.Parse(reader.GetString(0)),
-                reader.GetString(1),
-                reader.GetString(2),
-                reader.IsDBNull(3) ? null : reader.GetString(3),
-                DateTime.Parse(
-                    reader.GetString(4),
-                    null,
-                    System.Globalization.DateTimeStyles.RoundtripKind),
-                createdBy,
-                DateTime.Parse(
-                    reader.GetString(7),
-                    null,
-                    System.Globalization.DateTimeStyles.RoundtripKind),
-                modifiedBy);
-
-            libraries.Add(library);
+            libraries.Add(
+                new StoredItemSummary(
+                    Guid.Parse(reader.GetString(0)),
+                    reader.GetString(1),
+                    DateTime.Parse(
+                        reader.GetString(2),
+                        null,
+                        System.Globalization.DateTimeStyles.RoundtripKind),
+                    modifiedBy));
         }
 
         return libraries;

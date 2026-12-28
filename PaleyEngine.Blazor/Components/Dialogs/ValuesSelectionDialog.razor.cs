@@ -1,9 +1,8 @@
 using Microsoft.AspNetCore.Components;
-
 using PaleyEngine.Blazor.Models;
 using PaleyEngine.Blazor.Services;
 
-namespace PaleyEngine.Blazor.Components;
+namespace PaleyEngine.Blazor.Components.Dialogs;
 
 public partial class ValuesSelectionDialog
 {

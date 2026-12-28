@@ -1,0 +1,4 @@
+### List Libraries
+
+GET https://localhost:7205/libraries
+Accept: application/json

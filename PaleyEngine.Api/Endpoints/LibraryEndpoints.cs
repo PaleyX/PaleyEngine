@@ -100,9 +100,6 @@ public static class LibraryEndpoints
                         {
                             library.Id,
                             library.Name,
-                            library.Notes,
-                            library.CreatedAt,
-                            library.CreatedBy,
                             library.ModifiedAt,
                             library.ModifiedBy
                         }));

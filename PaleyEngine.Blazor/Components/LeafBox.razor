@@ -2,6 +2,7 @@
 
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Designer
+@using PaleyEngine.Blazor.Components.Icons
 
 <div class="leaf-box @LeafTypeClass @(Designer?.CanDrop == false ? "no-drop" : "")" style="left:@($"{Leaf.Left}px");
     top:@($"{Leaf.Top}px");
@@ -26,26 +27,15 @@
 
         @if (Leaf is AttributeNode)
         {
-            <!-- Existing Attribute icon -->
-            <svg viewBox="0 0 24 24">
-                <circle cx="12" cy="8" r="4" />
-                <path d="M4 20
-                c0-4 3-7 8-7
-                s8 3 8 7" />
-            </svg>
+            <AttributeIcon />
         }
         else if (Leaf is LibraryNode)
         {
-            <!-- Library reference icon -->
-            <svg viewBox="0 0 24 24">
-                <path d="M4 5
-                h7
-                l2 2
-                h7
-                v12
-                H4
-                Z" />
-            </svg>
+            <Library />
+        }
+        else if (Leaf is SnapshotNode)
+        {
+            <Snapshot />
         }
 
     </div>
@@ -96,8 +86,10 @@
     {
         AttributeNode => "attribute-box",
         LibraryNode => "library-box",
+        SnapshotNode => "snapshot-box",
         _ => ""
     };
+
 
     /// <summary>
     /// Preserves the existing Attribute close-button selector.
@@ -106,6 +98,7 @@
     {
         AttributeNode => "attribute-close",
         LibraryNode => "library-close",
+        SnapshotNode => "snapshot-close",
         _ => ""
     };
 
@@ -116,6 +109,7 @@
     {
         AttributeNode => "attribute-name",
         LibraryNode => "library-name",
+        SnapshotNode => "snapshot-name",
         _ => ""
     };
 

@@ -5,8 +5,18 @@ namespace PaleyEngine.Blazor.Tools;
 
 public sealed class QueryBuilder
 {
-    public string Build(DesignCanvas canvas, string filter = "individuals")
+    /// <summary>
+    /// Builds a Count XML definition for the supplied Designer canvas.
+    /// The database name is supplied by the caller rather than hardcoded.
+    /// </summary>
+    public string Build(
+        DesignCanvas canvas,
+        string databaseName,
+        string filter)
     {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentException.ThrowIfNullOrWhiteSpace(databaseName);
+
         var document =
             new XDocument(
                 new XElement(
@@ -30,7 +40,7 @@ public sealed class QueryBuilder
 
                     new XElement(
                         "database",
-                        "Million7"),
+                        databaseName),
 
                     BuildSelection(canvas)));
 
@@ -60,7 +70,7 @@ public sealed class QueryBuilder
 
     public string BuildSignature(
         DesignCanvas canvas,
-        string filter = "individuals")
+        string filter)
     {
         var signature =
             new XElement(
@@ -137,7 +147,14 @@ public sealed class QueryBuilder
                     "library",
                     new XAttribute(
                         "id",
-                        library.LibraryId))
+                        library.LibraryId)),
+
+            SnapshotNode snapshot =>
+                new XElement(
+                    "snapshot",
+                    new XAttribute(
+                        "id",
+                        snapshot.SnapshotId))
         };
     }
 
@@ -175,7 +192,10 @@ public sealed class QueryBuilder
                 BuildAttribute(attribute),
 
             LibraryNode library =>
-                BuildLibraryReference(library)
+                BuildLibraryReference(library),
+
+            SnapshotNode snapshot =>
+                BuildSnapshotReference(snapshot)
         };
     }
 
@@ -262,5 +282,21 @@ public sealed class QueryBuilder
             new XAttribute("name", library.Name),
             new XAttribute("l", library.Left),
             new XAttribute("t", library.Top));
+    }
+
+    /// <summary>
+    /// Serialises a reference to a saved Snapshot.
+    ///
+    /// The GUID identifies the Snapshot; its name is included
+    /// for readability and debugging only.
+    /// </summary>
+    private XElement BuildSnapshotReference(SnapshotNode snapshot)
+    {
+        return new XElement(
+            "snapshot",
+            new XAttribute("id", snapshot.SnapshotId),
+            new XAttribute("name", snapshot.Name),
+            new XAttribute("l", snapshot.Left),
+            new XAttribute("t", snapshot.Top));
     }
 }

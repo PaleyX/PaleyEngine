@@ -64,12 +64,12 @@
     [Parameter]
     public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
 
-    private List<LibraryDefinition> _libraries = [];
+    private List<StoredItemSummary> _libraries = [];
     private string _searchText = "";
     private string? _error;
     private bool _isLoading;
 
-    private IEnumerable<LibraryDefinition> FilteredLibraries =>
+    private IEnumerable<StoredItemSummary> FilteredLibraries =>
         _libraries.Where(library =>
             library.Name.Contains(
                 _searchText,
