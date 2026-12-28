@@ -1,5 +1,6 @@
 ﻿@inject IJSRuntime JS
 
+@using Microsoft.JSInterop
 @using PaleyEngine.Blazor.Components.Icons
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
@@ -23,7 +24,6 @@
         {
             <Snapshot />
         }
-
     </span>
 
     <span class="leaf-name" title="@ItemName">
@@ -39,7 +39,6 @@
 
     [CascadingParameter]
     public DesignerState Designer { get; set; } = null!;
-
 
     [Parameter]
     public EventCallback<TreeLeafDragInfo> DragStarted { get; set; }
@@ -72,19 +71,39 @@
             AttributeNode.Height / 2.0);
     }
 
+    /// <summary>
+    /// Begins dragging an Explorer item using the primary
+    /// mouse button only.
+    /// </summary>
     private async Task OnPointerDown(PointerEventArgs e)
     {
+        if (e.Button != (long)MouseButton.Left)
+        {
+            return;
+        }
+
         _isDragging = true;
 
-        await JS.InvokeVoidAsync(
-            "logicBoxCapture.capture",
-            _element,
-            e.PointerId);
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.capture",
+                _element,
+                e.PointerId);
+        }
+        catch (JSDisconnectedException)
+        {
+            _isDragging = false;
+            return;
+        }
 
         await DragStarted.InvokeAsync(
             CreateDragInfo(e.ClientX, e.ClientY));
     }
 
+    /// <summary>
+    /// Updates an active Explorer drag.
+    /// </summary>
     private async Task OnPointerMove(PointerEventArgs e)
     {
         if (!_isDragging)
@@ -96,8 +115,18 @@
             CreateDragInfo(e.ClientX, e.ClientY));
     }
 
+    /// <summary>
+    /// Completes an active Explorer drag.
+    /// Pointer releases without a corresponding drag start
+    /// are ignored.
+    /// </summary>
     private async Task OnPointerUp(PointerEventArgs e)
     {
+        if (!_isDragging)
+        {
+            return;
+        }
+
         _isDragging = false;
 
         try

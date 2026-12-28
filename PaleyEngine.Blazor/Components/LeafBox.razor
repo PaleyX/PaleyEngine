@@ -4,6 +4,7 @@
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Components.Icons
+@using PaleyEngine.Blazor.Models.Menus
 
 <div class="leaf-box @LeafTypeClass @(Designer?.CanDrop == false ? "no-drop" : "")" style="left:@($"{Leaf.Left}px");
     top:@($"{Leaf.Top}px");
@@ -14,7 +15,10 @@
      @onmousemove="OnDragMouseMove"
      @onmouseup="OnDragMouseUp"
      @onpointerdown="OnPointerDown"
-     @onpointerup="OnPointerUp">
+     @onpointerup="OnPointerUp"
+     @oncontextmenu="OnContextMenu"
+     @oncontextmenu:preventDefault="true"
+     @oncontextmenu:stopPropagation="true">
 
     <button class="leaf-close @CloseTypeClass"
             @onclick="Close"
@@ -78,6 +82,9 @@
     [Parameter]
     public bool IsGhost { get; set; }
 
+    [Parameter]
+    public EventCallback<LeafContextMenuRequest> ContextMenuRequested { get; set; }
+
     private ElementReference _leafBox;
 
     /// <summary>
@@ -130,6 +137,11 @@
     /// </summary>
     private async Task OnDragMouseDown(MouseEventArgs e)
     {
+        if (e.Button != (long)MouseButton.Left)
+        {
+            return;
+        }
+
         CanvasHitTestInfo bounds;
 
         try
@@ -186,6 +198,11 @@
     /// </summary>
     private async Task OnPointerDown(PointerEventArgs e)
     {
+        if (e.Button != (long)MouseButton.Left)
+        {
+            return;
+        }
+
         try
         {
             await JS.InvokeVoidAsync(
@@ -223,5 +240,19 @@
     private async Task Close()
     {
         await CloseRequested.InvokeAsync(Leaf.Id);
+    }
+
+    private Task OnContextMenu(MouseEventArgs e)
+    {
+        if (IsGhost)
+        {
+            return Task.CompletedTask;
+        }
+
+        return ContextMenuRequested.InvokeAsync(
+            new LeafContextMenuRequest(
+                Leaf.Id,
+                e.ClientX,
+                e.ClientY));
     }
 }

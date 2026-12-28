@@ -40,8 +40,9 @@ public static class QueryEndpoints
                     var document = await ReadQueryAsync(request);
 
                     logger.LogInformation(
-                        "Query received. Session={SessionId}",
-                        sessionId);
+                        "Query received. Session={SessionId}, Query={Query}",
+                        sessionId,
+                        document);
 
                     var result = engine.Execute(document);
 

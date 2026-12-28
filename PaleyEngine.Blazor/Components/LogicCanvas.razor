@@ -2,30 +2,23 @@
 
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Models.Menus
 
 <div class="@(IsDropTarget
                 ? "query-canvas drop-target"
                 : "query-canvas")"
-            @ref="_canvas">
-    
+     @ref="_canvas">
+
     @foreach (var leaf in Canvas.Leaves)
     {
-        <LeafBox
-            @key="leaf.Id"
-            Leaf="leaf"
-            CloseRequested="DeleteLeaf"
-            DragStarted="DragStarted"
-            DragMoved="DragMoved"
-            DragEnded="DragEnded" />
+        <LeafBox @key="leaf.Id"
+                 Leaf="leaf"
+                 CloseRequested="DeleteLeaf"
+                 DragStarted="DragStarted"
+                 DragMoved="DragMoved"
+                 DragEnded="DragEnded"
+                 ContextMenuRequested="ContextMenuRequested" />
     }
-    
-@*     @if (OwnerNodeId == Guid.Empty &&
-         Designer.GhostAttribute is not null)
-    {
-        <AttributeBox
-            Attribute="Designer.GhostAttribute"
-            IsGhost="true" />
-    } *@
 
     @foreach (var node in Canvas.LogicNodes)
     {
@@ -50,7 +43,8 @@
                   ResizeEnded="ResizeEnded"
                   CloseRequested="CloseRequested"
                   DeleteLeafRequested="DeleteLeafRequested"
-                  CanvasBoundsChanged="CanvasBoundsChanged"/>
+                  CanvasBoundsChanged="CanvasBoundsChanged"
+                  ContextMenuRequested="ContextMenuRequested" />
     }
 
 </div>
@@ -98,13 +92,19 @@
 
     [Parameter]
     public EventCallback<CanvasHitTestInfo>
-        CanvasBoundsChanged { get; set; }
+        CanvasBoundsChanged
+    { get; set; }
 
     [Parameter]
     public Guid OwnerNodeId { get; set; }
 
     [Parameter]
     public EventCallback<Guid> DeleteLeafRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<LeafContextMenuRequest>
+        ContextMenuRequested
+    { get; set; }
 
     private bool IsDropTarget =>
         Designer.DropTargetId == OwnerNodeId;
@@ -137,10 +137,8 @@
 
         rect.Id = OwnerNodeId;
 
-        await CanvasBoundsChanged
-            .InvokeAsync(rect);
+        await CanvasBoundsChanged.InvokeAsync(rect);
     }
-
 }
 
 <style>
@@ -152,11 +150,6 @@
         overflow: auto;
         border: 1px dotted;
     }
-
-/*         .query-canvas.drop-target {
-            border: 3px solid limegreen;
-            background: #e8ffe8;
-        } */
 
         .query-canvas.drop-target {
             border: 1px dotted #808080;
