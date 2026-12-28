@@ -199,14 +199,14 @@ public sealed class SnapshotEndpointTests : IDisposable
             "application/xml");
 
         using var queryResponse =
-            await _client.SendAsync(queryRequest);
+            await _client.SendAsync(queryRequest, TestContext.Current.CancellationToken);
 
         queryResponse.StatusCode.Should()
             .Be(HttpStatusCode.OK);
 
         // Retrieve the retained query identifier.
         using var document = JsonDocument.Parse(
-            await queryResponse.Content.ReadAsStringAsync());
+            await queryResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         var queryId = document.RootElement
             .GetProperty("queryId")
@@ -230,7 +230,7 @@ public sealed class SnapshotEndpointTests : IDisposable
 
         // Read the identifier assigned to the Snapshot.
         using var savedDocument = JsonDocument.Parse(
-            await response.Content.ReadAsStringAsync());
+            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         var snapshotId = savedDocument.RootElement
             .GetProperty("id")
@@ -240,13 +240,13 @@ public sealed class SnapshotEndpointTests : IDisposable
 
         // Verify that the Snapshot appears in the listing.
         using var listResponse =
-            await _client.GetAsync("/snapshots");
+            await _client.GetAsync("/snapshots", TestContext.Current.CancellationToken);
 
         listResponse.StatusCode.Should()
             .Be(HttpStatusCode.OK);
 
         using var listDocument = JsonDocument.Parse(
-            await listResponse.Content.ReadAsStringAsync());
+            await listResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         var snapshots = listDocument.RootElement
             .EnumerateArray()
@@ -290,7 +290,7 @@ public sealed class SnapshotEndpointTests : IDisposable
             .Be(HttpStatusCode.OK);
 
         using var originalDocument = JsonDocument.Parse(
-            await originalResponse.Content.ReadAsStringAsync());
+            await originalResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         var originalResult = originalDocument.RootElement;
 
@@ -330,7 +330,7 @@ public sealed class SnapshotEndpointTests : IDisposable
             .Be(HttpStatusCode.Created);
 
         using var savedDocument = JsonDocument.Parse(
-            await saveResponse.Content.ReadAsStringAsync());
+            await saveResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         var snapshotId = savedDocument.RootElement
             .GetProperty("id")
@@ -366,7 +366,7 @@ public sealed class SnapshotEndpointTests : IDisposable
             .Be(HttpStatusCode.OK);
 
         using var snapshotDocument = JsonDocument.Parse(
-            await snapshotResponse.Content.ReadAsStringAsync());
+            await snapshotResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         var snapshotResult = snapshotDocument.RootElement;
 
@@ -400,14 +400,14 @@ public sealed class SnapshotEndpointTests : IDisposable
     [Fact]
     public async Task ListSnapshots_WhenEmpty_ReturnsEmptyArray()
     {
-        using var response = await _client.GetAsync("/snapshots");
+        using var response = await _client.GetAsync("/snapshots", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should()
             .Be(HttpStatusCode.OK);
 
         var snapshots =
             await response.Content.ReadFromJsonAsync<
-                List<JsonElement>>();
+                List<JsonElement>>(cancellationToken: TestContext.Current.CancellationToken);
 
         snapshots.Should().NotBeNull();
         snapshots.Should().BeEmpty();

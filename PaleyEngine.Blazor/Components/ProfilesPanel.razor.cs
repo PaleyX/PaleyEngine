@@ -248,14 +248,22 @@ public partial class ProfilesPanel
         var id = _pendingScrollId.Value;
         _pendingScrollId = null;
 
-        await using var module =
-            await JS.InvokeAsync<IJSObjectReference>(
-                "import",
-                "./js/profileScroll.js");
+        try
+        {
+            await using var module =
+                await JS.InvokeAsync<IJSObjectReference>(
+                    "import",
+                    "./js/profileScroll.js");
 
-        await module.InvokeVoidAsync(
-            "scrollToProfile",
-            $"profile-{id:N}");
+            await module.InvokeVoidAsync(
+                "scrollToProfile",
+                $"profile-{id:N}");
+        }
+        catch (JSDisconnectedException)
+        {
+            // Browser disconnected.
+            // Profile results remain available; scrolling is optional.
+        }
     }
 
     private static double BarWidth(
