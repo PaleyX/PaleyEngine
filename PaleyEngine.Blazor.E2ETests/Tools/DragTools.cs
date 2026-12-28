@@ -238,4 +238,49 @@ public static class DragTools
 
         await page.Mouse.UpAsync();
     }
+
+    /// <summary>
+    /// Drags a saved Snapshot from Explorer into a specified
+    /// Designer canvas, including nested logic canvases.
+    /// </summary>
+    public static async Task DragSnapshotAsync(
+        IPage page,
+        string snapshotName,
+        ILocator targetCanvas)
+    {
+        var snapshot = page
+            .Locator(".tree-drag-snapshot")
+            .Filter(new()
+            {
+                HasText = snapshotName
+            });
+
+        await Assertions.Expect(snapshot)
+            .ToBeVisibleAsync();
+
+        await Assertions.Expect(targetCanvas)
+            .ToBeVisibleAsync();
+
+        var source = await snapshot.BoundingBoxAsync();
+        var target = await targetCanvas.BoundingBoxAsync();
+
+        Assert.NotNull(source);
+        Assert.NotNull(target);
+
+        var startX = source.X + source.Width / 2;
+        var startY = source.Y + source.Height / 2;
+
+        var endX = target.X + target.Width / 2;
+        var endY = target.Y + target.Height / 2;
+
+        await page.Mouse.MoveAsync(startX, startY);
+        await page.Mouse.DownAsync();
+
+        await page.Mouse.MoveAsync(
+            endX,
+            endY,
+            new() { Steps = 15 });
+
+        await page.Mouse.UpAsync();
+    }
 }

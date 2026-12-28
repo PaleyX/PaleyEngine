@@ -244,4 +244,196 @@ public class SnapshotTests(AspireFixture fixture) : PageTest
         await Expect(QueryTools.GetSelection(Page))
             .ToHaveTextAsync(originalCount);
     }
+
+    [Fact]
+    public async Task SnapshotInsideAndBoxCombinesWithAttribute()
+    {
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // -------------------------------------------------
+        // Create Gender = Female
+        // -------------------------------------------------
+
+        await DragTools.DragAttributeToDesignerAsync(
+            Page,
+            "Gender");
+
+        var valuesDialog = Page.Locator(".dialog-window");
+
+        await Expect(valuesDialog).ToBeVisibleAsync();
+
+        var femaleCell = valuesDialog
+            .Locator(
+                ".values-grid tbody td:nth-child(2) .truncated-text")
+            .GetByText("Female", new() { Exact = true });
+
+        await Expect(femaleCell).ToBeVisibleAsync();
+
+        var femaleRow = femaleCell.Locator("xpath=../..");
+
+        await femaleRow.ClickAsync();
+
+        await Expect(femaleRow)
+            .ToHaveClassAsync("selected-row");
+
+        await valuesDialog.Locator(".dialog-ok")
+            .ClickAsync();
+
+        await Expect(valuesDialog).Not.ToBeVisibleAsync();
+
+        // Execute the original query.
+        await QueryTools.RunQueryAsync(Page);
+
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("499,372");
+
+        // -------------------------------------------------
+        // Save the result as a Snapshot
+        // -------------------------------------------------
+
+        var snapshotName =
+            $"Nested Snapshot {Guid.NewGuid():N}";
+
+        var saveSnapshot = Page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Snapshot", Exact = true });
+
+        await Expect(saveSnapshot).ToBeEnabledAsync();
+
+        await saveSnapshot.ClickAsync();
+
+        var saveDialog = Page.Locator(".dialog-form-window");
+
+        await Expect(saveDialog).ToBeVisibleAsync();
+
+        await saveDialog.Locator("#snapshot-name")
+            .FillAsync(snapshotName);
+
+        await saveDialog.Locator("#snapshot-notes")
+            .FillAsync("Nested Snapshot E2E test");
+
+        await saveDialog.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Save", Exact = true })
+            .ClickAsync();
+
+        await Expect(saveDialog).Not.ToBeVisibleAsync();
+
+        // -------------------------------------------------
+        // Remove the original Gender Attribute
+        // -------------------------------------------------
+
+        var attribute = Page
+            .Locator(".workspace-panel")
+            .First
+            .Locator(".attribute-box");
+
+        await Expect(attribute).ToHaveCountAsync(1);
+
+        await attribute.Locator(".attribute-close")
+            .ClickAsync();
+
+        await Expect(attribute).ToHaveCountAsync(0);
+
+        // -------------------------------------------------
+        // Create an AND logic box
+        // -------------------------------------------------
+
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "And", Exact = true })
+            .ClickAsync();
+
+        var andBox = Page.Locator(".logic-box");
+
+        await Expect(andBox).ToHaveCountAsync(1);
+
+        var andCanvas = andBox.Locator(".query-canvas");
+
+        await Expect(andCanvas).ToBeVisibleAsync();
+
+        // -------------------------------------------------
+        // Locate the saved Snapshot
+        // -------------------------------------------------
+
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Snapshots", Exact = true })
+            .ClickAsync();
+
+        var explorerSnapshot = Page
+            .Locator(".tree-drag-snapshot")
+            .Filter(new() { HasText = snapshotName });
+
+        await Expect(explorerSnapshot).ToBeVisibleAsync();
+
+        // -------------------------------------------------
+        // Drag Snapshot into the AND box
+        // -------------------------------------------------
+
+        await DragTools.DragSnapshotAsync(
+            Page,
+            snapshotName,
+            andCanvas);
+
+        var snapshotBox = andCanvas.Locator(".snapshot-box");
+
+        await Expect(snapshotBox).ToHaveCountAsync(1);
+
+        await Expect(snapshotBox.Locator(".snapshot-name"))
+            .ToHaveTextAsync(snapshotName);
+
+        // -------------------------------------------------
+        // Add Age = 20 OR 21 to the same AND box
+        // -------------------------------------------------
+
+        // Switch Explorer back to Attributes.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Attributes", Exact = true })
+            .ClickAsync();
+
+        await DragTools.DragAttributeAsync(
+            Page,
+            "Age",
+            andCanvas);
+
+        await Expect(valuesDialog).ToBeVisibleAsync();
+
+        foreach (var value in new[] { "20", "21" })
+        {
+            var valueCell = valuesDialog
+                .Locator(
+                    ".values-grid tbody td:nth-child(2) .truncated-text")
+                .GetByText(value, new() { Exact = true });
+
+            await Expect(valueCell).ToBeVisibleAsync();
+
+            var row = valueCell.Locator("xpath=../..");
+
+            await row.ClickAsync();
+
+            await Expect(row)
+                .ToHaveClassAsync("selected-row");
+        }
+
+        await valuesDialog.Locator(".dialog-ok")
+            .ClickAsync();
+
+        await Expect(valuesDialog).Not.ToBeVisibleAsync();
+
+        // -------------------------------------------------
+        // Execute the combined query
+        // -------------------------------------------------
+
+        await QueryTools.RunQueryAsync(Page);
+
+        // Gender = Female AND (Age = 20 OR 21)
+        // Known Million7 selection count.
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync("11,821");
+    }
+
 }
