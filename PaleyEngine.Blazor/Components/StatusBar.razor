@@ -64,7 +64,7 @@
             </span>
 
             <span class="status-value">
-                @ExecutionMilliseconds ms
+                @ExecutionSeconds s
             </span>
         </div>
     }
@@ -96,12 +96,12 @@
             : $"{100.0 * Result.Selection /
                 Result.Universe:F2}%";
 
-    private string ExecutionMilliseconds =>
+    private string ExecutionSeconds =>
         Result is null
-            ? "0"
+            ? "0.000"
             : Result.Duration
-                .TotalMilliseconds
-                .ToString("F0");
+                .TotalSeconds
+                .ToString("F3");
 }
 
 <style>

@@ -85,18 +85,7 @@
                                  CanRefresh="CanRefreshProfiles" />
             }
 
-            <div class="toolbar-separator"></div>
-
-            <button @onclick="ShowTree">
-                Tree
-            </button>
-
         </div>
-
-        @if (!string.IsNullOrWhiteSpace(_treeText))
-        {
-            <pre class="tree-preview">@_treeText</pre>
-        }
 
         <div class="content-area">
 
@@ -111,22 +100,26 @@
                     <button class="workspace-tab @(_activeTab == "Designer" ? "active" : "")"
                             aria-pressed="@(_activeTab == "Designer" ? "true" : "false")"
                             @onclick='() => _activeTab = "Designer"'>
-                        Designer
+
+                        <DesignerWorkspace />
+                        <span>Designer</span>
+
                     </button>
 
                     <button class="workspace-tab @(_activeTab == "Profiles" ? "active" : "")"
                             aria-pressed="@(_activeTab == "Profiles" ? "true" : "false")"
                             @onclick='() => _activeTab = "Profiles"'>
-                        Profiles
+
+                        <ProfilesWorkspace />
+                        <span>Profiles</span>
+
                     </button>
 
                 </div>
 
                 <div class="workspace-content">
 
-                    <div class="workspace-panel"
-                         style="visibility: @(_activeTab == "Designer" ? "visible" : "hidden")">
-
+                    <div class="workspace-panel @(_activeTab == "Designer" ? "active" : "")">
                         <LogicCanvas Canvas="RootCanvas"
                                      Designer="_designer"
                                      OwnerNodeId="Guid.Empty"
@@ -147,9 +140,7 @@
 
                     </div>
 
-                    <div class="workspace-panel"
-                         style="visibility: @(_activeTab == "Profiles" ? "visible" : "hidden")">
-
+                    <div class="workspace-panel @(_activeTab == "Profiles" ? "active" : "")">
                         <ProfilesPanel @ref="_profilesPanel"
                                        QueryResult="_queryResult"
                                        CurrentSignature="@QueryBuilder.BuildSignature(
@@ -213,8 +204,6 @@
     private string _selectedFilter = "individuals";
 
     private ProfilesPanel? _profilesPanel;
-
-    private string _treeText = "";
 
     private readonly DesignerState _designer = new();
 
@@ -491,22 +480,6 @@
     private void RefreshBounds()
     {
         _interaction.RefreshBounds();
-    }
-
-    private void ShowTree()
-    {
-        var newTree =
-            DesignCanvasDebugTool
-                .ToDebugString(
-                    RootCanvas);
-
-        if (_treeText == newTree)
-        {
-            _treeText = "";
-            return;
-        }
-
-        _treeText = newTree;
     }
 
     private void SaveValues(List<string> values)
