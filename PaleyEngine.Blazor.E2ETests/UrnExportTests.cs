@@ -157,7 +157,7 @@ public class UrnExportTests(
 
         var uniqueUrns = new HashSet<long>();
 
-        while (await reader.ReadLineAsync() is { } line)
+        while (await reader.ReadLineAsync(TestContext.Current.CancellationToken) is { } line)
         {
             // Every line must contain a valid permanent URN.
             Assert.True(

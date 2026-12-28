@@ -1,4 +1,6 @@
 ﻿@inject IJSRuntime JS
+
+@using Microsoft.JSInterop
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 
@@ -154,12 +156,9 @@
     private bool Dragging =>
         Designer.DraggingId == Id;
 
-    private async Task OnResizePointerDown(
-        PointerEventArgs e,
-        ElementReference thumb)
+    private async Task OnResizePointerDown(PointerEventArgs e, ElementReference thumb)
     {
-        await JS.InvokeVoidAsync(
-            "logicBoxCapture.capture",
+        await CapturePointerAsync(
             thumb,
             e.PointerId);
     }
@@ -181,11 +180,9 @@
         }
     }
 
-    private async Task OnDragPointerDown(
-        PointerEventArgs e)
+    private async Task OnDragPointerDown(PointerEventArgs e)
     {
-        await JS.InvokeVoidAsync(
-            "logicBoxCapture.capture",
+        await CapturePointerAsync(
             _dragHandle,
             e.PointerId);
     }
@@ -277,8 +274,7 @@
 
     private async Task OnPointerDown(PointerEventArgs e)
     {
-        await JS.InvokeVoidAsync(
-            "logicBoxCapture.capture",
+        await CapturePointerAsync(
             _titleBar,
             e.PointerId);
     }
@@ -371,6 +367,27 @@
             : Selected
                 ? "border:4px solid orange;"
                 : "border:2px solid navy;";
+
+    /// <summary>
+    /// Captures pointer events for moving, dragging and resizing.
+    /// A disconnected browser cannot maintain pointer capture.
+    /// </summary>
+    private async Task CapturePointerAsync(
+        ElementReference element,
+        long pointerId)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.capture",
+                element,
+                pointerId);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Browser disconnected; pointer capture is no longer possible.
+        }
+    }
 }
 
 <style>

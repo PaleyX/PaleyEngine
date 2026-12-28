@@ -1,5 +1,6 @@
 ﻿@inject IJSRuntime JS
 
+@using Microsoft.JSInterop
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Components.Icons
@@ -129,10 +130,19 @@
     /// </summary>
     private async Task OnDragMouseDown(MouseEventArgs e)
     {
-        var bounds =
-            await JS.InvokeAsync<CanvasHitTestInfo>(
+        CanvasHitTestInfo bounds;
+
+        try
+        {
+            bounds = await JS.InvokeAsync<CanvasHitTestInfo>(
                 "logicCanvasGeometry.getBounds",
                 _leafBox);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Browser disconnected; dragging cannot begin.
+            return;
+        }
 
         await DragStarted.InvokeAsync(
             new MouseDragInfo
@@ -176,10 +186,17 @@
     /// </summary>
     private async Task OnPointerDown(PointerEventArgs e)
     {
-        await JS.InvokeVoidAsync(
-            "logicBoxCapture.capture",
-            _leafBox,
-            e.PointerId);
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.capture",
+                _leafBox,
+                e.PointerId);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Browser disconnected; pointer capture is no longer possible.
+        }
     }
 
     /// <summary>
