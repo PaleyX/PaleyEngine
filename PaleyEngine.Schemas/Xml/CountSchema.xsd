@@ -19,7 +19,7 @@
   <xs:simpleType name="enumSplitTypes">
     <xs:restriction base="xs:string">
       <xs:enumeration value="value" />
-      <xs:enumeration value="entity" />
+      <xs:enumeration value="snapshot" />
       <xs:enumeration value="library" />
     </xs:restriction>
   </xs:simpleType>
@@ -51,8 +51,8 @@
   </xs:complexType>
 
 
-  <!-- Split Entity -->
-  <xs:complexType name="splitEntity">
+  <!-- Split Snapshot -->
+  <xs:complexType name="splitSnapshot">
 
     <xs:simpleContent>
 
@@ -148,8 +148,8 @@
                     <xs:element name="attr"
                                 type="splitAttribute" />
 
-                    <xs:element name="entity"
-                                type="splitEntity" />
+                    <xs:element name="snapshot"
+                                type="splitSnapshot" />
 
                     <xs:element name="library"
                                 type="splitLibrary" />

@@ -26,7 +26,7 @@ public sealed class BitmapCompressorTests
         // 10,000 bytes = one complete compression block.
         var bitmap = new byte[10_000];
 
-        byte[] compressed = BitmapCompressor.Compress(bitmap);
+        byte[] compressed = BitmapCompression.Compress(bitmap);
 
         // Header: original length + block count.
         // Block: uncompressed count + compressed count.
@@ -58,7 +58,7 @@ public sealed class BitmapCompressorTests
             4, 0
         ];
 
-        byte[] compressed = BitmapCompressor.Compress(bitmap);
+        byte[] compressed = BitmapCompression.Compress(bitmap);
 
         using var stream = new MemoryStream(compressed);
         using var reader = new BinaryReader(stream);
@@ -83,7 +83,7 @@ public sealed class BitmapCompressorTests
         // This requires two compression blocks.
         var bitmap = new byte[10_002];
 
-        byte[] compressed = BitmapCompressor.Compress(bitmap);
+        byte[] compressed = BitmapCompression.Compress(bitmap);
 
         using var stream = new MemoryStream(compressed);
         using var reader = new BinaryReader(stream);
@@ -124,8 +124,8 @@ public sealed class BitmapCompressorTests
     {
         byte[] bitmap = CreateBitmap(length, 12345);
 
-        byte[] compressed = BitmapCompressor.Compress(bitmap);
-        byte[] decompressed = BitmapCompressor.Decompress(compressed);
+        byte[] compressed = BitmapCompression.Compress(bitmap);
+        byte[] decompressed = BitmapCompression.Decompress(compressed);
 
         Assert.Equal(bitmap, decompressed);
     }
@@ -149,7 +149,7 @@ public sealed class BitmapCompressorTests
             LegacyCode.Compression.CompressRunLengthEncoding(bitmap);
 
         byte[] optimisedCompressed =
-            BitmapCompressor.Compress(bitmap);
+            BitmapCompression.Compress(bitmap);
 
         Assert.Equal(legacyCompressed, optimisedCompressed);
     }
@@ -169,11 +169,11 @@ public sealed class BitmapCompressorTests
             LegacyCode.Compression.CompressRunLengthEncoding(bitmap);
 
         byte[] optimisedCompressed =
-            BitmapCompressor.Compress(bitmap);
+            BitmapCompression.Compress(bitmap);
 
         // Production reads legacy output.
         byte[] productionResult =
-            BitmapCompressor.Decompress(legacyCompressed);
+            BitmapCompression.Decompress(legacyCompressed);
 
         // Legacy reads production output.
         byte[] legacyResult =
@@ -203,7 +203,7 @@ public sealed class BitmapCompressorTests
         byte[] compressed = new byte[length];
 
         Assert.Throws<PaleyEngineException>(() =>
-            BitmapCompressor.Decompress(compressed));
+            BitmapCompression.Decompress(compressed));
     }
 
     [Theory]
@@ -221,7 +221,7 @@ public sealed class BitmapCompressorTests
         writer.Write(blockCount);
 
         Assert.Throws<PaleyEngineException>(() =>
-            BitmapCompressor.Decompress(stream.ToArray()));
+            BitmapCompression.Decompress(stream.ToArray()));
     }
 
     [Theory]
@@ -244,7 +244,7 @@ public sealed class BitmapCompressorTests
         writer.Write(storedWords);
 
         Assert.Throws<PaleyEngineException>(() =>
-            BitmapCompressor.Decompress(stream.ToArray()));
+            BitmapCompression.Decompress(stream.ToArray()));
     }
 
     [Fact]
@@ -262,7 +262,7 @@ public sealed class BitmapCompressorTests
         writer.Write((ushort)0);
 
         Assert.Throws<PaleyEngineException>(() =>
-            BitmapCompressor.Decompress(stream.ToArray()));
+            BitmapCompression.Decompress(stream.ToArray()));
     }
 
     [Theory]
@@ -284,7 +284,7 @@ public sealed class BitmapCompressorTests
         writer.Write(runLength);
 
         Assert.Throws<PaleyEngineException>(() =>
-            BitmapCompressor.Decompress(stream.ToArray()));
+            BitmapCompression.Decompress(stream.ToArray()));
     }
 
     [Fact]
@@ -302,7 +302,7 @@ public sealed class BitmapCompressorTests
         writer.Write((ushort)1234);
 
         Assert.Throws<PaleyEngineException>(() =>
-            BitmapCompressor.Decompress(stream.ToArray()));
+            BitmapCompression.Decompress(stream.ToArray()));
     }
 
     [Fact]
@@ -310,7 +310,7 @@ public sealed class BitmapCompressorTests
     {
         byte[] bitmap = new byte[10_000];
 
-        byte[] compressed = BitmapCompressor.Compress(bitmap);
+        byte[] compressed = BitmapCompression.Compress(bitmap);
 
         byte[] corrupted = new byte[compressed.Length + 1];
 
@@ -318,7 +318,7 @@ public sealed class BitmapCompressorTests
         corrupted[^1] = 0xFF;
 
         Assert.Throws<PaleyEngineException>(() =>
-            BitmapCompressor.Decompress(corrupted));
+            BitmapCompression.Decompress(corrupted));
     }
 
     [Fact]
@@ -331,7 +331,7 @@ public sealed class BitmapCompressorTests
         writer.Write(0);
 
         Assert.Throws<PaleyEngineException>(() =>
-            BitmapCompressor.Decompress(stream.ToArray()));
+            BitmapCompression.Decompress(stream.ToArray()));
     }
 
     // =========================================================

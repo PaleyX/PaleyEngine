@@ -38,7 +38,7 @@ internal class Compression
         int totalWords = bitmap.Length / sizeof(ushort);
 
         int blockCount =
-            (totalWords + PaleyEngine.Compression.BitmapCompressor.BlockLength - 1) / PaleyEngine.Compression.BitmapCompressor.BlockLength;
+            (totalWords + PaleyEngine.Compression.BitmapCompression.BlockLength - 1) / PaleyEngine.Compression.BitmapCompression.BlockLength;
 
         writer.Write(blockCount);
 
@@ -47,7 +47,7 @@ internal class Compression
         for (int block = 0; block < blockCount; block++)
         {
             int wordsInBlock = Math.Min(
-                PaleyEngine.Compression.BitmapCompressor.BlockLength,
+                PaleyEngine.Compression.BitmapCompression.BlockLength,
                 totalWords - wordOffset);
 
             var source = new ushort[wordsInBlock];
@@ -154,9 +154,9 @@ internal class Compression
                 int storedWords = reader.ReadInt32();
 
                 if (uncompressedWords < 0 ||
-                    uncompressedWords > PaleyEngine.Compression.BitmapCompressor.BlockLength ||
+                    uncompressedWords > PaleyEngine.Compression.BitmapCompression.BlockLength ||
                     storedWords < 0 ||
-                    storedWords > PaleyEngine.Compression.BitmapCompressor.BlockLength ||
+                    storedWords > PaleyEngine.Compression.BitmapCompression.BlockLength ||
                     (long)outputOffset +
                         uncompressedWords * sizeof(ushort) >
                         bitmap.Length)

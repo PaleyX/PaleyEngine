@@ -212,7 +212,7 @@ public sealed class SnapshotEndpointTests : IDisposable
             .GetProperty("queryId")
             .GetGuid();
 
-        // Attempt to save the executed result.
+        // Save the executed result.
         var request = new
         {
             Name = "Test Snapshot",
@@ -225,7 +225,6 @@ public sealed class SnapshotEndpointTests : IDisposable
             request,
             sessionId);
 
-        // The Snapshot should now be persisted successfully.
         response.StatusCode.Should()
             .Be(HttpStatusCode.Created);
 
@@ -253,7 +252,6 @@ public sealed class SnapshotEndpointTests : IDisposable
             .EnumerateArray()
             .ToList();
 
-        // The isolated database should contain our saved Snapshot.
         snapshots.Should().ContainSingle();
 
         var snapshot = snapshots.Single();
@@ -264,12 +262,133 @@ public sealed class SnapshotEndpointTests : IDisposable
         snapshot.GetProperty("name").GetString()
             .Should().Be("Test Snapshot");
 
-        // The listing must not expose Count XML or bitmap data.
+        // Listings must not expose Count XML or bitmap data.
         snapshot.TryGetProperty("definition", out _)
             .Should().BeFalse();
 
         snapshot.TryGetProperty("bitmap", out _)
             .Should().BeFalse();
+    }
+
+    /// <summary>
+    /// Verifies that a Snapshot saved through the API can be
+    /// referenced and executed through the same API.
+    ///
+    /// The restored selection must match the original query.
+    /// </summary>
+    [Fact]
+    public async Task ExecuteSnapshotReference_MatchesOriginalQuery()
+    {
+        var sessionId = Guid.NewGuid();
+
+        // Execute the original Newspaper selection.
+        using var originalResponse = await ExecuteQueryAsync(
+            ValidQueryXml,
+            sessionId);
+
+        originalResponse.StatusCode.Should()
+            .Be(HttpStatusCode.OK);
+
+        using var originalDocument = JsonDocument.Parse(
+            await originalResponse.Content.ReadAsStringAsync());
+
+        var originalResult = originalDocument.RootElement;
+
+        var queryId = originalResult
+            .GetProperty("queryId")
+            .GetGuid();
+
+        var originalUniverse = originalResult
+            .GetProperty("universeCount")
+            .GetInt64();
+
+        var originalSelection = originalResult
+            .GetProperty("selectionCount")
+            .GetInt64();
+
+        queryId.Should().NotBe(Guid.Empty);
+
+        // Ensure the original query selected a meaningful
+        // subset rather than an empty or universal selection.
+        originalSelection.Should().BeGreaterThan(0);
+        originalSelection.Should().BeLessThan(originalUniverse);
+
+        // Save the executed result as a Snapshot.
+        var saveRequest = new
+        {
+            Name = "Newspaper Snapshot",
+            Definition = ValidQueryXml,
+            Notes = "Snapshot execution integration test",
+            QueryId = queryId
+        };
+
+        using var saveResponse = await PostSnapshotAsync(
+            saveRequest,
+            sessionId);
+
+        saveResponse.StatusCode.Should()
+            .Be(HttpStatusCode.Created);
+
+        using var savedDocument = JsonDocument.Parse(
+            await saveResponse.Content.ReadAsStringAsync());
+
+        var snapshotId = savedDocument.RootElement
+            .GetProperty("id")
+            .GetGuid();
+
+        snapshotId.Should().NotBe(Guid.Empty);
+
+        // Construct a Count query referencing the saved
+        // Snapshot rather than the original Attribute.
+        var snapshotQuery = new XDocument(
+            new XElement(
+                "Count",
+                new XAttribute("date", "x"),
+                new XAttribute("ver", "y"),
+                new XAttribute("lev", "individuals"),
+                new XElement("generator", "ApiTests"),
+                new XElement("database", "Million7"),
+                new XElement(
+                    "selection",
+                    new XElement(
+                        "snapshot",
+                        new XAttribute("id", snapshotId),
+                        new XAttribute("name", "Newspaper Snapshot"),
+                        new XAttribute("l", "0"),
+                        new XAttribute("t", "0")))));
+
+        // Execute the saved Snapshot through the API.
+        using var snapshotResponse = await ExecuteQueryAsync(
+            snapshotQuery.ToString(),
+            sessionId);
+
+        snapshotResponse.StatusCode.Should()
+            .Be(HttpStatusCode.OK);
+
+        using var snapshotDocument = JsonDocument.Parse(
+            await snapshotResponse.Content.ReadAsStringAsync());
+
+        var snapshotResult = snapshotDocument.RootElement;
+
+        var restoredUniverse = snapshotResult
+            .GetProperty("universeCount")
+            .GetInt64();
+
+        var restoredSelection = snapshotResult
+            .GetProperty("selectionCount")
+            .GetInt64();
+
+        // The Snapshot must reproduce the original selection.
+        restoredUniverse.Should()
+            .Be(originalUniverse);
+
+        restoredSelection.Should()
+            .Be(originalSelection);
+
+        // The second execution should have its own query ID.
+        snapshotResult.GetProperty("queryId")
+            .GetGuid()
+            .Should().NotBe(Guid.Empty);
     }
 
     /// <summary>
@@ -281,7 +400,6 @@ public sealed class SnapshotEndpointTests : IDisposable
     [Fact]
     public async Task ListSnapshots_WhenEmpty_ReturnsEmptyArray()
     {
-        // Each test uses its own isolated SQLite database.
         using var response = await _client.GetAsync("/snapshots");
 
         response.StatusCode.Should()
@@ -293,6 +411,29 @@ public sealed class SnapshotEndpointTests : IDisposable
 
         snapshots.Should().NotBeNull();
         snapshots.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Executes Count XML using the supplied session identifier.
+    /// </summary>
+    private async Task<HttpResponseMessage> ExecuteQueryAsync(
+        string xml,
+        Guid sessionId)
+    {
+        using var message = new HttpRequestMessage(
+            HttpMethod.Post,
+            "/query");
+
+        message.Headers.Add(
+            "X-Session-Id",
+            sessionId.ToString());
+
+        message.Content = new StringContent(
+            xml,
+            Encoding.UTF8,
+            "application/xml");
+
+        return await _client.SendAsync(message);
     }
 
     /// <summary>

@@ -184,7 +184,7 @@ public sealed class PaleyEngine
 
         // Compress the permanent-URN bitmap.
         var compressedBitmap =
-            BitmapCompressor.Compress(permanentBitmap);
+            BitmapCompression.Compress(permanentBitmap);
 
         // StorageManager persists the XML and opaque bytes.
         return _database.SnapshotStore.SaveSnapshot(

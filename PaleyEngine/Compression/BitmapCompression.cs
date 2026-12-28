@@ -14,7 +14,7 @@ namespace PaleyEngine.Compression;
 /// The original OmniCount implementations are preserved in
 /// the legacy project for parity testing.
 /// </summary>
-internal static class BitmapCompressor
+internal static class BitmapCompression
 {
     // Original OmniCount compression block size:
     // 5,000 UInt16 words = 10,000 bytes.
@@ -378,9 +378,7 @@ internal static class BitmapCompressor
     /// Reads a little-endian UInt16 directly from a byte span.
     /// Validates that sufficient input remains.
     /// </summary>
-    private static ushort ReadUInt16(
-        ReadOnlySpan<byte> source,
-        ref int offset)
+    private static ushort ReadUInt16(ReadOnlySpan<byte> source, ref int offset)
     {
         if (offset > source.Length - sizeof(ushort))
         {

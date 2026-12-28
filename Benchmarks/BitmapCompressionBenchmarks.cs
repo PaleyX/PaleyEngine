@@ -50,7 +50,7 @@ public class BitmapCompressionBenchmarks
             Compression.CompressRunLengthEncoding(_bitmap);
 
         byte[] optimisedCompressed =
-            BitmapCompressor.Compress(_bitmap);
+            BitmapCompression.Compress(_bitmap);
 
         // Both implementations must produce identical bytes.
         if (!legacyCompressed.AsSpan().SequenceEqual(
@@ -66,7 +66,7 @@ public class BitmapCompressionBenchmarks
                 optimisedCompressed);
 
         byte[] optimisedDecompressed =
-            BitmapCompressor.Decompress(
+            BitmapCompression.Decompress(
                 legacyCompressed);
 
         if (!_bitmap.AsSpan().SequenceEqual(
@@ -129,7 +129,7 @@ public class BitmapCompressionBenchmarks
                     _bitmap),
 
             "Optimised" =>
-                BitmapCompressor.Compress(
+                BitmapCompression.Compress(
                     _bitmap),
 
             _ => throw new ArgumentOutOfRangeException(
@@ -150,7 +150,7 @@ public class BitmapCompressionBenchmarks
                     _compressed),
 
             "Optimised" =>
-                BitmapCompressor.Decompress(
+                BitmapCompression.Decompress(
                     _compressed),
 
             _ => throw new ArgumentOutOfRangeException(

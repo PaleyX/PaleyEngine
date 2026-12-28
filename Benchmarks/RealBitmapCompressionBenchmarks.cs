@@ -121,7 +121,7 @@ public class RealBitmapCompressionBenchmarks
             Compression.CompressRunLengthEncoding(_bitmap);
 
         byte[] optimisedCompressed =
-            BitmapCompressor.Compress(_bitmap);
+            BitmapCompression.Compress(_bitmap);
 
         // Verify byte-for-byte compression parity.
         if (!legacyCompressed.AsSpan().SequenceEqual(
@@ -137,7 +137,7 @@ public class RealBitmapCompressionBenchmarks
                 optimisedCompressed);
 
         byte[] optimisedDecompressed =
-            BitmapCompressor.Decompress(
+            BitmapCompression.Decompress(
                 legacyCompressed);
 
         if (!_bitmap.AsSpan().SequenceEqual(
@@ -197,7 +197,7 @@ public class RealBitmapCompressionBenchmarks
                     _bitmap),
 
             "Optimised" =>
-                BitmapCompressor.Compress(
+                BitmapCompression.Compress(
                     _bitmap),
 
             _ => throw new ArgumentOutOfRangeException(
@@ -218,7 +218,7 @@ public class RealBitmapCompressionBenchmarks
                     _compressed),
 
             "Optimised" =>
-                BitmapCompressor.Decompress(
+                BitmapCompression.Decompress(
                     _compressed),
 
             _ => throw new ArgumentOutOfRangeException(
