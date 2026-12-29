@@ -175,41 +175,49 @@ public class ProfileTests(AspireFixture fixture) : PageTest
         // Switch to Profiles.
         await ProfileTools.OpenProfilesAsync(Page);
 
-        // Add two profile groups.
+        // Add Gender and wait until it has been rendered.
         await ProfileTools.AddProfileAsync(
             Page,
             "Gender");
-
-        await ProfileTools.AddProfileAsync(
-            Page,
-            "Age");
 
         var gender = ProfileTools.GetProfileGroup(
             Page,
             "Gender");
 
+        await Expect(gender)
+            .ToBeVisibleAsync();
+
+        // Only begin the second drag once the first
+        // profile group is ready.
+        await ProfileTools.AddProfileAsync(
+            Page,
+            "Age");
+
         var age = ProfileTools.GetProfileGroup(
             Page,
             "Age");
 
-        await Expect(gender).ToBeVisibleAsync();
-        await Expect(age).ToBeVisibleAsync();
+        await Expect(age)
+            .ToBeVisibleAsync();
 
+        // Both groups must exist before removing either.
         await Expect(
-                Page.Locator(".profiles-container .profile-group"))
+            Page.Locator(".profiles-container .profile-group"))
             .ToHaveCountAsync(2);
 
         // Remove Gender using its group button.
         await gender.Locator("button").Nth(1).ClickAsync();
 
         // Gender should disappear.
-        await Expect(gender).ToHaveCountAsync(0);
+        await Expect(gender)
+            .ToHaveCountAsync(0);
 
-        // Age should remain.
-        await Expect(age).ToBeVisibleAsync();
+        // Age must remain.
+        await Expect(age)
+            .ToBeVisibleAsync();
 
         await Expect(
-                Page.Locator(".profiles-container .profile-group"))
+            Page.Locator(".profiles-container .profile-group"))
             .ToHaveCountAsync(1);
     }
 

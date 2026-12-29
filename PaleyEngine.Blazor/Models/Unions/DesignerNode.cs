@@ -1,4 +1,4 @@
-﻿namespace PaleyEngine.Blazor.Models;
+﻿namespace PaleyEngine.Blazor.Models.Unions;
 
 /// <summary>
 /// Represents any supported node in the Designer.

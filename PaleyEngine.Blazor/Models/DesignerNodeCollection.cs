@@ -1,4 +1,6 @@
-﻿namespace PaleyEngine.Blazor.Models;
+﻿using PaleyEngine.Blazor.Models.Unions;
+
+namespace PaleyEngine.Blazor.Models;
 
 /// <summary>
 /// Stores the nodes belonging directly to a Designer canvas.
