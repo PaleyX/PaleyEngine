@@ -30,49 +30,16 @@ public sealed class DesignCanvas
         _nodes.Ordered;
 
     /// <summary>
-    /// Temporary compatibility property for consumers that
-    /// still use the DesignerLeaf union.
+    /// Adds a supported leaf node to this canvas.
     ///
-    /// Remove this once those consumers have been migrated
-    /// to the flat DesignerNode union.
+    /// The flat DesignerNode union remains the authoritative
+    /// representation used for storage.
     /// </summary>
-    public IReadOnlyList<DesignerLeaf> DesignerLeaves =>
-        Leaves
-            .Select(ToDesignerLeaf)
-            .ToList();
-
-    /// <summary>
-    /// Converts a supported leaf node to its original union.
-    /// </summary>
-    private static DesignerLeaf ToDesignerLeaf(LeafNode leaf)
+    public void AddLeaf(LeafNode leaf)
     {
-        return leaf switch
-        {
-            AttributeNode attribute => attribute,
-            LibraryNode library => library,
-            SnapshotNode snapshot => snapshot,
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(leaf),
-                leaf,
-                "Unsupported Designer leaf type.")
-        };
-    }
+        ArgumentNullException.ThrowIfNull(leaf);
 
-    /// <summary>
-    /// Adds a leaf to this canvas.
-    ///
-    /// Retained temporarily for existing DesignerLeaf consumers.
-    /// </summary>
-    public void AddLeaf(DesignerLeaf leaf)
-    {
-        var node = leaf switch
-        {
-            AttributeNode attribute => (DesignerNode)attribute,
-            LibraryNode library => (DesignerNode)library,
-            SnapshotNode snapshot => (DesignerNode)snapshot,
-        };
-
-        _nodes.Add(node);
+        _nodes.Add(ToDesignerNode(leaf));
     }
 
     /// <summary>
@@ -98,37 +65,6 @@ public sealed class DesignCanvas
         }
 
         return false;
-    }
-
-    /// <summary>
-    /// Extracts a leaf without changing its identity
-    /// or type-specific properties.
-    ///
-    /// Returns DesignerLeaf temporarily for compatibility.
-    /// </summary>
-    public DesignerLeaf? ExtractLeaf(Guid id)
-    {
-        var leaf = Leaves.FirstOrDefault(
-            item => item.Id == id);
-
-        if (leaf is not null)
-        {
-            _nodes.Remove(ToDesignerNode(leaf));
-
-            return ToDesignerLeaf(leaf);
-        }
-
-        foreach (var node in LogicNodes)
-        {
-            var extracted = node.Canvas.ExtractLeaf(id);
-
-            if (extracted is not null)
-            {
-                return extracted;
-            }
-        }
-
-        return null;
     }
 
     /// <summary>
