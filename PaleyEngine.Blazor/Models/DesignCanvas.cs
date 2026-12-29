@@ -1,103 +1,63 @@
-﻿using PaleyEngine.Blazor.Tools;
+﻿using PaleyEngine.Blazor.Models.Unions;
+using PaleyEngine.Blazor.Tools;
 
 namespace PaleyEngine.Blazor.Models;
 
 /// <summary>
 /// Represents a Designer canvas containing nested logic nodes
-/// and leaf nodes such as Attributes and Libraries.
+/// and leaf nodes such as Attributes, Libraries and Snapshots.
 ///
-/// Supported leaf types are defined by the DesignerLeaf union.
+/// All nodes are stored in one authoritative collection.
+/// DesignCanvas owns mutation and recursive operations.
 /// </summary>
 public sealed class DesignCanvas
 {
-    private readonly List<LogicNode> _logicNodes = [];
-    private readonly List<DesignerLeaf> _leaves = [];
+    private readonly DesignerNodeCollection _nodes = new();
 
-    public IReadOnlyList<LogicNode> LogicNodes => _logicNodes;
+    public IReadOnlyList<LogicNode> LogicNodes =>
+        _nodes.LogicNodes;
 
-    /// <summary>
-    /// Returns the leaf nodes belonging directly to this canvas.
-    ///
-    /// The underlying collection uses DesignerLeaf to restrict
-    /// the types that can be stored.
-    ///
-    /// For now, this property exposes LeafNode objects to
-    /// preserve compatibility with existing Designer code.
-    /// </summary>
     public IReadOnlyList<LeafNode> Leaves =>
-        _leaves
-            .Select(leaf => GetLeafNode(leaf))
-            .ToList();
+        _nodes.Leaves;
 
-    /// <summary>
-    /// Returns the Designer leaves as their original union types,
-    /// preserving exhaustive pattern matching for consumers.
-    /// </summary>
-    public IReadOnlyList<DesignerLeaf> DesignerLeaves =>
-        _leaves.AsReadOnly();
-
-    /// <summary>
-    /// Compatibility property for existing Attribute consumers.
-    /// </summary>
     public IEnumerable<AttributeNode> Attributes =>
-        _leaves
-            .Select(leaf => leaf.Value)
-            .OfType<AttributeNode>();
+        _nodes.Attributes;
 
     /// <summary>
-    /// Enumerates the supported Designer nodes belonging
-    /// directly to this canvas.
-    ///
-    /// The DesignerNode union restricts the result to Logic
-    /// nodes and the supported DesignerLeaf types.
+    /// Enumerates nodes in their original order:
+    /// logic nodes first, followed by leaves.
     /// </summary>
     public IEnumerable<DesignerNode> DesignerNodes =>
-        _logicNodes
-            .Select(node => (DesignerNode)node)
-            .Concat(
-                _leaves.Select(leaf => (DesignerNode)leaf));
-
+        _nodes.Ordered;
 
     /// <summary>
-    /// Returns the underlying LeafNode from a DesignerLeaf union.
+    /// Adds a supported leaf node to this canvas.
     ///
-    /// Pattern matching is exhaustive because DesignerLeaf
-    /// defines the complete set of supported leaf types.
+    /// The flat DesignerNode union remains the authoritative
+    /// representation used for storage.
     /// </summary>
-    private static LeafNode GetLeafNode(DesignerLeaf leaf)
+    public void AddLeaf(LeafNode leaf)
     {
-        return leaf switch
-        {
-            AttributeNode attribute => attribute,
-            LibraryNode library => library,
-            SnapshotNode snapshot => snapshot,
-        };
+        ArgumentNullException.ThrowIfNull(leaf);
+
+        _nodes.Add(ToDesignerNode(leaf));
     }
 
     /// <summary>
-    /// Adds an Attribute or Library to this canvas.
-    /// </summary>
-    public void AddLeaf(DesignerLeaf leaf)
-    {
-        _leaves.Add(leaf);
-    }
-
-    /// <summary>
-    /// Removes a leaf node by its canvas node identifier.
-    /// Searches nested canvases recursively.
+    /// Removes a leaf from this canvas or a nested canvas.
     /// </summary>
     public bool RemoveLeaf(Guid id)
     {
-        var index = _leaves.FindIndex(
-            leaf => GetLeafNode(leaf).Id == id);
+        var leaf = Leaves.FirstOrDefault(
+            item => item.Id == id);
 
-        if (index >= 0)
+        if (leaf is not null)
         {
-            _leaves.RemoveAt(index);
+            _nodes.Remove(ToDesignerNode(leaf));
             return true;
         }
 
-        foreach (var node in _logicNodes)
+        foreach (var node in LogicNodes)
         {
             if (node.Canvas.RemoveLeaf(id))
             {
@@ -109,51 +69,35 @@ public sealed class DesignCanvas
     }
 
     /// <summary>
-    /// Extracts a leaf from this canvas or a nested canvas.
-    ///
-    /// Returns the original DesignerLeaf union, preserving
-    /// the concrete node, its identity and its properties.
+    /// Converts a leaf into the flat DesignerNode union.
     /// </summary>
-    public DesignerLeaf? ExtractLeaf(Guid id)
+    private static DesignerNode ToDesignerNode(LeafNode leaf)
     {
-        // Look for the leaf directly in this canvas.
-        var index = _leaves.FindIndex(
-            leaf => GetLeafNode(leaf).Id == id);
-
-        if (index >= 0)
+        return leaf switch
         {
-            var leaf = _leaves[index];
-
-            _leaves.RemoveAt(index);
-
-            return leaf;
-        }
-
-        // Search nested logic canvases.
-        foreach (var node in _logicNodes)
-        {
-            var leaf = node.Canvas.ExtractLeaf(id);
-
-            if (leaf is not null)
-            {
-                return leaf;
-            }
-        }
-
-        return null;
+            AttributeNode attribute => attribute,
+            LibraryNode library => library,
+            SnapshotNode snapshot => snapshot,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(leaf),
+                leaf,
+                "Unsupported Designer leaf type.")
+        };
     }
 
     /// <summary>
     /// Adds an Attribute to this canvas.
-    /// Retained for compatibility with existing callers.
     /// </summary>
     public void AddAttribute(AttributeNode attribute)
     {
-        AddLeaf(attribute);
+        ArgumentNullException.ThrowIfNull(attribute);
+
+        _nodes.Add(attribute);
     }
 
     /// <summary>
-    /// Removes an Attribute from this canvas or a nested canvas.
+    /// Removes an Attribute from this canvas
+    /// or a nested canvas.
     /// </summary>
     public bool RemoveAttribute(Guid id)
     {
@@ -172,7 +116,7 @@ public sealed class DesignCanvas
     {
         ArgumentNullException.ThrowIfNull(node);
 
-        _logicNodes.Add(node);
+        _nodes.Add(node);
     }
 
     /// <summary>
@@ -183,7 +127,8 @@ public sealed class DesignCanvas
         return Extract<LogicNode>(id);
     }
 
-    public int NodeCount => _logicNodes.Count;
+    public int NodeCount =>
+        LogicNodes.Count;
 
     /// <summary>
     /// Highest Z-index among all descendant nodes.
@@ -195,20 +140,21 @@ public sealed class DesignCanvas
             .Max();
 
     /// <summary>
-    /// Removes a logic node from this canvas or nested canvases.
+    /// Removes a logic node from this canvas
+    /// or a nested canvas.
     /// </summary>
     public bool RemoveNode(Guid id)
     {
-        var node = _logicNodes.FirstOrDefault(
+        var node = LogicNodes.FirstOrDefault(
             item => item.Id == id);
 
         if (node is not null)
         {
-            _logicNodes.Remove(node);
+            _nodes.Remove(node);
             return true;
         }
 
-        foreach (var child in _logicNodes)
+        foreach (var child in LogicNodes)
         {
             if (child.Canvas.RemoveNode(id))
             {
@@ -254,9 +200,10 @@ public sealed class DesignCanvas
     }
 
     /// <summary>
-    /// Extracts a node of the specified type from its canvas.
+    /// Extracts a node of the specified type
+    /// from its containing canvas.
     ///
-    /// The original object is returned, preserving its identity
+    /// The original object is returned, preserving identity
     /// and all type-specific properties.
     /// </summary>
     public T? Extract<T>(Guid id)
@@ -275,7 +222,8 @@ public sealed class DesignCanvas
     }
 
     /// <summary>
-    /// Finds the canvas containing a node of the specified type.
+    /// Finds the canvas containing a node
+    /// of the specified type.
     /// </summary>
     public DesignCanvas? FindCanvas<T>(Guid id)
         where T : class, ILogicNode

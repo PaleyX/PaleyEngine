@@ -1,4 +1,5 @@
 ﻿using PaleyEngine.Blazor.Models;
+using PaleyEngine.Blazor.Models.Unions;
 using PaleyEngine.Blazor.Tools;
 
 namespace PaleyEngine.Blazor.Tests.Models;
@@ -552,25 +553,21 @@ public sealed class DesignCanvasTests
     }
 
     [Fact]
-    public void DesignerNode_ShouldAcceptNestedDesignerLeaf()
+    public void DesignerNode_ShouldAcceptFlatLeafTypes()
     {
         var attribute = new AttributeNode
         {
             Name = "Age"
         };
 
-        DesignerLeaf leaf = attribute;
-        DesignerNode node = leaf;
+        DesignerNode node = attribute;
 
         var name = node switch
         {
             LogicNode logic => logic.Type,
-
-            DesignerLeaf designerLeaf => designerLeaf switch
-            {
-                AttributeNode attr => attr.Name,
-                LibraryNode library => library.Name
-            }
+            AttributeNode attr => attr.Name,
+            LibraryNode library => library.Name,
+            SnapshotNode snapshot => snapshot.Name
         };
 
         Assert.Equal("Age", name);

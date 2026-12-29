@@ -1,0 +1,147 @@
+﻿@using Microsoft.AspNetCore.Components.Web
+@using PaleyEngine.Blazor.Models.Menus
+
+@if (Visible)
+{
+    <div class="designer-context-menu-overlay"
+         @ref="_overlay"
+         tabindex="-1"
+         @onkeydown="OnKeyDown"
+         @onpointerdown="Dismiss"
+         @oncontextmenu:preventDefault="true">
+
+        <div class="designer-context-menu"
+             style="@MenuStyle"
+             role="menu"
+             aria-label="Designer context menu"
+             @onpointerdown:stopPropagation="true">
+
+            @foreach (var item in Items)
+            {
+                <button @key="item.Id"
+                        type="button"
+                        class="designer-context-menu-item"
+                        role="menuitem"
+                        @onclick="() => SelectItem(item.Id)"
+                        @onclick:stopPropagation="true"
+                        @onpointerdown:stopPropagation="true">
+
+                    @item.Text
+
+                </button>
+            }
+
+        </div>
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public double ClientX { get; set; }
+
+    [Parameter]
+    public double ClientY { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<DesignerContextMenuItem> Items
+    {
+        get;
+        set;
+    } = [];
+
+    [Parameter]
+    public EventCallback<string> ItemSelected { get; set; }
+
+    [Parameter]
+    public EventCallback DismissRequested { get; set; }
+
+    private ElementReference _overlay;
+
+    private bool _focusRequested;
+
+    private string MenuStyle =>
+        $"left:clamp(0px, {ClientX}px, calc(100vw - 180px));" +
+        $"top:clamp(0px, {ClientY}px, calc(100vh - 120px));";
+
+    protected override void OnParametersSet()
+    {
+        if (Visible)
+        {
+            _focusRequested = true;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!Visible || !_focusRequested)
+        {
+            return;
+        }
+
+        _focusRequested = false;
+
+        await _overlay.FocusAsync();
+    }
+
+    private Task SelectItem(string id) =>
+        ItemSelected.InvokeAsync(id);
+
+    private Task Dismiss() =>
+        DismissRequested.InvokeAsync();
+
+    private Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            return Dismiss();
+        }
+
+        return Task.CompletedTask;
+    }
+}
+
+<style>
+    .designer-context-menu-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        background: transparent;
+        outline: none;
+    }
+
+    .designer-context-menu {
+        position: fixed;
+        width: 180px;
+        max-height: calc(100vh - 8px);
+        overflow-y: auto;
+        padding: 4px;
+        box-sizing: border-box;
+        background: white;
+        border: 1px solid #b8b8b8;
+        border-radius: 4px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    }
+
+    .designer-context-menu-item {
+        display: block;
+        width: 100%;
+        padding: 7px 12px;
+        border: none;
+        border-radius: 3px;
+        background: transparent;
+        color: #222;
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+    }
+
+        .designer-context-menu-item:hover,
+        .designer-context-menu-item:focus-visible {
+            background: #e8f0fe;
+            outline: none;
+        }
+</style>

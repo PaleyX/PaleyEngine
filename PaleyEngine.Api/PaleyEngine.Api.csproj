@@ -14,6 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\PaleyEngine.AppHost\PaleyEngine.AppHost.ServiceDefaults\PaleyEngine.AppHost.ServiceDefaults.csproj" />
     <ProjectReference Include="..\PaleyEngine\PaleyEngine.csproj" />
   </ItemGroup>
 

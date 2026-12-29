@@ -25,32 +25,55 @@
     margin: 8px 8px 8px 0;
 }
 
+/* Workspace tabs */
+
 .workspace-tabs {
     display: flex;
     flex-shrink: 0;
-    background: #f3f5f7;
-    border-bottom: 1px solid #cfcfcf;
+    gap: 4px;
+    padding: 0 8px;
+    background: #f8f9fb;
+    border-bottom: 1px solid #d8dde3;
 }
 
 .workspace-tab {
-    padding: 3px 16px;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 14px;
     border: none;
-    border-right: 1px solid #d0d0d0;
     background: transparent;
+    color: #64748b;
     cursor: pointer;
     font-size: 13px;
-    line-height: 18px;
+    font-weight: 500;
+    transition: color 150ms ease, background-color 150ms ease;
 }
 
-    .workspace-tab:hover {
-        background: #e8eff7;
-    }
-
     .workspace-tab.active {
-        background: white;
-        border-bottom: 2px solid #4878a8;
+        background: transparent;
+        color: #304f70;
         font-weight: 600;
     }
+
+    .workspace-tab:hover {
+        background: #eef3f9;
+        color: #30465b;
+    }
+
+    .workspace-tab ::deep svg {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        opacity: 0.5;
+    }
+
+    .workspace-tab.active ::deep svg {
+        opacity: 0.7;
+    }
+
+/* Workspace content and transitions */
 
 .workspace-content {
     flex: 1;
@@ -62,15 +85,25 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 180ms ease-in-out, visibility 180ms;
 }
 
-.tree-preview {
-    margin: 10px;
-    padding: 10px;
-    border: 1px solid silver;
-    background: #f8f8f8;
-    font-family: Consolas, monospace;
-    white-space: pre-wrap;
+    .workspace-panel.active {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+/* Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+    .workspace-tab,
+    .workspace-panel {
+        transition: none;
+    }
 }
 
 /* Main toolbar layout */

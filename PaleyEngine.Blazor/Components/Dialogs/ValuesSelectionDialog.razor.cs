@@ -16,6 +16,9 @@ public partial class ValuesSelectionDialog
     public string AttributeName { get; set; } = "";
 
     [Parameter]
+    public IReadOnlyCollection<string>? SelectedValues { get; set; }
+
+    [Parameter]
     public EventCallback CancelRequested { get; set; }
 
     [Parameter]
@@ -44,6 +47,13 @@ public partial class ValuesSelectionDialog
         {
             _values.Clear();
             _selectedValues.Clear();
+
+            // Restore the Attribute's existing selections.
+            // Copy them so Cancel cannot modify the original.
+            if (SelectedValues is not null)
+            {
+                _selectedValues.UnionWith(SelectedValues);
+            }
 
             _values.AddRange(
                 await MetadataService.GetValuesAsync(AttributeName));

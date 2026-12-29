@@ -3,6 +3,7 @@
 @using Microsoft.JSInterop
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Models.Menus
 
 <div class="logic-box"
      style="@Style"
@@ -33,7 +34,7 @@
         <div class="logic-title-text">
             @($"{NodeType}")
         </div>
-        
+
         <button class="close-button"
                 @onclick="OnClose"
                 @onclick:stopPropagation="true"
@@ -46,23 +47,23 @@
 
     <div class="logic-content">
 
-        <LogicCanvas
-            Canvas="Canvas"
-            OwnerNodeId="Id"
-            Designer="Designer"
-            Clicked="Clicked"
-            DragStarted="DragStarted"
-            DragMoved="DragMoved"
-            DragEnded="DragEnded"
-            MoveStarted="MoveStarted"
-            MoveMoved="MoveMoved"
-            MoveEnded="MoveEnded"
-            ResizeStarted="ResizeStarted"
-            ResizeMoved="ResizeMoved"
-            ResizeEnded="ResizeEnded"
-            CloseRequested="CloseRequested"
-            DeleteLeafRequested="DeleteLeafRequested"
-            CanvasBoundsChanged="CanvasBoundsChanged" />
+        <LogicCanvas Canvas="Canvas"
+                     OwnerNodeId="Id"
+                     Designer="Designer"
+                     Clicked="Clicked"
+                     DragStarted="DragStarted"
+                     DragMoved="DragMoved"
+                     DragEnded="DragEnded"
+                     MoveStarted="MoveStarted"
+                     MoveMoved="MoveMoved"
+                     MoveEnded="MoveEnded"
+                     ResizeStarted="ResizeStarted"
+                     ResizeMoved="ResizeMoved"
+                     ResizeEnded="ResizeEnded"
+                     CloseRequested="CloseRequested"
+                     DeleteLeafRequested="DeleteLeafRequested"
+                     CanvasBoundsChanged="CanvasBoundsChanged"
+                     ContextMenuRequested="ContextMenuRequested" />
 
     </div>
 
@@ -120,27 +121,30 @@
     [Parameter] public EventCallback<MouseResizeInfo> ResizeStarted { get; set; }
     [Parameter] public EventCallback<MouseResizeInfo> ResizeMoved { get; set; }
     [Parameter] public EventCallback<MouseResizeInfo> ResizeEnded { get; set; }
+
     [Parameter] public EventCallback<Guid> CloseRequested { get; set; }
     [Parameter] public EventCallback<Guid> DeleteLeafRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<LeafContextMenuRequest>
+        ContextMenuRequested
+    { get; set; }
+
     [Parameter] public int ZIndex { get; set; }
-
     [Parameter] public int Left { get; set; }
-
     [Parameter] public int Top { get; set; }
-
     [Parameter] public int Width { get; set; } = 250;
-
     [Parameter] public int Height { get; set; } = 150;
 
     [Parameter] public DesignCanvas Canvas { get; set; } = null!;
-
     [Parameter] public DesignerState Designer { get; set; } = null!;
 
     [Parameter] public EventCallback<Guid> Clicked { get; set; }
 
     [Parameter]
     public EventCallback<CanvasHitTestInfo>
-        CanvasBoundsChanged { get; set; }
+        CanvasBoundsChanged
+    { get; set; }
 
     private ElementReference _titleBar;
     private ElementReference _dragHandle;
@@ -156,7 +160,9 @@
     private bool Dragging =>
         Designer.DraggingId == Id;
 
-    private async Task OnResizePointerDown(PointerEventArgs e, ElementReference thumb)
+    private async Task OnResizePointerDown(
+        PointerEventArgs e,
+        ElementReference thumb)
     {
         await CapturePointerAsync(
             thumb,
@@ -187,8 +193,7 @@
             e.PointerId);
     }
 
-    private async Task OnDragPointerUp(
-        PointerEventArgs e)
+    private async Task OnDragPointerUp(PointerEventArgs e)
     {
         try
         {
@@ -335,7 +340,7 @@
                 Direction = direction
             });
     }
-    
+
     private async Task OnClick()
     {
         await Clicked.InvokeAsync(Id);
@@ -433,9 +438,9 @@
         font-weight: bold;
     }
 
-    .drag-handle:hover {
-        background: gold;
-    }
+        .drag-handle:hover {
+            background: gold;
+        }
 
         .drag-handle:active {
             cursor: grabbing;

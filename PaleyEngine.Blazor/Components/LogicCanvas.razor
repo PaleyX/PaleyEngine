@@ -2,30 +2,23 @@
 
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Models.Menus
 
-<div class="@(IsDropTarget
-                ? "query-canvas drop-target"
-                : "query-canvas")"
-            @ref="_canvas">
-    
+<div class="query-canvas
+    @(IsRootCanvas ? "root-canvas" : "nested-canvas")
+    @(IsDropTarget ? "drop-target" : "")"
+     @ref="_canvas">
+
     @foreach (var leaf in Canvas.Leaves)
     {
-        <LeafBox
-            @key="leaf.Id"
-            Leaf="leaf"
-            CloseRequested="DeleteLeaf"
-            DragStarted="DragStarted"
-            DragMoved="DragMoved"
-            DragEnded="DragEnded" />
+        <LeafBox @key="leaf.Id"
+                 Leaf="leaf"
+                 CloseRequested="DeleteLeaf"
+                 DragStarted="DragStarted"
+                 DragMoved="DragMoved"
+                 DragEnded="DragEnded"
+                 ContextMenuRequested="ContextMenuRequested" />
     }
-    
-@*     @if (OwnerNodeId == Guid.Empty &&
-         Designer.GhostAttribute is not null)
-    {
-        <AttributeBox
-            Attribute="Designer.GhostAttribute"
-            IsGhost="true" />
-    } *@
 
     @foreach (var node in Canvas.LogicNodes)
     {
@@ -50,7 +43,8 @@
                   ResizeEnded="ResizeEnded"
                   CloseRequested="CloseRequested"
                   DeleteLeafRequested="DeleteLeafRequested"
-                  CanvasBoundsChanged="CanvasBoundsChanged"/>
+                  CanvasBoundsChanged="CanvasBoundsChanged"
+                  ContextMenuRequested="ContextMenuRequested" />
     }
 
 </div>
@@ -98,13 +92,19 @@
 
     [Parameter]
     public EventCallback<CanvasHitTestInfo>
-        CanvasBoundsChanged { get; set; }
+        CanvasBoundsChanged
+    { get; set; }
 
     [Parameter]
     public Guid OwnerNodeId { get; set; }
 
     [Parameter]
     public EventCallback<Guid> DeleteLeafRequested { get; set; }
+
+    [Parameter]
+    public EventCallback<LeafContextMenuRequest>
+        ContextMenuRequested
+    { get; set; }
 
     private bool IsDropTarget =>
         Designer.DropTargetId == OwnerNodeId;
@@ -113,13 +113,16 @@
 
     private long _lastBoundsVersion;
 
+    private bool IsRootCanvas =>
+        OwnerNodeId == Guid.Empty;
+
+
     private async Task DeleteLeaf(Guid id)
     {
         await DeleteLeafRequested.InvokeAsync(id);
     }
 
-    protected override async Task OnAfterRenderAsync(
-        bool firstRender)
+    protected override async Task OnAfterRenderAsync(    bool firstRender)
     {
         if (!firstRender &&
             _lastBoundsVersion == Designer.BoundsVersion)
@@ -127,20 +130,25 @@
             return;
         }
 
-        _lastBoundsVersion =
-            Designer.BoundsVersion;
+        try
+        {
+            var rect =
+                await JS.InvokeAsync<CanvasHitTestInfo>(
+                    "logicCanvasGeometry.getBounds",
+                    _canvas);
 
-        var rect =
-            await JS.InvokeAsync<CanvasHitTestInfo>(
-                "logicCanvasGeometry.getBounds",
-                _canvas);
+            rect.Id = OwnerNodeId;
 
-        rect.Id = OwnerNodeId;
+            _lastBoundsVersion = Designer.BoundsVersion;
 
-        await CanvasBoundsChanged
-            .InvokeAsync(rect);
+            await CanvasBoundsChanged.InvokeAsync(rect);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser disconnected while retrieving canvas bounds.
+            // No further UI updates are possible on this connection.
+        }
     }
-
 }
 
 <style>
@@ -148,18 +156,28 @@
         width: 100%;
         height: 100%;
         position: relative;
-        background: #f8f8f8;
         overflow: auto;
-        border: 1px dotted;
+        border: 1px solid #d8dde3;
+        border-radius: 3px;
+        box-sizing: border-box;
     }
 
-/*         .query-canvas.drop-target {
-            border: 3px solid limegreen;
-            background: #e8ffe8;
-        } */
+        /* Main Designer workspace */
+
+        .query-canvas.root-canvas {
+            background: #fcfdff;
+        }
+
+        /* Canvases inside AND / OR / NOT boxes */
+
+        .query-canvas.nested-canvas {
+            background: white;
+        }
+
+        /* Valid drag-and-drop target */
 
         .query-canvas.drop-target {
-            border: 1px dotted #808080;
+            border-color: #a8c9b0;
             background: #f0faf0;
         }
 </style>

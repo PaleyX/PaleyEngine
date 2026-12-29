@@ -1,11 +1,13 @@
-﻿namespace PaleyEngine.Blazor.Models;
+﻿namespace PaleyEngine.Blazor.Models.Unions;
 
 /// <summary>
 /// Represents any supported node in the Designer.
 ///
-/// A node is either a Logic node or one of the
-/// supported leaf types.
+/// The closed union provides compiler-enforced exhaustive
+/// matching over all supported node types.
 /// </summary>
 public union DesignerNode(
     LogicNode,
-    DesignerLeaf);
+    AttributeNode,
+    LibraryNode,
+    SnapshotNode);

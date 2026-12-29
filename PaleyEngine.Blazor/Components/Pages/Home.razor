@@ -13,7 +13,9 @@
 @using PaleyEngine.Blazor.Tools
 @using PaleyEngine.Blazor.Components.Icons
 @using PaleyEngine.Blazor.Components.Toolbars
+@using PaleyEngine.Blazor.Components.Menus
 @using PaleyEngine.Blazor.Services
+@using PaleyEngine.Blazor.Models.Menus
 
 @page "/"
 
@@ -83,18 +85,7 @@
                                  CanRefresh="CanRefreshProfiles" />
             }
 
-            <div class="toolbar-separator"></div>
-
-            <button @onclick="ShowTree">
-                Tree
-            </button>
-
         </div>
-
-        @if (!string.IsNullOrWhiteSpace(_treeText))
-        {
-            <pre class="tree-preview">@_treeText</pre>
-        }
 
         <div class="content-area">
 
@@ -109,22 +100,26 @@
                     <button class="workspace-tab @(_activeTab == "Designer" ? "active" : "")"
                             aria-pressed="@(_activeTab == "Designer" ? "true" : "false")"
                             @onclick='() => _activeTab = "Designer"'>
-                        Designer
+
+                        <DesignerWorkspace />
+                        <span>Designer</span>
+
                     </button>
 
                     <button class="workspace-tab @(_activeTab == "Profiles" ? "active" : "")"
                             aria-pressed="@(_activeTab == "Profiles" ? "true" : "false")"
                             @onclick='() => _activeTab = "Profiles"'>
-                        Profiles
+
+                        <ProfilesWorkspace />
+                        <span>Profiles</span>
+
                     </button>
 
                 </div>
 
                 <div class="workspace-content">
 
-                    <div class="workspace-panel"
-                         style="visibility: @(_activeTab == "Designer" ? "visible" : "hidden")">
-
+                    <div class="workspace-panel @(_activeTab == "Designer" ? "active" : "")">
                         <LogicCanvas Canvas="RootCanvas"
                                      Designer="_designer"
                                      OwnerNodeId="Guid.Empty"
@@ -140,13 +135,12 @@
                                      ResizeEnded="EndResize"
                                      CloseRequested="DeleteNode"
                                      CanvasBoundsChanged="UpdateCanvasBounds"
-                                     DeleteLeafRequested="DeleteLeaf" />
+                                     DeleteLeafRequested="DeleteLeaf"
+                                     ContextMenuRequested="ShowLeafContextMenu" />
 
                     </div>
 
-                    <div class="workspace-panel"
-                         style="visibility: @(_activeTab == "Profiles" ? "visible" : "hidden")">
-
+                    <div class="workspace-panel @(_activeTab == "Profiles" ? "active" : "")">
                         <ProfilesPanel @ref="_profilesPanel"
                                        QueryResult="_queryResult"
                                        CurrentSignature="@QueryBuilder.BuildSignature(
@@ -167,6 +161,7 @@
 
         <ValuesSelectionDialog Visible="_showValuesDialog"
                                AttributeName="@_dialogAttributeName"
+                               SelectedValues="@_editingAttribute?.SelectedValues"
                                CancelRequested="CloseValuesDialog"
                                OkRequested="SaveValues" />
 
@@ -179,6 +174,13 @@
                             ErrorMessage="@_saveSnapshotError"
                             SaveRequested="SaveSnapshotDetails"
                             CancelRequested="CloseSaveSnapshotDialog" />
+
+        <DesignerContextMenu Visible="@_contextMenuVisible"
+                             ClientX="@_contextMenuX"
+                             ClientY="@_contextMenuY"
+                             Items="@_contextMenuItems"
+                             ItemSelected="ExecuteContextMenuCommand"
+                             DismissRequested="CloseContextMenu" />
 
         <StatusBar DatabaseName="@_databaseName"
                    Result="_queryResult"
@@ -203,8 +205,6 @@
 
     private ProfilesPanel? _profilesPanel;
 
-    private string _treeText = "";
-
     private readonly DesignerState _designer = new();
 
     private IReadOnlyDictionary<Guid, CanvasHitTestInfo> CanvasBounds =>
@@ -219,6 +219,16 @@
     private bool _showSaveSnapshotDialog;
     private string? _saveSnapshotError;
     private AttributeNode? _editingAttribute;
+    private bool _isEditingExistingAttribute;
+
+    private bool _contextMenuVisible;
+    private double _contextMenuX;
+    private double _contextMenuY;
+
+    private LeafNode? _contextMenuLeaf;
+
+    private IReadOnlyList<DesignerContextMenuItem> _contextMenuItems = [];
+
 
     private async Task RunQuery()
     {
@@ -472,33 +482,17 @@
         _interaction.RefreshBounds();
     }
 
-    private void ShowTree()
-    {
-        var newTree =
-            DesignCanvasDebugTool
-                .ToDebugString(
-                    RootCanvas);
-
-        if (_treeText == newTree)
-        {
-            _treeText = "";
-            return;
-        }
-
-        _treeText = newTree;
-    }
-
     private void SaveValues(List<string> values)
     {
         if (_editingAttribute is not null)
         {
             _editingAttribute.SelectedValues.Clear();
-
             _editingAttribute.SelectedValues.AddRange(values);
         }
 
         _showValuesDialog = false;
         _editingAttribute = null;
+        _isEditingExistingAttribute = false;
 
         RefreshBounds();
     }
@@ -509,16 +503,23 @@
 
         if (_editingAttribute is null)
         {
+            _isEditingExistingAttribute = false;
             return;
         }
 
-        var ownerCanvas =
-            RootCanvas.FindAttributeCanvas(
-                _editingAttribute.Id);
+        // Cancelling an existing Attribute edit must not
+        // remove the Attribute from the Designer.
+        if (!_isEditingExistingAttribute)
+        {
+            var ownerCanvas =
+                RootCanvas.FindAttributeCanvas(
+                    _editingAttribute.Id);
 
-        ownerCanvas?.RemoveAttribute(_editingAttribute.Id);
+            ownerCanvas?.RemoveAttribute(_editingAttribute.Id);
+        }
 
         _editingAttribute = null;
+        _isEditingExistingAttribute = false;
 
         RefreshBounds();
     }
@@ -712,5 +713,121 @@
     {
         _saveSnapshotError = null;
         _showSaveSnapshotDialog = false;
+    }
+
+    /// <summary>
+    /// Opens the appropriate context menu for a Designer leaf.
+    /// </summary>
+    private void ShowLeafContextMenu(LeafContextMenuRequest request)
+    {
+        var leaf = FindLeaf(RootCanvas, request.LeafId);
+
+        if (leaf is null)
+        {
+            CloseContextMenu();
+            return;
+        }
+
+        _contextMenuLeaf = leaf;
+
+        _contextMenuX = request.ClientX;
+        _contextMenuY = request.ClientY;
+
+        _contextMenuItems = leaf switch
+        {
+            AttributeNode =>
+            [
+                new("edit-values", "Edit Values..."),
+            new("remove", "Remove")
+            ],
+
+            LibraryNode =>
+            [
+                new("remove", "Remove")
+            ],
+
+            SnapshotNode =>
+            [
+                new("remove", "Remove")
+            ],
+
+            _ => []
+        };
+
+        _contextMenuVisible = _contextMenuItems.Count > 0;
+    }
+
+    /// <summary>
+    /// Finds a leaf in the root canvas or any nested LogicBox.
+    /// </summary>
+    private static LeafNode? FindLeaf(DesignCanvas canvas, Guid id)
+    {
+        foreach (var leaf in canvas.Leaves)
+        {
+            if (leaf.Id == id)
+            {
+                return leaf;
+            }
+        }
+
+        foreach (var node in canvas.LogicNodes)
+        {
+            var leaf = FindLeaf(node.Canvas, id);
+
+            if (leaf is not null)
+            {
+                return leaf;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Executes the selected context-menu command.
+    /// </summary>
+    private void ExecuteContextMenuCommand(string command)
+    {
+        var leaf = _contextMenuLeaf;
+
+        CloseContextMenu();
+
+        if (leaf is null)
+        {
+            return;
+        }
+
+        switch (command)
+        {
+            case "edit-values" when leaf is AttributeNode attribute:
+                EditAttributeValues(attribute);
+                break;
+
+            case "remove":
+                DeleteLeaf(leaf.Id);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Opens the Values Selection dialog for an existing Attribute.
+    /// </summary>
+    private void EditAttributeValues(AttributeNode attribute)
+    {
+        _editingAttribute = attribute;
+        _dialogAttributeName = attribute.Name;
+
+        _isEditingExistingAttribute = true;
+        _showValuesDialog = true;
+    }
+
+    /// <summary>
+    /// Closes the currently displayed context menu.
+    /// </summary>
+    private void CloseContextMenu()
+    {
+        _contextMenuVisible = false;
+        _contextMenuLeaf = null;
+        _contextMenuItems = [];
     }
 }
