@@ -274,7 +274,7 @@ public sealed class QueryBuilder
     /// The GUID identifies the Snapshot; its name is included
     /// for readability and debugging only.
     /// </summary>
-    private XElement BuildSnapshotReference(SnapshotNode snapshot)
+    private static XElement BuildSnapshotReference(SnapshotNode snapshot)
     {
         return new XElement(
             "snapshot",
