@@ -1,0 +1,89 @@
+﻿@using PaleyEngine.Blazor.Models.Activities
+@using Microsoft.JSInterop
+
+@implements IAsyncDisposable
+
+@inject ActivityLog ActivityLog
+@inject IJSRuntime JS
+
+<div @ref="_activityElement"
+     class="rolling-activity">
+
+    @foreach (var entry in ActivityLog.Entries)
+    {
+        <div class="activity-entry @entry.Type.ToString().ToLowerInvariant()">
+            <span class="activity-time">
+                @entry.Timestamp.ToString("HH:mm:ss")
+            </span>
+
+            <span class="activity-message">
+                @entry.Message
+            </span>
+        </div>
+    }
+
+</div>
+
+@code {
+    private ElementReference _activityElement;
+
+    private IJSObjectReference? _module;
+
+    private bool _scrollPending;
+
+    protected override void OnInitialized()
+    {
+        ActivityLog.Changed += OnActivityChanged;
+    }
+
+    private void OnActivityChanged()
+    {
+        _scrollPending = true;
+
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_scrollPending)
+        {
+            return;
+        }
+
+        _scrollPending = false;
+
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>(
+                "import",
+                "./js/rollingActivity.js");
+
+            await _module.InvokeVoidAsync(
+                "scrollToBottom",
+                _activityElement);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Browser disconnected before scrolling.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        ActivityLog.Changed -= OnActivityChanged;
+
+        if (_module is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // Browser disconnected during disposal.
+        }
+    }
+}

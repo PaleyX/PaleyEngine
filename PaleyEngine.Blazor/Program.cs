@@ -1,5 +1,6 @@
 using PaleyEngine.Blazor.Components;
 using PaleyEngine.Blazor.Designer;
+using PaleyEngine.Blazor.Models.Activities;
 using PaleyEngine.Blazor.Services;
 using PaleyEngine.Blazor.Tools;
 
@@ -24,9 +25,6 @@ public class Program
         builder.Services.AddHttpClient<ProfileService>(
             client => client.BaseAddress = apiUri);
 
-        builder.Services.AddHttpClient<MetadataService>(
-            client => client.BaseAddress = apiUri);
-
         builder.Services.AddHttpClient<UrnService>(
             client => client.BaseAddress = apiUri);
 
@@ -35,6 +33,23 @@ public class Program
 
         builder.Services.AddHttpClient<SnapshotService>(
             client => client.BaseAddress = apiUri);
+
+        // MetadataService is scoped so Home and AttributeTree share the same
+        // attribute cache within a Blazor circuit, avoiding duplicate API calls.
+        // Use a named HttpClient because typed clients are transient.
+        builder.Services.AddHttpClient(
+            "PaleyEngineMetadata",
+            client => client.BaseAddress = apiUri);
+
+                builder.Services.AddScoped<MetadataService>(sp =>
+                {
+                    var factory =
+                        sp.GetRequiredService<IHttpClientFactory>();
+
+                    return new MetadataService(
+                        factory.CreateClient("PaleyEngineMetadata"));
+                });
+
 
         // Add services to the container.
         builder.Services.AddRazorComponents()
@@ -45,6 +60,7 @@ public class Program
 
         builder.Services.AddScoped<QueryBuilder>();
         builder.Services.AddScoped<QueryRunner>();
+        builder.Services.AddScoped<ActivityLog>();
 
         builder.Services.AddScoped<BusyState>();
 

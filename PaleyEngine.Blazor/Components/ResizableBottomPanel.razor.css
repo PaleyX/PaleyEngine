@@ -1,0 +1,69 @@
+/* CSS for ResizableBottomPanel component */
+.resizable-bottom-panel {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    min-height: 0;
+    background: white;
+    border-top: 1px solid #cfd8e3;
+}
+
+.resize-handle {
+    height: 7px;
+    flex-shrink: 0;
+    cursor: row-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8f9fb;
+    border-bottom: 1px solid #e2e8f0;
+    touch-action: none;
+}
+
+    .resize-handle:hover {
+        background: #edf3fa;
+    }
+
+.resize-grip {
+    width: 34px;
+    height: 2px;
+    border-radius: 2px;
+    background: #aab9c9;
+}
+
+.lower-panel-content {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: #475569;
+}
+
+.lower-panel-tabs {
+    display: flex;
+    flex-shrink: 0;
+    gap: 2px;
+    padding: 0 6px;
+    background: #f8f9fb;
+    border-top: 1px solid #d8dde3;
+}
+
+.lower-panel-tab {
+    padding: 4px 12px;
+    border: none;
+    background: transparent;
+    color: #64748b;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+    .lower-panel-tab.active {
+        background: white;
+        color: #304f70;
+        font-weight: 600;
+    }
+
+    .lower-panel-tab:hover {
+        background: #eef3f9;
+    }

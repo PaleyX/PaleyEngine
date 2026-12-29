@@ -7,6 +7,7 @@
 @inject BusyState BusyState
 @inject UrnDownloadTicketStore UrnDownloadTicketStore
 @inject NavigationManager Navigation
+@inject ActivityLog ActivityLog
 
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
@@ -16,6 +17,7 @@
 @using PaleyEngine.Blazor.Components.Menus
 @using PaleyEngine.Blazor.Services
 @using PaleyEngine.Blazor.Models.Menus
+@using PaleyEngine.Blazor.Models.Activities
 
 @page "/"
 
@@ -150,6 +152,15 @@
                     </div>
 
                 </div>
+
+                <ResizableBottomPanel InitialHeight="140"
+                                      MinimumHeight="60"
+                                      MaximumHeight="500">
+
+                    <RollingActivity />
+
+                </ResizableBottomPanel>
+
             </div>
         </div>
 
@@ -248,6 +259,12 @@
                     RootCanvas,
                     _databaseName,
                     _selectedFilter);
+
+            ActivityLog.Add(
+                $"Query executed [{_selectedFilter}]: " +
+                $"{_queryResult.Selection:N0} selected " +
+                $"of {_queryResult.Universe:N0} " +
+                $"({_queryResult.Duration.TotalSeconds:F3} s)");
         }
         finally
         {
@@ -588,6 +605,17 @@
         // Load available database filters.
         _filters.AddRange(
             await MetadataService.GetFiltersAsync());
+
+        // Retrieve the available Attribute definitions.
+        var attributes =
+            await MetadataService.GetAttributesAsync();
+
+        // Record the initial database information.
+        ActivityLog.Add(
+            $"Welcome to PaleyEngine. " +
+            $"Database: {_databaseName} | " +
+            $"Attributes: {attributes.Count:N0}",
+            ActivityType.Highlight);
     }
 
     /// <summary>
