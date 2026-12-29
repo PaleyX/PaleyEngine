@@ -569,7 +569,8 @@ public sealed class DesignCanvasTests
             DesignerLeaf designerLeaf => designerLeaf switch
             {
                 AttributeNode attr => attr.Name,
-                LibraryNode library => library.Name
+                LibraryNode library => library.Name,
+                SnapshotNode snapshot => snapshot.Name
             }
         };
 

@@ -11,7 +11,6 @@ internal static class LegacyUrnTranslator
     internal static byte[] BinaryPermToTemp(string sourcePath, string transPath, long length)
     {
         return Translate(sourcePath, transPath, length);
-        //Dump(buffer, objectPath);
     }
 
     internal static void BinaryTempToPerm(string sourcePath, string objectPath, string transPath, long length)
@@ -21,6 +20,10 @@ internal static class LegacyUrnTranslator
         TranslationPool.Instance.CheckIn(buffer);
     }
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Reliability",
+        "CA2022:Avoid inexact read with Stream.Read",
+        Justification = "Legacy implementation retained unchanged.")]
     private static byte[] Translate(string sourcePath, string transPath, long length)
     {
         const int DB32_BYTES = 10000;
