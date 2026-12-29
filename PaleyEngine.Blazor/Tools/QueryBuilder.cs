@@ -103,7 +103,11 @@ public sealed class QueryBuilder
 
     /// <summary>
     /// Builds a signature node using exhaustive matching
-    /// over the supported Designer node types.
+    /// over the flat DesignerNode union.
+    ///
+    /// Adding a new union member requires this switch
+    /// to be updated, allowing the compiler to identify
+    /// unsupported node types.
     /// </summary>
     private XElement BuildSignatureNode(DesignerNode node)
     {
@@ -118,18 +122,6 @@ public sealed class QueryBuilder
                     BuildSignatureSelection(
                         logic.Canvas)),
 
-            DesignerLeaf leaf =>
-                BuildSignatureLeaf(leaf)
-        };
-    }
-
-    /// <summary>
-    /// Builds a signature for an Attribute or Library reference.
-    /// </summary>
-    private XElement BuildSignatureLeaf(DesignerLeaf leaf)
-    {
-        return leaf switch
-        {
             AttributeNode attribute =>
                 new XElement(
                     "attr",
@@ -168,6 +160,9 @@ public sealed class QueryBuilder
 
     /// <summary>
     /// Builds XML for any supported Designer node.
+    ///
+    /// Exhaustive matching ensures that newly introduced
+    /// DesignerNode variants cannot silently be ignored.
     /// </summary>
     private XElement BuildNode(DesignerNode node)
     {
@@ -176,18 +171,6 @@ public sealed class QueryBuilder
             LogicNode logic =>
                 BuildLogic(logic),
 
-            DesignerLeaf leaf =>
-                BuildLeaf(leaf)
-        };
-    }
-
-    /// <summary>
-    /// Builds XML for a supported Designer leaf.
-    /// </summary>
-    private XElement BuildLeaf(DesignerLeaf leaf)
-    {
-        return leaf switch
-        {
             AttributeNode attribute =>
                 BuildAttribute(attribute),
 
