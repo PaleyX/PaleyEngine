@@ -122,8 +122,7 @@
         await DeleteLeafRequested.InvokeAsync(id);
     }
 
-    protected override async Task OnAfterRenderAsync(
-        bool firstRender)
+    protected override async Task OnAfterRenderAsync(    bool firstRender)
     {
         if (!firstRender &&
             _lastBoundsVersion == Designer.BoundsVersion)
@@ -131,17 +130,24 @@
             return;
         }
 
-        _lastBoundsVersion =
-            Designer.BoundsVersion;
+        try
+        {
+            var rect =
+                await JS.InvokeAsync<CanvasHitTestInfo>(
+                    "logicCanvasGeometry.getBounds",
+                    _canvas);
 
-        var rect =
-            await JS.InvokeAsync<CanvasHitTestInfo>(
-                "logicCanvasGeometry.getBounds",
-                _canvas);
+            rect.Id = OwnerNodeId;
 
-        rect.Id = OwnerNodeId;
+            _lastBoundsVersion = Designer.BoundsVersion;
 
-        await CanvasBoundsChanged.InvokeAsync(rect);
+            await CanvasBoundsChanged.InvokeAsync(rect);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser disconnected while retrieving canvas bounds.
+            // No further UI updates are possible on this connection.
+        }
     }
 }
 
