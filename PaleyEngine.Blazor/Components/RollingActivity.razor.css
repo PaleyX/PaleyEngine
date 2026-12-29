@@ -1,0 +1,35 @@
+.rolling-activity {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    font-size: 12px;
+    line-height: 1.2;
+}
+
+.activity-entry {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 0;
+}
+
+.activity-time {
+    flex-shrink: 0;
+    color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+}
+
+.activity-message {
+    color: #334155;
+    overflow-wrap: anywhere;
+}
+
+/* Activity message types */
+
+.activity-entry.highlight .activity-message {
+    color: #15803d;
+}
+
+.activity-entry.error .activity-message {
+    color: #b91c1c;
+}

@@ -1,0 +1,133 @@
+﻿@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+
+@inject IJSRuntime JS
+
+<div class="resizable-bottom-panel"
+     style="height: @_heightPx">
+
+    <div @ref="_resizeHandle"
+         class="resize-handle"
+         role="separator"
+         aria-label="Resize lower panel"
+         aria-orientation="horizontal"
+         tabindex="0"
+         @onpointerdown="BeginResize"
+         @onpointermove="UpdateResize"
+         @onpointerup="EndResize"
+         @onpointercancel="EndResize"
+         @onlostpointercapture="CancelResize">
+
+        <span class="resize-grip"></span>
+    </div>
+
+    <div class="lower-panel-content">
+        @ChildContent
+    </div>
+
+    <div class="lower-panel-tabs">
+        <button class="lower-panel-tab active"
+                type="button">
+            Activity
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public int InitialHeight { get; set; } = 140;
+
+    [Parameter]
+    public int MinimumHeight { get; set; } = 60;
+
+    [Parameter]
+    public int MaximumHeight { get; set; } = 500;
+
+    private ElementReference _resizeHandle;
+
+    private int _height;
+    private bool _resizing;
+
+    private double _startY;
+    private int _startHeight;
+
+    private string _heightPx => $"{_height}px";
+
+    protected override void OnInitialized()
+    {
+        _height = Math.Clamp(
+            InitialHeight,
+            MinimumHeight,
+            MaximumHeight);
+    }
+
+    private async Task BeginResize(PointerEventArgs e)
+    {
+        if (_resizing)
+        {
+            return;
+        }
+
+        _resizing = true;
+        _startY = e.ClientY;
+        _startHeight = _height;
+
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.capture",
+                _resizeHandle,
+                e.PointerId);
+        }
+        catch (JSDisconnectedException)
+        {
+            _resizing = false;
+        }
+    }
+
+    private void UpdateResize(PointerEventArgs e)
+    {
+        if (!_resizing)
+        {
+            return;
+        }
+
+        // Dragging upwards increases the panel height.
+        var delta = _startY - e.ClientY;
+
+        _height = Math.Clamp(
+            _startHeight + (int)delta,
+            MinimumHeight,
+            MaximumHeight);
+    }
+
+    private async Task EndResize(PointerEventArgs e)
+    {
+        if (!_resizing)
+        {
+            return;
+        }
+
+        _resizing = false;
+
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.release",
+                _resizeHandle,
+                e.PointerId);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Browser disconnected during the drag.
+        }
+    }
+
+    private void CancelResize(PointerEventArgs e)
+    {
+        _resizing = false;
+    }
+}
