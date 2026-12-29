@@ -1,108 +1,118 @@
 # PaleyEngine
 
-PaleyEngine is an experimental bitmap database and visual query platform written in modern C# and .NET.
+PaleyEngine is an experimental, high-performance bitmap query engine and visual query platform built with modern C# and .NET.
 
-The project explores high-performance bitmap-based querying, visual query design, metadata-driven filtering, and modern application architecture. It also serves as a personal testbed for investigating new technologies, design ideas, and approaches to building tools for non-technical users.
+It combines a bitmap-based counting engine, an ASP.NET Core API, persistent storage, and a browser-based visual designer. The project is a personal, non-commercial exercise in software design, performance engineering, and learning, rather than a production-ready product.
 
-## Why PaleyEngine Exists
+## Origins and purpose
 
-The ideas behind PaleyEngine have their roots in several earlier systems, most notably ListKnife, a bitmap-based query engine and visual query designer used for large-scale marketing database analysis.
+PaleyEngine revisits ideas from earlier bitmap counting systems, particularly ListKnife and OmniCount. It is not intended as a direct recreation. Instead, it explores how their strengths, especially fast selection counts and approachable visual query construction, can be developed using current technologies.
 
-Rather than recreating those systems directly, PaleyEngine aims to revisit many of the underlying concepts using current technologies and development techniques.
+The project aims to:
 
-The primary goals are:
+- Explore efficient bitmap-based selection, combination and counting over large datasets.
+- Build a visual query interface usable without knowledge of query languages.
+- Experiment with modern .NET, Blazor, ASP.NET Core and .NET Aspire.
+- Keep the engine, API, persistence and UI responsibilities distinct.
+- Use automated tests to support incremental development and refactoring.
 
-- Investigate bitmap-based query processing on modern hardware
-- Explore contemporary .NET development practices
-- Build a modern visual query designer
-- Provide a platform for experimentation and learning
-- Create a maintainable foundation for future development
-
-## Current Solution Structure
+## Solution architecture
 
 ### PaleyEngine
 
-The core bitmap engine.
-
-Responsibilities include:
-
-- Bitmap storage
-- Query execution
-- Result generation
-- Query composition
-- Core engine experimentation
+The core query engine, responsible for bitmap-based selection and counting, logical query composition, and processing reusable query elements. Performance and correctness are central concerns.
 
 ### PaleyEngine.Api
 
-ASP.NET Core API exposing engine functionality.
+An ASP.NET Core interface to the engine. It exposes query execution and metadata operations and supports the UI without requiring callers to use the visual designer.
 
-Responsibilities include:
+### StorageManager
 
-- Query execution endpoints
-- Metadata access
-- Future persistence and administration endpoints
-- Integration between the user interface and the engine
+SQLite-backed persistence for database-related information and saved objects. The engine owns query semantics and bitmap processing; storage is responsible for persistence.
 
 ### PaleyEngine.Blazor
 
-Browser-based visual query designer built using Blazor Server.
+An interactive Blazor Server application providing the visual Designer, Profiles, saved-object interactions and query execution controls.
 
-Current capabilities include:
+### .NET Aspire AppHost
 
-- Logic box creation
-- Selection and z-ordering
-- Mouse-driven movement
-- Four-corner resizing
-- Pointer capture support
-- Box deletion and management
-- Interactive query canvas
+Coordinates the application during local development and provides an environment for observing its services, including structured logs.
 
-The long-term goal is to enable construction of complex logical query structures entirely through direct manipulation of visual elements.
+### Test projects
 
-### AppHost
+The solution includes unit and regression tests, API integration tests and Playwright end-to-end tests for the browser UI.
 
-.NET Aspire orchestration project.
+## Current capabilities
 
-Responsibilities include:
+### Visual query design
 
-- Local development startup
-- Coordinated execution of services
-- Simplified development environment
-- Future multi-service orchestration
+- Nested AND, OR and NOT logic boxes.
+- Attribute selection with editable values.
+- Repositioning, resizing, z-ordering and drag-and-drop between nested canvases.
+- Library and Snapshot references as query inputs.
+- Context menus and dialogs for common Designer operations.
+- A unified Designer node collection using a flat union of supported node types.
 
-## Current Development Focus
+### Query execution
 
-The current focus is the query designer.
+- Bitmap-based query execution and selection counts.
+- Database-defined query filters.
+- Query results reporting universe, selection and execution duration.
+- Export of selected URNs when the current query result is valid.
 
-Near-term objectives include:
+### Reusable query objects
 
-- Canvas boundary management
-- Resize edge clamping
-- Structural drag-and-drop
-- Parent-child logic nesting
-- Metadata integration
-- Attribute-based query construction
+**Libraries** preserve reusable query logic. **Snapshots** preserve the results of executed queries using compressed bitmap data and can be used as inputs to subsequent queries.
 
-These features will establish the foundations for building complete visual queries.
+### Profiles
 
-## Long-Term Vision
+Profiles display attribute-level distributions and counts for a query result. Multiple attribute groups can be added, collapsed, sorted, removed and refreshed.
 
-PaleyEngine aims to combine:
+Profile results deliberately remain visible as historical results when the Designer logic or query result changes. Refreshing is explicit rather than automatic, supporting iterative what-if analysis without silently replacing earlier figures.
 
-- A fast bitmap query engine
-- Rich metadata support
-- A visual query designer
-- Modern .NET technologies
-- An intuitive user experience
+### Rolling Activity
 
-The ultimate objective is to allow users to build sophisticated logical queries visually, without needing to understand query languages or database internals.
+A compact, timestamped activity panel records useful session events, beginning with query results and their filter, selection, universe and duration. Messages can be presented as ordinary information, highlights or errors.
 
-## Project Status
+The lower workspace panel is vertically resizable and is designed to accommodate future views such as Splits. The existing status bar continues to show the current state.
 
-PaleyEngine is an active experimental project and should currently be regarded as a development and learning platform rather than a production-ready database system.
+## Development approach
 
-The repository is expected to evolve significantly as ideas are explored, tested and refined.
+PaleyEngine is developed incrementally: make a focused change, build, run the relevant tests, then proceed. Automated tests help protect query semantics, saved-object behaviour and UI interactions while the architecture evolves.
 
-## License
+The project favours composable components, clear ownership of state, portable code, and useful comments explaining non-obvious decisions. Refactoring is driven by experience rather than treated as an end in itself.
 
-See LICENSE.txt for licensing information.
+## Areas for future exploration
+
+- Splits and crosstab analysis.
+- Further improvements to workspace density and laptop usability.
+- Continued profiling and bitmap-performance experimentation.
+- Additional activity messages as their practical value becomes apparent.
+- External programmatic query generation and execution through the API.
+
+These are directions for exploration, not a promised roadmap.
+
+## Project status
+
+PaleyEngine remains an active personal research and development project. Its interfaces, storage formats and architecture may change as ideas are tested and refined. It should not currently be treated as a production-ready database platform.
+
+## Licence
+
+PaleyEngine is moving to the **PolyForm Noncommercial License 1.0.0**.
+
+The project is publicly available for personal study, experimentation,
+research and other permitted non-commercial purposes.
+
+Under this licence, users may use, modify and redistribute the software
+for permitted non-commercial purposes, subject to the licence conditions.
+
+Commercial use requires separate permission from the copyright holder.
+
+See [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0)
+for the complete terms.
+
+**Licence transition:** Until `LICENSE.txt` is replaced, the repository
+remains MIT-licensed. Earlier versions published under MIT retain
+their original licensing permissions.
+
+For commercial licensing enquiries, please contact the project owner.
