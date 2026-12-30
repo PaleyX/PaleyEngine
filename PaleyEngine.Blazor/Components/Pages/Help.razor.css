@@ -1,0 +1,143 @@
+/* CSS for Help component */
+.pe-help {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #26394b;
+    background: #f4f7fa;
+    line-height: 1.6;
+    min-height: 100%;
+}
+
+    .pe-help * {
+        box-sizing: border-box;
+    }
+
+.help-header {
+    background: #284d6a;
+    color: white;
+    padding: 2rem max(1.5rem, calc((100vw - 1050px)/2));
+}
+
+    .help-header h1 {
+        margin: 0;
+        font-size: 2rem;
+    }
+
+    .help-header p {
+        margin: .4rem 0 0;
+        color: #dce9f3;
+    }
+
+.layout {
+    max-width: 1050px;
+    margin: 2rem auto;
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 24px;
+    padding: 0 20px;
+}
+
+.help-nav {
+    align-self: start;
+    position: sticky;
+    top: 20px;
+    background: white;
+    border: 1px solid #d6e0e8;
+    border-radius: 8px;
+    padding: 15px;
+}
+
+    .help-nav a {
+        display: block;
+        padding: 7px 8px;
+        color: #285f87;
+        text-decoration: none;
+        border-radius: 4px;
+    }
+
+        .help-nav a:hover, .help-nav a:focus-visible {
+            background: #eaf3f9;
+        }
+
+.help-main section {
+    background: white;
+    border: 1px solid #d6e0e8;
+    border-radius: 8px;
+    padding: 22px 28px;
+    margin-bottom: 18px;
+    scroll-margin-top: 20px;
+}
+
+.pe-help h2 {
+    margin-top: 0;
+    color: #245b80;
+}
+
+.pe-help ol, .pe-help ul {
+    padding-left: 1.5rem;
+}
+
+.pe-help li {
+    margin: .45rem 0;
+}
+
+.note {
+    background: #edf6fb;
+    border-left: 4px solid #4c9dcc;
+    padding: 12px 15px;
+    margin: 16px 0;
+}
+
+.warning {
+    background: #fff7e9;
+    border-left-color: #e1a44c;
+}
+
+.example {
+    background: #f4f7fa;
+    border: 1px solid #d9e3eb;
+    padding: 12px 16px;
+    border-radius: 5px;
+}
+
+.help-main figure {
+    margin: 18px 0;
+}
+
+    .help-main figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 1px solid #d6e0e8;
+        border-radius: 5px;
+    }
+
+.help-main figcaption {
+    color: #62788a;
+    font-size: .9rem;
+    margin-top: 7px;
+}
+
+.help-footer {
+    text-align: center;
+    color: #62788a;
+    padding: 20px;
+}
+
+@media (max-width: 720px) {
+    .layout {
+        display: block;
+    }
+
+    .help-nav {
+        position: static;
+        margin-bottom: 18px;
+    }
+
+    .help-main section {
+        padding: 18px;
+    }
+
+    .help-header {
+        padding: 24px;
+    }
+}

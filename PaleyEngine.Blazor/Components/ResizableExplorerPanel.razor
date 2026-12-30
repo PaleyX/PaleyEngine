@@ -1,0 +1,126 @@
+﻿@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+
+@inject IJSRuntime JS
+
+<div class="resizable-explorer"
+     style="width: @_widthPx">
+
+    <div class="explorer-host">
+        @ChildContent
+    </div>
+
+    <div @ref="_resizeHandle"
+         class="explorer-resize-handle"
+         role="separator"
+         aria-label="Resize Explorer"
+         aria-orientation="vertical"
+         tabindex="0"
+         @onpointerdown="BeginResize"
+         @onpointermove="UpdateResize"
+         @onpointerup="EndResize"
+         @onpointercancel="EndResize"
+         @onlostpointercapture="CancelResize">
+
+        <span class="resize-grip"></span>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public int InitialWidth { get; set; } = 250;
+
+    [Parameter]
+    public int MinimumWidth { get; set; } = 180;
+
+    [Parameter]
+    public int MaximumWidth { get; set; } = 500;
+
+    private ElementReference _resizeHandle;
+
+    private int _width;
+    private bool _resizing;
+
+    private double _startX;
+    private int _startWidth;
+
+    private string _widthPx => $"{_width}px";
+
+    protected override void OnInitialized()
+    {
+        _width = Math.Clamp(
+            InitialWidth,
+            MinimumWidth,
+            MaximumWidth);
+    }
+
+    private async Task BeginResize(PointerEventArgs e)
+    {
+        if (_resizing)
+        {
+            return;
+        }
+
+        _resizing = true;
+        _startX = e.ClientX;
+        _startWidth = _width;
+
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.capture",
+                _resizeHandle,
+                e.PointerId);
+        }
+        catch (JSDisconnectedException)
+        {
+            _resizing = false;
+        }
+    }
+
+    private void UpdateResize(PointerEventArgs e)
+    {
+        if (!_resizing)
+        {
+            return;
+        }
+
+        // Dragging right increases Explorer width.
+        var delta = e.ClientX - _startX;
+
+        _width = Math.Clamp(
+            _startWidth + (int)delta,
+            MinimumWidth,
+            MaximumWidth);
+    }
+
+    private async Task EndResize(PointerEventArgs e)
+    {
+        if (!_resizing)
+        {
+            return;
+        }
+
+        _resizing = false;
+
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.release",
+                _resizeHandle,
+                e.PointerId);
+        }
+        catch (JSDisconnectedException)
+        {
+            // Browser disconnected during resizing.
+        }
+    }
+
+    private void CancelResize(PointerEventArgs e)
+    {
+        _resizing = false;
+    }
+}
