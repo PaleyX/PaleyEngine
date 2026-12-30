@@ -32,6 +32,7 @@ public partial class ValuesSelectionDialog
     private bool _wasVisible;
 
     private string _searchText = "";
+    private bool _showSelectedOnly;
 
     private string _sortColumn = "Value";
     private bool _sortAscending = true;
@@ -53,6 +54,7 @@ public partial class ValuesSelectionDialog
         IsLoading = true;
 
         _searchText = "";
+        _showSelectedOnly = false;
 
         try
         {
@@ -146,6 +148,14 @@ public partial class ValuesSelectionDialog
     {
         get
         {
+            // Show Selected overrides search, allowing users
+            // to review their complete selection.
+            if (_showSelectedOnly)
+            {
+                return _values.Where(v =>
+                    _selectedValues.Contains(v.Value));
+            }
+
             if (string.IsNullOrWhiteSpace(_searchText))
             {
                 return _values;
@@ -256,6 +266,11 @@ public partial class ValuesSelectionDialog
 
             position = match + search.Length;
         }
+    }
+
+    private void ToggleShowSelected()
+    {
+        _showSelectedOnly = !_showSelectedOnly;
     }
 
     private string SelectedTally =>

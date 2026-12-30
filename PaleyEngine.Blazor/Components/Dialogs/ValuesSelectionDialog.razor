@@ -14,15 +14,25 @@
             <div class="values-toolbar">
 
                 <button @onclick="AddAll"
-                        disabled="@IsLoading">
+                        disabled="@(IsLoading || _showSelectedOnly)">
                     <AddAll />
                     <span>Add All</span>
                 </button>
 
                 <button @onclick="ClearAll"
-                        disabled="@IsLoading">
+                        disabled="@(IsLoading || _showSelectedOnly)">
                     <ClearAll />
                     <span>Clear All</span>
+                </button>
+
+                <button type="button"
+                        class="show-selected-button @(_showSelectedOnly ? "active" : "")"
+                        aria-pressed="@_showSelectedOnly"
+                        disabled="@IsLoading"
+                        @onclick="ToggleShowSelected">
+
+                    <span>Show Selected (@_selectedValues.Count)</span>
+
                 </button>
 
                 <div class="values-search">
