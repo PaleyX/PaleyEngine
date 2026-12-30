@@ -1,14 +1,47 @@
-/* CSS for AttributeTree component */
+/* Attribute Tree */
+
 .attribute-tree {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: white;
+}
+
+/* Search header: matches Library and Snapshot Explorer */
+
+.attribute-search {
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+    flex-shrink: 0;
+    border-bottom: 1px solid #e0e0e0;
+    background: #f8fafc;
+}
+
+    .attribute-search input {
+        flex: 1;
+        min-width: 0;
+        padding: 4px 6px;
+        border: 1px solid #c8c8c8;
+        border-radius: 3px;
+        background: white;
+        color: #334155;
+        font-family: inherit;
+        font-size: 12px;
+    }
+
+/* Scrollable attribute tree */
+
+.attribute-tree-content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
     padding: 6px;
 }
 
-.group-title {
-    font-weight: 600;
-    margin-top: 10px;
-    margin-bottom: 5px;
-    color: #2f3f4f;
-}
+/* Attribute groups */
 
 .attribute-group {
     margin-top: 0;
@@ -52,4 +85,13 @@
 
 .attribute-group-items {
     padding-left: 12px;
+}
+
+/* Empty search results */
+
+.attribute-no-results {
+    padding: 12px 8px;
+    color: #94a3b8;
+    font-size: 12px;
+    font-style: italic;
 }

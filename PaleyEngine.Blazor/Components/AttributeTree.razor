@@ -5,31 +5,35 @@
 
 <div class="attribute-tree">
 
-    <div class="group">
+    <div class="attribute-search">
+        <input type="search"
+               placeholder="Search attributes..."
+               aria-label="Search attributes"
+               @bind="_searchText"
+               @bind:event="oninput" />
+    </div>
 
-        <div class="group-title">
-            <span class="tree-icon">🌍</span>
-            <span>Attributes</span>
-        </div>
+    <div class="attribute-tree-content">
 
-        @* Ungrouped attributes first *@
+        @* Ungrouped attributes appear first. *@
 
-        @foreach (var definition in _attributes
-            .Where(x => string.IsNullOrWhiteSpace(x.Group)))
+        @foreach (var definition in UngroupedAttributes)
         {
-            <TreeLeafDragItem Item="@(new ExplorerAttribute(definition))"
+            <TreeLeafDragItem @key="definition.Name"
+                              Item="@(new ExplorerAttribute(definition))"
                               DragStarted="DragStarted"
                               DragMoved="DragMoved"
                               DragEnded="DragEnded" />
         }
 
-        @* Named groups *@
+        @* Named groups, filtered by the current search. *@
 
-        @foreach (var group in _groups)
+        @foreach (var group in VisibleGroups)
         {
-            var isExpanded = _expandedGroups.Contains(group);
+            var isExpanded =
+                IsSearching || _expandedGroups.Contains(group);
 
-            <div class="attribute-group">
+            <div class="attribute-group" @key="group">
 
                 <button type="button"
                         class="attribute-group-header"
@@ -51,10 +55,10 @@
                 {
                     <div class="attribute-group-items">
 
-                        @foreach (var definition in _attributes
-                            .Where(x => x.Group == group))
+                        @foreach (var definition in GetGroupAttributes(group))
                         {
-                            <TreeLeafDragItem Item="@(new ExplorerAttribute(definition))"
+                            <TreeLeafDragItem @key="definition.Name"
+                                              Item="@(new ExplorerAttribute(definition))"
                                               DragStarted="DragStarted"
                                               DragMoved="DragMoved"
                                               DragEnded="DragEnded" />
@@ -63,6 +67,13 @@
                     </div>
                 }
 
+            </div>
+        }
+
+        @if (IsSearching && !HasMatches)
+        {
+            <div class="attribute-no-results">
+                No matching attributes.
             </div>
         }
 
@@ -76,6 +87,8 @@
     private readonly List<string> _groups = [];
     private readonly HashSet<string> _expandedGroups = [];
 
+    private string _searchText = "";
+
     [Parameter]
     public EventCallback<TreeLeafDragInfo> DragStarted { get; set; }
 
@@ -85,6 +98,96 @@
     [Parameter]
     public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
 
+    private bool IsSearching =>
+        !string.IsNullOrWhiteSpace(_searchText);
+
+    private string SearchTerm =>
+        _searchText.Trim();
+
+    /// <summary>
+    /// Ungrouped attributes matching the current search.
+    /// </summary>
+    private IEnumerable<AttributeDefinition> UngroupedAttributes =>
+        _attributes
+            .Where(attribute =>
+                string.IsNullOrWhiteSpace(attribute.Group))
+            .Where(MatchesAttribute);
+
+    /// <summary>
+    /// Returns groups containing matching attributes,
+    /// or groups whose own name matches the search.
+    ///
+    /// The original group ordering is preserved.
+    /// </summary>
+    private IEnumerable<string> VisibleGroups =>
+        _groups.Where(group =>
+            !IsSearching ||
+            MatchesGroup(group) ||
+            _attributes.Any(attribute =>
+                attribute.Group == group &&
+                MatchesAttribute(attribute)));
+
+    /// <summary>
+    /// Returns attributes belonging to a group.
+    ///
+    /// Matching a group name displays all its attributes.
+    /// Otherwise only matching attribute names are shown.
+    /// </summary>
+    private IEnumerable<AttributeDefinition> GetGroupAttributes(
+        string group)
+    {
+        var attributes = _attributes
+            .Where(attribute => attribute.Group == group);
+
+        if (!IsSearching || MatchesGroup(group))
+        {
+            return attributes;
+        }
+
+        return attributes.Where(MatchesAttribute);
+    }
+
+    private bool MatchesAttribute(AttributeDefinition attribute)
+    {
+        return !IsSearching ||
+            attribute.Name.Contains(
+                SearchTerm,
+                StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool MatchesGroup(string group)
+    {
+        return IsSearching &&
+            group.Contains(
+                SearchTerm,
+                StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool HasMatches =>
+        UngroupedAttributes.Any() ||
+        VisibleGroups.Any();
+
+    /// <summary>
+    /// During a search, matching groups are expanded
+    /// automatically without changing the user's saved
+    /// expansion state.
+    ///
+    /// Clearing the search therefore restores the tree
+    /// to its previous expanded/collapsed arrangement.
+    /// </summary>
+    private void ToggleGroup(string group)
+    {
+        if (IsSearching)
+        {
+            return;
+        }
+
+        if (!_expandedGroups.Add(group))
+        {
+            _expandedGroups.Remove(group);
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
         _attributes.AddRange(
@@ -92,16 +195,9 @@
 
         _groups.AddRange(
             _attributes
-                .Where(x => !string.IsNullOrWhiteSpace(x.Group))
-                .Select(x => x.Group!)
+                .Where(attribute =>
+                    !string.IsNullOrWhiteSpace(attribute.Group))
+                .Select(attribute => attribute.Group!)
                 .Distinct());
-    }
-
-    private void ToggleGroup(string group)
-    {
-        if (!_expandedGroups.Add(group))
-        {
-            _expandedGroups.Remove(group);
-        }
     }
 }

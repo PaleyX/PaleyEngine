@@ -91,9 +91,15 @@
 
         <div class="content-area">
 
-            <ExplorerPanel DragStarted="BeginTreeAttributeDrag"
-                           DragMoved="UpdateTreeAttributeDrag"
-                           DragEnded="EndTreeAttributeDrag" />
+            <ResizableExplorerPanel InitialWidth="250"
+                                    MinimumWidth="180"
+                                    MaximumWidth="500">
+
+                <ExplorerPanel DragStarted="BeginTreeAttributeDrag"
+                               DragMoved="UpdateTreeAttributeDrag"
+                               DragEnded="EndTreeAttributeDrag" />
+
+            </ResizableExplorerPanel>
 
             <div class="designer-area">
 

@@ -1,0 +1,50 @@
+/* CSS for ResizableExplorerPanel component */
+.resizable-explorer {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    min-width: 0;
+    min-height: 0;
+}
+
+.explorer-host {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+    /*
+ * ExplorerPanel is a child component, so ::deep is needed
+ * to apply layout rules across the CSS isolation boundary.
+ */
+    .explorer-host ::deep .explorer-panel {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+    }
+
+.explorer-resize-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 7px;
+    flex-shrink: 0;
+    margin: 3px 0 5px;
+    cursor: col-resize;
+    touch-action: none;
+    background: #f8f9fb;
+    border-left: 1px solid #e2e8f0;
+    border-right: 1px solid #e2e8f0;
+}
+
+    .explorer-resize-handle:hover {
+        background: #edf3fa;
+    }
+
+.resize-grip {
+    width: 2px;
+    height: 34px;
+    border-radius: 2px;
+    background: #aab9c9;
+}
