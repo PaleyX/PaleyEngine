@@ -106,42 +106,9 @@
     }
 }
 
-/* Main toolbar layout */
 
-.toolbar {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px;
-    border-bottom: 1px solid #d0d0d0;
-    background: #fafafa;
-}
 
-    .toolbar button {
-        min-width: 70px;
-        padding: 4px 10px;
-        border: 1px solid #c8c8c8;
-        background: white;
-        cursor: pointer;
-    }
-
-        .toolbar button:hover {
-            background: #eef5fb;
-        }
-
-        .toolbar button:active {
-            background: #dfeaf6;
-        }
-
-/* Separators belong to Home, which arranges the toolbars */
-
-.toolbar-separator {
-    width: 1px;
-    height: 22px;
-    background: #d0d0d0;
-    margin-left: 4px;
-    margin-right: 4px;
-}
+/* Run button */
 
 /* Run button */
 
@@ -149,8 +116,6 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    background: #eef5fb;
-    border-color: #9fbce2;
 }
 
     .run-button svg {
@@ -158,8 +123,8 @@
         height: 20px;
     }
 
-    .run-button:hover {
-        background: #e9f2fb !important;
+    .run-button:hover:not(:disabled) {
+        background: #eef5fb;
     }
 
     .run-button.executing {

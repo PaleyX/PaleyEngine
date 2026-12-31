@@ -12,15 +12,19 @@
     /* All toolbar buttons share the same basic appearance */
 
     .toolbar button {
-        display: flex;
+        display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 6px;
         min-width: 70px;
-        padding: 4px 10px;
+        height: 34px;
+        box-sizing: border-box;
+        padding: 0 10px;
         border: 1px solid #c8c8c8;
+        border-radius: 0;
+        appearance: none;
         background: white;
         cursor: pointer;
-        justify-content: center;
     }
 
         .toolbar button:hover:not(:disabled) {

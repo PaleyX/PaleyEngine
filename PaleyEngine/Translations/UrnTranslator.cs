@@ -1,4 +1,6 @@
 ﻿using System.Buffers;
+using System.IO.MemoryMappedFiles;
+using System.Numerics;
 using System.Runtime.InteropServices;
 
 namespace PaleyEngine.Translations;
@@ -146,73 +148,84 @@ internal static class UrnTranslator
         ArgumentOutOfRangeException.ThrowIfNegative(maxTempUrn);
         ArgumentNullException.ThrowIfNull(destination);
 
-        // BitVector owns the physical bitmap dimensions.
         var bitmap = destination.GetBuffer();
 
-        // Ensure the buffer can represent the highest valid URN.
         if (maxTempUrn / 8 >= bitmap.Length)
         {
             throw new PaleyEngineException(
                 "BitVector is too small for MaxTempUrn.");
         }
 
-        using var stream = new FileStream(
+        using var mappedFile = MemoryMappedFile.CreateFromFile(
             translationPath,
             FileMode.Open,
-            FileAccess.Read,
-            FileShare.Read);
+            mapName: null,
+            capacity: 0,
+            MemoryMappedFileAccess.Read);
 
-        using var reader = new BinaryReader(stream);
+        using var accessor = mappedFile.CreateViewAccessor(
+            0,
+            0,
+            MemoryMappedFileAccess.Read);
 
-        foreach (long permanentUrn in
-                 BitVectorOperations.EnumerateSetBits(permanentBitmap))
+        long fileLength = new FileInfo(translationPath).Length;
+
+        for (int byteIndex = 0;
+             byteIndex < permanentBitmap.Length;
+             byteIndex++)
         {
-            // Direct-offset translation: one Int32 per permanent URN.
-            long position = checked(permanentUrn * sizeof(int));
+            uint value = permanentBitmap[byteIndex];
 
-            // The Snapshot may contain permanent URNs beyond the
-            // current database's translation file. Skip them.
-            if (position >= stream.Length)
+            while (value != 0)
             {
-                continue;
+                int bit = BitOperations.TrailingZeroCount(value);
+
+                long permanentUrn =
+                    ((long)byteIndex * 8) + bit;
+
+                // Remove the lowest set bit.
+                value &= value - 1;
+
+                long position =
+                    checked(permanentUrn * sizeof(int));
+
+                if (position >= fileLength)
+                {
+                    continue;
+                }
+
+                if (fileLength - position < sizeof(int))
+                {
+                    throw new PaleyEngineException(
+                        $"Incomplete translation entry for permanent URN {permanentUrn}.");
+                }
+
+                int temporaryUrn = accessor.ReadInt32(position);
+
+                if (temporaryUrn == 0)
+                {
+                    continue;
+                }
+
+                if (temporaryUrn < 0 || temporaryUrn > maxTempUrn)
+                {
+                    throw new PaleyEngineException(
+                        $"Invalid temporary URN {temporaryUrn} " +
+                        $"for permanent URN {permanentUrn}.");
+                }
+
+                int destinationByte = temporaryUrn / 8;
+                int destinationBit = temporaryUrn % 8;
+
+                if (destinationByte >= bitmap.Length)
+                {
+                    throw new PaleyEngineException(
+                        $"Temporary URN {temporaryUrn} exceeds BitVector capacity.");
+                }
+
+                bitmap[destinationByte] |=
+                    (byte)(1 << destinationBit);
             }
-
-            // A partially present Int32 indicates corruption.
-            if (stream.Length - position < sizeof(int))
-            {
-                throw new PaleyEngineException(
-                    $"Incomplete translation entry for permanent URN {permanentUrn}.");
-            }
-
-            stream.Seek(position, SeekOrigin.Begin);
-
-            int temporaryUrn = reader.ReadInt32();
-
-            // Zero means the record no longer exists.
-            if (temporaryUrn == 0)
-            {
-                continue;
-            }
-
-            // Validate the logical temporary-URN range.
-            if (temporaryUrn < 0 || temporaryUrn > maxTempUrn)
-            {
-                throw new PaleyEngineException(
-                    $"Invalid temporary URN {temporaryUrn} " +
-                    $"for permanent URN {permanentUrn}.");
-            }
-
-            int byteIndex = temporaryUrn / 8;
-            int bitIndex = temporaryUrn % 8;
-
-            // Validate the physical BitVector capacity.
-            if (byteIndex >= bitmap.Length)
-            {
-                throw new PaleyEngineException(
-                    $"Temporary URN {temporaryUrn} exceeds BitVector capacity.");
-            }
-
-            bitmap[byteIndex] |= (byte)(1 << bitIndex);
         }
     }
 

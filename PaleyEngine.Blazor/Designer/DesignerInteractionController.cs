@@ -389,6 +389,21 @@ public sealed class DesignerInteractionController(
     {
         state.DraggingId = info.Id;
 
+        var logicNode = rootCanvas.FindNode(info.Id);
+
+        if (logicNode is not null)
+        {
+            state.GhostLogicNode = new LogicNode
+            {
+                Type = logicNode.Type,
+                Left = (int)info.ClientX,
+                Top = (int)info.ClientY,
+                Width = logicNode.Width,
+                Height = logicNode.Height,
+                ZIndex = 100000
+            };
+        }
+
         _attributeOffsetX = info.OffsetX;
         _attributeOffsetY = info.OffsetY;
 
@@ -452,6 +467,12 @@ public sealed class DesignerInteractionController(
 
             state.GhostLeaf.Top =
                 (int)(_lastDragY - _attributeOffsetY);
+        }
+
+        if (state.GhostLogicNode is not null)
+        {
+            state.GhostLogicNode.Left = (int)_lastDragX;
+            state.GhostLogicNode.Top = (int)_lastDragY;
         }
 
         UpdateDropTarget(

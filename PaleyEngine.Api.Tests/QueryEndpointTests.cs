@@ -50,7 +50,7 @@ public sealed class QueryEndpointTests :
     public async Task Root_endpoint_returns_ok()
     {
         var response =
-            await _client.GetAsync("/");
+            await _client.GetAsync("/", TestContext.Current.CancellationToken);
 
         response.StatusCode
             .Should()
@@ -124,7 +124,7 @@ public sealed class QueryEndpointTests :
 
         var result =
             await response.Content
-                .ReadFromJsonAsync<QueryResponse>();
+                .ReadFromJsonAsync<QueryResponse>(cancellationToken: TestContext.Current.CancellationToken);
 
         result.Should().NotBeNull();
 
@@ -146,9 +146,7 @@ public sealed class QueryEndpointTests :
             "application/xml");
 
         using var response =
-            await _client.PostAsync(
-                "/query",
-                content);
+            await _client.PostAsync("/query", content, TestContext.Current.CancellationToken);
 
         response.StatusCode
             .Should()
@@ -268,7 +266,7 @@ public sealed class QueryEndpointTests :
 
         using var queryDocument =
             JsonDocument.Parse(
-                await queryResponse.Content.ReadAsStringAsync());
+                await queryResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         var queryId =
             queryDocument.RootElement
@@ -290,7 +288,7 @@ public sealed class QueryEndpointTests :
             sessionId.ToString());
 
         using var response =
-            await _client.SendAsync(request);
+            await _client.SendAsync(request, TestContext.Current.CancellationToken);
 
         response.StatusCode
             .Should()
@@ -298,7 +296,7 @@ public sealed class QueryEndpointTests :
 
         using var document =
             JsonDocument.Parse(
-                await response.Content.ReadAsStringAsync());
+                await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         var items =
             document.RootElement
@@ -350,7 +348,7 @@ public sealed class QueryEndpointTests :
 
         using var document =
             JsonDocument.Parse(
-                await firstResponse.Content.ReadAsStringAsync());
+                await firstResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         var firstQueryId =
             document.RootElement
@@ -375,7 +373,7 @@ public sealed class QueryEndpointTests :
             sessionId.ToString());
 
         using var response =
-            await _client.SendAsync(request);
+            await _client.SendAsync(request, TestContext.Current.CancellationToken);
 
         response.StatusCode
             .Should()
@@ -435,7 +433,7 @@ public sealed class QueryEndpointTests :
 
         using var queryDocument =
             JsonDocument.Parse(
-                await queryResponse.Content.ReadAsStringAsync());
+                await queryResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         var queryId =
             queryDocument.RootElement
@@ -457,9 +455,7 @@ public sealed class QueryEndpointTests :
             sessionId.ToString());
 
         using var response =
-            await _client.SendAsync(
-                request,
-                HttpCompletionOption.ResponseHeadersRead);
+            await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, TestContext.Current.CancellationToken);
 
         response.StatusCode
             .Should()
@@ -472,13 +468,13 @@ public sealed class QueryEndpointTests :
 
         // Read the response incrementally.
         await using var stream =
-            await response.Content.ReadAsStreamAsync();
+            await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken);
 
         using var reader = new StreamReader(stream);
 
         long urnCount = 0;
 
-        while (await reader.ReadLineAsync() is { } line)
+        while (await reader.ReadLineAsync(TestContext.Current.CancellationToken) is { } line)
         {
             // Every line must contain a valid permanent URN.
             long.TryParse(line, out var urn)

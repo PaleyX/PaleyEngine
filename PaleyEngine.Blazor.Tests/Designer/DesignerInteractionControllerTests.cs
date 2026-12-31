@@ -1,5 +1,6 @@
 ﻿using PaleyEngine.Blazor.Designer;
 using PaleyEngine.Blazor.Models;
+using PaleyEngine.Blazor.Tools;
 
 namespace PaleyEngine.Blazor.Tests.Designer;
 
@@ -158,5 +159,179 @@ public sealed class DesignerInteractionControllerTests
 
         // A successful move requests updated canvas bounds.
         Assert.Equal(1, state.BoundsVersion);
+    }
+
+    [Theory]
+    [InlineData("AND")]
+    [InlineData("OR")]
+    [InlineData("NOT")]
+    public void BeginDrag_LogicNode_CreatesGhostWithoutMovingOriginal(
+    string type)
+    {
+        // Arrange
+        var root = new DesignCanvas();
+
+        var node = new LogicNode
+        {
+            Type = type,
+            Left = 50,
+            Top = 75,
+            Width = 320,
+            Height = 240
+        };
+
+        root.AddNode(node);
+
+        var state = new DesignerState();
+
+        var controller = new DesignerInteractionController(
+            root,
+            state);
+
+        // Act
+        controller.BeginDrag(new MouseDragInfo
+        {
+            Id = node.Id,
+            ClientX = 200,
+            ClientY = 150
+        });
+
+        // Assert
+        Assert.Equal(node.Id, state.DraggingId);
+
+        var ghost = Assert.IsType<LogicNode>(
+            state.GhostLogicNode);
+
+        Assert.NotSame(node, ghost);
+
+        Assert.Equal(type, ghost.Type);
+        Assert.Equal(320, ghost.Width);
+        Assert.Equal(240, ghost.Height);
+
+        Assert.Equal(200, ghost.Left);
+        Assert.Equal(150, ghost.Top);
+
+        Assert.Empty(ghost.Canvas.LogicNodes);
+        Assert.Empty(ghost.Canvas.Leaves);
+
+        // The original remains untouched.
+        Assert.Equal(50, node.Left);
+        Assert.Equal(75, node.Top);
+
+        Assert.Same(node, root.FindNode(node.Id));
+    }
+
+    [Fact]
+    public void UpdateDrag_LogicNode_MovesGhostNotOriginal()
+    {
+        // Arrange
+        var root = new DesignCanvas();
+
+        var node = new LogicNode
+        {
+            Type = "AND",
+            Left = 50,
+            Top = 75,
+            Width = 300,
+            Height = 200
+        };
+
+        root.AddNode(node);
+
+        var state = new DesignerState();
+
+        var controller = new DesignerInteractionController(
+            root,
+            state);
+
+        controller.BeginDrag(new MouseDragInfo
+        {
+            Id = node.Id,
+            ClientX = 100,
+            ClientY = 120
+        });
+
+        var ghost = Assert.IsType<LogicNode>(
+            state.GhostLogicNode);
+
+        // Act
+        controller.UpdateDrag(new MouseDragInfo
+        {
+            Id = node.Id,
+            ClientX = 450,
+            ClientY = 300
+        });
+
+        // Assert
+        Assert.Same(ghost, state.GhostLogicNode);
+
+        Assert.Equal(450, ghost.Left);
+        Assert.Equal(300, ghost.Top);
+
+        // The original has not moved.
+        Assert.Equal(50, node.Left);
+        Assert.Equal(75, node.Top);
+
+        Assert.Same(node, root.FindNode(node.Id));
+    }
+
+    [Fact]
+    public void EndDrag_InvalidDrop_ClearsLogicGhost()
+    {
+        // Arrange
+        var root = new DesignCanvas();
+
+        var node = new LogicNode
+        {
+            Type = "AND",
+            Left = 50,
+            Top = 75,
+            Width = 300,
+            Height = 200
+        };
+
+        root.AddNode(node);
+
+        var state = new DesignerState();
+
+        var controller = new DesignerInteractionController(
+            root,
+            state);
+
+        controller.BeginDrag(new MouseDragInfo
+        {
+            Id = node.Id,
+            ClientX = 100,
+            ClientY = 120
+        });
+
+        Assert.NotNull(state.GhostLogicNode);
+
+        // No canvas bounds have been registered,
+        // so there is no valid drop target.
+        controller.UpdateDrag(new MouseDragInfo
+        {
+            Id = node.Id,
+            ClientX = 900,
+            ClientY = 700
+        });
+
+        Assert.Null(state.DropTargetId);
+
+        // Act
+        var changed = controller.EndDrag(node.Id);
+
+        // Assert
+        Assert.False(changed);
+
+        Assert.Null(state.GhostLogicNode);
+        Assert.Null(state.DraggingId);
+        Assert.Null(state.DropTargetId);
+        Assert.Null(state.CanDrop);
+
+        // The original remains unchanged.
+        Assert.Same(node, root.FindNode(node.Id));
+        Assert.Equal(50, node.Left);
+        Assert.Equal(75, node.Top);
     }
 }

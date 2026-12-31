@@ -14,16 +14,48 @@
             <div class="values-toolbar">
 
                 <button @onclick="AddAll"
-                        disabled="@IsLoading">
+                        disabled="@(IsLoading || _showSelectedOnly)">
                     <AddAll />
                     <span>Add All</span>
                 </button>
 
                 <button @onclick="ClearAll"
-                        disabled="@IsLoading">
+                        disabled="@(IsLoading || _showSelectedOnly)">
                     <ClearAll />
                     <span>Clear All</span>
                 </button>
+
+                <button type="button"
+                        class="show-selected-button @(_showSelectedOnly ? "active" : "")"
+                        aria-pressed="@_showSelectedOnly"
+                        disabled="@IsLoading"
+                        @onclick="ToggleShowSelected">
+
+                    <span>Show Selected (@_selectedValues.Count)</span>
+
+                </button>
+
+                <div class="values-search">
+
+                    <input type="search"
+                           placeholder="Search values..."
+                           aria-label="Search values"
+                           @bind="_searchText"
+                           @bind:event="oninput"
+                           disabled="@IsLoading" />
+
+                    @if (!string.IsNullOrEmpty(_searchText))
+                    {
+                        <button type="button"
+                                class="values-search-clear"
+                                title="Clear search"
+                                aria-label="Clear search"
+                                @onclick="ClearSearch">
+                            ×
+                        </button>
+                    }
+
+                </div>
 
             </div>
 
@@ -114,14 +146,38 @@
                                     <td>
                                         <span class="truncated-text"
                                               title="@value.Value">
-                                            @value.Value
+
+                                            @foreach (var part in HighlightParts(value.Value))
+                                            {
+                                                if (part.IsMatch)
+                                                {
+                                                    <mark class="search-match">@part.Text</mark>
+                                                }
+                                                else
+                                                {
+                                                    @part.Text
+                                                }
+                                            }
+
                                         </span>
                                     </td>
 
                                     <td>
                                         <span class="truncated-text"
                                               title="@value.Description">
-                                            @value.Description
+
+                                            @foreach (var part in HighlightParts(value.Description))
+                                            {
+                                                if (part.IsMatch)
+                                                {
+                                                    <mark class="search-match">@part.Text</mark>
+                                                }
+                                                else
+                                                {
+                                                    @part.Text
+                                                }
+                                            }
+
                                         </span>
                                     </td>
 

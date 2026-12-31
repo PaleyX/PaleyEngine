@@ -123,9 +123,7 @@ public sealed class LibraryEndpointTests : IDisposable
         };
 
         // Act: save the Library through the HTTP API.
-        using var response = await _client.PostAsJsonAsync(
-            "/libraries",
-            request);
+        using var response = await _client.PostAsJsonAsync("/libraries", request, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert: the API should return HTTP 201.
         response.StatusCode
@@ -134,7 +132,7 @@ public sealed class LibraryEndpointTests : IDisposable
 
         // Verify the returned Library identifier.
         using var document = JsonDocument.Parse(
-            await response.Content.ReadAsStringAsync());
+            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         var id = document.RootElement
             .GetProperty("id")
@@ -177,9 +175,7 @@ public sealed class LibraryEndpointTests : IDisposable
         };
 
         using var firstResponse =
-            await _client.PostAsJsonAsync(
-                "/libraries",
-                firstRequest);
+            await _client.PostAsJsonAsync("/libraries", firstRequest, cancellationToken: TestContext.Current.CancellationToken);
 
         firstResponse.StatusCode
             .Should()
@@ -201,9 +197,7 @@ public sealed class LibraryEndpointTests : IDisposable
         };
 
         using var duplicateResponse =
-            await _client.PostAsJsonAsync(
-                "/libraries",
-                duplicateRequest);
+            await _client.PostAsJsonAsync("/libraries", duplicateRequest, cancellationToken: TestContext.Current.CancellationToken);
 
         // The API should translate the StorageManager
         // exception into HTTP 409 Conflict.
@@ -224,9 +218,7 @@ public sealed class LibraryEndpointTests : IDisposable
         };
 
         // Act.
-        using var response = await _client.PostAsJsonAsync(
-            "/libraries",
-            request);
+        using var response = await _client.PostAsJsonAsync("/libraries", request, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert: validation should reject the request.
         response.StatusCode
