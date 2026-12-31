@@ -176,6 +176,11 @@
                      IsGhost="true" />
         }
 
+        @if (_designer.GhostLogicNode is not null)
+        {
+            <LogicGhost Node="_designer.GhostLogicNode" />
+        }
+
         <ValuesSelectionDialog Visible="_showValuesDialog"
                                AttributeName="@_dialogAttributeName"
                                SelectedValues="@_editingAttribute?.SelectedValues"

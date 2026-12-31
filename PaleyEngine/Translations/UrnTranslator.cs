@@ -229,7 +229,6 @@ internal static class UrnTranslator
         }
     }
 
-
     private static byte[] Translate(
         string sourcePath,
         string translationPath,

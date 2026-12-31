@@ -14,6 +14,8 @@ public sealed class DesignerState
 
     public LeafNode? GhostLeaf { get; set; }
 
+    public LogicNode? GhostLogicNode { get; set; }
+
     public TreeLeafDragInfo? DraggingTreeLeaf { get; set; }
 
     /// <summary>
@@ -36,6 +38,7 @@ public sealed class DesignerState
         DraggingTreeLeaf = null;
         DropTargetId = null;
         GhostLeaf = null;
+        GhostLogicNode = null;
         CanDrop = null;
     }
 }

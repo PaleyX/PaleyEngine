@@ -1,0 +1,52 @@
+﻿@using PaleyEngine.Blazor.Models
+
+<div class="logic-ghost"
+     style="@GhostStyle">
+
+    <div class="logic-ghost-title"
+         style="@TitleStyle">
+        @Node.Type
+    </div>
+
+</div>
+
+@code
+{
+    [Parameter, EditorRequired]
+    public LogicNode Node { get; set; } = null!;
+
+    private string GhostStyle =>
+        $"left:{Node.Left}px;" +
+        $"top:{Node.Top}px;" +
+        $"width:{Node.Width}px;" +
+        $"height:{Node.Height}px;";
+
+    private string TitleStyle =>
+        Node.Type switch
+        {
+            "AND" => "background-color: darkgreen;",
+            "OR" => "background-color: darkblue;",
+            "NOT" => "background-color: darkred;",
+            _ => "background-color: gray;"
+        };
+}
+
+<style>
+    .logic-ghost {
+        position: fixed;
+        box-sizing: border-box;
+        border: 3px dashed #e0a800;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.15);
+        opacity: 0.75;
+        pointer-events: none;
+        z-index: 100000;
+    }
+
+    .logic-ghost-title {
+        padding: 4px 8px;
+        color: white;
+        font-weight: bold;
+        user-select: none;
+    }
+</style>
