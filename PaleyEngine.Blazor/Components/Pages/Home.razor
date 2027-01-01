@@ -930,41 +930,53 @@
     }
 
     /// <summary>
-    /// Retrieves a saved Snapshot and reconstructs its logic
+    /// Retrieves a saved definition and reconstructs its logic
     /// in the active Designer.
     /// </summary>
-    private async Task LoadSnapshotIntoDesigner(
-        Guid snapshotId,
-        bool replace)
+    /// <param name="id">The saved definition identifier.</param>
+    /// <param name="replace">
+    /// True to replace existing Designer contents;
+    /// false to add to them.
+    /// </param>
+    /// <param name="itemType">
+    /// The saved item type, used for activity messages.
+    /// </param>
+    /// <param name="retrieve">
+    /// Retrieves the saved definition from its corresponding service.
+    /// </param>
+    private async Task LoadDefinitionIntoDesigner<TDefinition>(
+        Guid id,
+        bool replace,
+        string itemType,
+        Func<Guid, Task<TDefinition?>> retrieve)
+        where TDefinition : StoredDefinition
     {
         if (BusyState.IsBusy)
         {
             return;
         }
 
-        using var busy = BusyState.Begin("Loading Snapshot");
+        using var busy = BusyState.Begin($"Loading {itemType}");
 
         try
         {
-            // Retrieve the saved Count XML and metadata.
-            var snapshot =
-                await SnapshotService.GetSnapshotInfoAsync(snapshotId);
+            // Retrieve the saved XML and metadata.
+            var definition = await retrieve(id);
 
-            if (snapshot is null)
+            if (definition is null)
             {
                 ActivityLog.Add(
-                    "The selected Snapshot could not be found.",
+                    $"The selected {itemType} could not be found.",
                     ActivityType.Error);
 
                 return;
             }
 
             // Reconstruct an independent Designer canvas.
-            var loader = new QueryLoader();
+            var loadedCanvas =
+                new QueryLoader().Load(definition.Definition);
 
-            var loadedCanvas = loader.Load(snapshot.Definition);
-
-            // Apply the reconstructed logic to the active Designer.
+            // Apply the reconstructed logic.
             if (replace)
             {
                 ReplaceDesigner(loadedCanvas);
@@ -978,7 +990,7 @@
             _activeTab = "Designer";
 
             ActivityLog.Add(
-                $"Snapshot '{snapshot.Name}' " +
+                $"{itemType} '{definition.Name}' " +
                 (replace
                     ? "replaced the Designer contents."
                     : "was added to the Designer."));
@@ -986,72 +998,30 @@
         catch (Exception ex)
         {
             ActivityLog.Add(
-                $"Unable to load Snapshot: {ex.Message}",
+                $"Unable to load {itemType}: {ex.Message}",
                 ActivityType.Error);
         }
     }
 
     /// <summary>
-    /// Retrieves a saved Library and reconstructs its logic
-    /// in the active Designer.
+    /// Reconstructs a saved Library in the Designer.
     /// </summary>
-    private async Task LoadLibraryIntoDesigner(
-        Guid libraryId,
-        bool replace)
-    {
-        if (BusyState.IsBusy)
-        {
-            return;
-        }
+    private Task LoadLibraryIntoDesigner(Guid id, bool replace) =>
+        LoadDefinitionIntoDesigner(
+            id,
+            replace,
+            "Library",
+            LibraryService.GetLibraryInfoAsync);
 
-        using var busy = BusyState.Begin("Loading Library");
-
-        try
-        {
-            // Retrieve the saved Library XML and metadata.
-            var library =
-                await LibraryService.GetLibraryInfoAsync(libraryId);
-
-            if (library is null)
-            {
-                ActivityLog.Add(
-                    "The selected Library could not be found.",
-                    ActivityType.Error);
-
-                return;
-            }
-
-            // Reconstruct an independent Designer canvas.
-            var loader = new QueryLoader();
-
-            var loadedCanvas = loader.Load(library.Definition);
-
-            // Apply the reconstructed logic.
-            if (replace)
-            {
-                ReplaceDesigner(loadedCanvas);
-            }
-            else
-            {
-                AddDesigner(loadedCanvas);
-            }
-
-            // Display the reconstructed logic.
-            _activeTab = "Designer";
-
-            ActivityLog.Add(
-                $"Library '{library.Name}' " +
-                (replace
-                    ? "replaced the Designer contents."
-                    : "was added to the Designer."));
-        }
-        catch (Exception ex)
-        {
-            ActivityLog.Add(
-                $"Unable to load Library: {ex.Message}",
-                ActivityType.Error);
-        }
-    }
+    /// <summary>
+    /// Reconstructs a saved Snapshot in the Designer.
+    /// </summary>
+    private Task LoadSnapshotIntoDesigner(Guid id, bool replace) =>
+        LoadDefinitionIntoDesigner(
+            id,
+            replace,
+            "Snapshot",
+            SnapshotService.GetSnapshotInfoAsync);
 
     /// <summary>
     /// Opens the Values Selection dialog for an existing Attribute.
