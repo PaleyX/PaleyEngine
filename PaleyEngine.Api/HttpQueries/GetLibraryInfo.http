@@ -1,0 +1,10 @@
+@baseUrl = https://localhost:7205
+@libraryId = 614db3c5-cb93-4dd3-a01f-ca2526196b01
+
+### Retrieve an existing Library
+GET {{baseUrl}}/libraries/{{libraryId}}
+Accept: application/json
+
+### Retrieve a non-existent Library
+GET {{baseUrl}}/libraries/00000000-0000-0000-0000-000000000000
+Accept: application/json

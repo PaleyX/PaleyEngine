@@ -236,6 +236,88 @@ public sealed class LibraryEndpointTests : IDisposable
             .BeFalse();
     }
 
+    [Fact]
+    public async Task GetLibrary_ExistingLibraryReturnsDefinition()
+    {
+        // Arrange: save a Library with known XML and notes.
+        const string definition =
+            """
+        <Library ver="1.0">
+            <generator>PaleyEngine.Blazor</generator>
+            <selection />
+        </Library>
+        """;
+
+        var request = new
+        {
+            Name = "Retrievable Library",
+            Definition = definition,
+            Notes = "Library retrieval test"
+        };
+
+        using var saveResponse = await _client.PostAsJsonAsync(
+            "/libraries",
+            request,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        saveResponse.StatusCode
+            .Should()
+            .Be(HttpStatusCode.Created);
+
+        using var saved = JsonDocument.Parse(
+            await saveResponse.Content.ReadAsStringAsync(
+                TestContext.Current.CancellationToken));
+
+        var id = saved.RootElement
+            .GetProperty("id")
+            .GetGuid();
+
+        // Act: retrieve the saved Library.
+        using var response = await _client.GetAsync(
+            $"/libraries/{id}",
+            TestContext.Current.CancellationToken);
+
+        // Assert.
+        response.StatusCode
+            .Should()
+            .Be(HttpStatusCode.OK);
+
+        using var retrieved = JsonDocument.Parse(
+            await response.Content.ReadAsStringAsync(
+                TestContext.Current.CancellationToken));
+
+        var library = retrieved.RootElement;
+
+        library.GetProperty("id").GetGuid()
+            .Should().Be(id);
+
+        library.GetProperty("name").GetString()
+            .Should().Be("Retrievable Library");
+
+        library.GetProperty("definition").GetString()
+            .Should().Be(definition);
+
+        library.GetProperty("notes").GetString()
+            .Should().Be("Library retrieval test");
+    }
+
+    [Fact]
+    public async Task GetLibrary_UnknownLibraryReturnsNotFound()
+    {
+        // Arrange.
+        var id = Guid.NewGuid();
+
+        // Act.
+        using var response = await _client.GetAsync(
+            $"/libraries/{id}",
+            TestContext.Current.CancellationToken);
+
+        // Assert.
+        response.StatusCode
+            .Should()
+            .Be(HttpStatusCode.NotFound);
+    }
+
     /// <summary>
     /// Releases the HTTP client and test host before removing
     /// the temporary database directory.

@@ -249,6 +249,7 @@
     private double _contextMenuY;
 
     private ExplorerSnapshot? _contextMenuSnapshot;
+    private ExplorerLibrary? _contextMenuLibrary;
     private LeafNode? _contextMenuLeaf;
 
     private IReadOnlyList<DesignerContextMenuItem> _contextMenuItems = [];
@@ -828,6 +829,7 @@
         _contextMenuY = request.ClientY;
 
         _contextMenuSnapshot = null;
+        _contextMenuLibrary = null;
 
         _contextMenuItems = leaf switch
         {
@@ -880,16 +882,16 @@
     }
 
     /// <summary>
-    /// Executes a context-menu command for either a Designer
-    /// leaf or a saved Snapshot in the Explorer.
+    /// Executes a context-menu command for a Designer leaf,
+    /// saved Library or saved Snapshot.
     /// </summary>
     private async Task ExecuteContextMenuCommand(string command)
     {
         var leaf = _contextMenuLeaf;
+        var library = _contextMenuLibrary;
         var snapshot = _contextMenuSnapshot;
 
         CloseContextMenu();
-        _contextMenuSnapshot = null;
 
         switch (command)
         {
@@ -899,6 +901,18 @@
 
             case "remove" when leaf is not null:
                 DeleteLeaf(leaf.Id);
+                break;
+
+            case "replace-designer" when library is not null:
+                await LoadLibraryIntoDesigner(
+                    library.Definition.Id,
+                    replace: true);
+                break;
+
+            case "add-to-designer" when library is not null:
+                await LoadLibraryIntoDesigner(
+                    library.Definition.Id,
+                    replace: false);
                 break;
 
             case "replace-designer" when snapshot is not null:
@@ -978,6 +992,68 @@
     }
 
     /// <summary>
+    /// Retrieves a saved Library and reconstructs its logic
+    /// in the active Designer.
+    /// </summary>
+    private async Task LoadLibraryIntoDesigner(
+        Guid libraryId,
+        bool replace)
+    {
+        if (BusyState.IsBusy)
+        {
+            return;
+        }
+
+        using var busy = BusyState.Begin("Loading Library");
+
+        try
+        {
+            // Retrieve the saved Library XML and metadata.
+            var library =
+                await LibraryService.GetLibraryInfoAsync(libraryId);
+
+            if (library is null)
+            {
+                ActivityLog.Add(
+                    "The selected Library could not be found.",
+                    ActivityType.Error);
+
+                return;
+            }
+
+            // Reconstruct an independent Designer canvas.
+            var loader = new QueryLoader();
+
+            var loadedCanvas = loader.Load(library.Definition);
+
+            // Apply the reconstructed logic.
+            if (replace)
+            {
+                ReplaceDesigner(loadedCanvas);
+            }
+            else
+            {
+                AddDesigner(loadedCanvas);
+            }
+
+            // Display the reconstructed logic.
+            _activeTab = "Designer";
+
+            ActivityLog.Add(
+                $"Library '{library.Name}' " +
+                (replace
+                    ? "replaced the Designer contents."
+                    : "was added to the Designer."));
+        }
+        catch (Exception ex)
+        {
+            ActivityLog.Add(
+                $"Unable to load Library: {ex.Message}",
+                ActivityType.Error);
+        }
+    }
+
+    /// <summary>
     /// Opens the Values Selection dialog for an existing Attribute.
     /// </summary>
     private void EditAttributeValues(AttributeNode attribute)
@@ -990,34 +1066,50 @@
     }
 
     /// <summary>
-    /// Closes the currently displayed context menu.
+    /// Closes the context menu and clears its associated targets.
     /// </summary>
     private void CloseContextMenu()
     {
         _contextMenuVisible = false;
+
         _contextMenuLeaf = null;
+        _contextMenuLibrary = null;
+        _contextMenuSnapshot = null;
+
         _contextMenuItems = [];
     }
 
     /// <summary>
-    /// Opens the context menu for a saved Explorer item.
-    /// Initially supports Snapshots only.
+    /// Opens the context menu for a saved Library or Snapshot
+    /// in the Explorer.
     /// </summary>
     private void ShowExplorerContextMenu(
         (ExplorerItem Item, double ClientX, double ClientY) request)
     {
-        if (request.Item is not ExplorerSnapshot snapshot)
-        {
-            return;
-        }
-
-        // Remember the Snapshot associated with this menu.
-        _contextMenuSnapshot = snapshot;
+        // Clear any previous context-menu target.
         _contextMenuLeaf = null;
+        _contextMenuLibrary = null;
+        _contextMenuSnapshot = null;
+
+        switch (request.Item)
+        {
+            case ExplorerLibrary library:
+                _contextMenuLibrary = library;
+                break;
+
+            case ExplorerSnapshot snapshot:
+                _contextMenuSnapshot = snapshot;
+                break;
+
+            default:
+                CloseContextMenu();
+                return;
+        }
 
         _contextMenuX = request.ClientX;
         _contextMenuY = request.ClientY;
 
+        // Both saved item types support reconstructing their logic.
         _contextMenuItems =
         [
             new("replace-designer", "Replace Designer"),
