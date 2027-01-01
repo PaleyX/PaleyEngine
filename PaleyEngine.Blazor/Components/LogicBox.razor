@@ -1,5 +1,8 @@
 ﻿@inject IJSRuntime JS
+@inject ILogger<LogicBox> Logger
+@inject ActivityLog ActivityLog
 
+@using PaleyEngine.Blazor.Models.Activities
 @using Microsoft.JSInterop
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
@@ -173,17 +176,9 @@
         PointerEventArgs e,
         ElementReference thumb)
     {
-        try
-        {
-            await JS.InvokeVoidAsync(
-                "logicBoxCapture.release",
-                thumb,
-                e.PointerId);
-        }
-        catch
-        {
-            // Ignore
-        }
+        await ReleasePointerAsync(
+            thumb,
+            e.PointerId);
     }
 
     private async Task OnDragPointerDown(PointerEventArgs e)
@@ -195,17 +190,9 @@
 
     private async Task OnDragPointerUp(PointerEventArgs e)
     {
-        try
-        {
-            await JS.InvokeVoidAsync(
-                "logicBoxCapture.release",
-                _dragHandle,
-                e.PointerId);
-        }
-        catch
-        {
-            // Ignore
-        }
+        await ReleasePointerAsync(
+            _dragHandle,
+            e.PointerId);
     }
 
     private async Task OnDragMouseDown(MouseEventArgs e)
@@ -286,17 +273,9 @@
 
     private async Task OnPointerUp(PointerEventArgs e)
     {
-        try
-        {
-            await JS.InvokeVoidAsync(
-                "logicBoxCapture.release",
-                _titleBar,
-                e.PointerId);
-        }
-        catch
-        {
-            // Ignore
-        }
+        await ReleasePointerAsync(
+            _titleBar,
+            e.PointerId);
     }
 
     private async Task OnResizeMouseDown(
@@ -388,9 +367,50 @@
                 element,
                 pointerId);
         }
-        catch (JSDisconnectedException)
+        catch (JSDisconnectedException ex)
         {
-            // Browser disconnected; pointer capture is no longer possible.
+            Logger.LogDebug(
+                ex,
+                "Browser disconnected while capturing pointer for {NodeId}.",
+                Id);
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(
+                ex,
+                "JavaScript error capturing pointer for {NodeId}.",
+                Id);
+
+            ActivityLog.Add(
+                "Unable to capture pointer for Designer interaction.",
+                ActivityType.Error);
+        }
+    }
+
+    private async Task ReleasePointerAsync(
+    ElementReference element,
+    long pointerId)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(
+                "logicBoxCapture.release",
+                element,
+                pointerId);
+        }
+        catch (JSDisconnectedException ex)
+        {
+            Logger.LogDebug(
+                ex,
+                "Browser disconnected while releasing pointer for {NodeId}.",
+                Id);
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(
+                ex,
+                "JavaScript error releasing pointer for {NodeId}.",
+                Id);
         }
     }
 }

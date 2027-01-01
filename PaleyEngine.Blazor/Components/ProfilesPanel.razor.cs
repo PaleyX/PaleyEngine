@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
-
-using PaleyEngine.Blazor.Models;
-using PaleyEngine.Blazor.Services;
 using PaleyEngine.Blazor.Designer;
+using PaleyEngine.Blazor.Models;
+using PaleyEngine.Blazor.Models.Activities;
+using PaleyEngine.Blazor.Services;
 using PaleyEngine.Blazor.Tools;
 
 namespace PaleyEngine.Blazor.Components;
@@ -26,6 +26,12 @@ public partial class ProfilesPanel
         get;
         set;
     } = null!;
+
+    [Inject]
+    private ILogger<ProfilesPanel> Logger { get; set; } = null!;
+
+    [Inject]
+    private ActivityLog ActivityLog { get; set; } = null!;
 
     // Move the contents of the existing
     // @code block here, unchanged.
@@ -259,12 +265,24 @@ public partial class ProfilesPanel
                 "scrollToProfile",
                 $"profile-{id:N}");
         }
-        catch (JSDisconnectedException)
+        catch (JSDisconnectedException ex)
         {
-            // Browser disconnected.
-            // Profile results remain available; scrolling is optional.
+            Logger.LogWarning(
+                ex,
+                "Browser disconnected while scrolling to a profile.");
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(
+                ex,
+                "JavaScript error while scrolling to a profile.");
+
+            ActivityLog.Add(
+                "Unable to scroll to the new profile.",
+                ActivityType.Error);
         }
     }
+
 
     private static double BarWidth(
         double magnitude,

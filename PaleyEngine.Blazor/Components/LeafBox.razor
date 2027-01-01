@@ -1,10 +1,13 @@
 ﻿@inject IJSRuntime JS
+@inject ILogger<LeafBox> Logger
+@inject ActivityLog ActivityLog
 
 @using Microsoft.JSInterop
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Components.Icons
 @using PaleyEngine.Blazor.Models.Menus
+@using PaleyEngine.Blazor.Models.Activities
 
 <div class="leaf-box @LeafTypeClass @(Designer?.CanDrop == false ? "no-drop" : "")" style="left:@($"{Leaf.Left}px");
     top:@($"{Leaf.Top}px");
@@ -150,9 +153,26 @@
                 "logicCanvasGeometry.getBounds",
                 _leafBox);
         }
-        catch (JSDisconnectedException)
+        catch (JSDisconnectedException ex)
         {
-            // Browser disconnected; dragging cannot begin.
+            Logger.LogDebug(
+                ex,
+                "Browser disconnected while retrieving bounds for leaf {LeafId}.",
+                Leaf.Id);
+
+            return;
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(
+                ex,
+                "JavaScript error retrieving bounds for leaf {LeafId}.",
+                Leaf.Id);
+
+            ActivityLog.Add(
+                "Unable to retrieve leaf geometry. Drag cancelled.",
+                ActivityType.Error);
+
             return;
         }
 
@@ -210,9 +230,23 @@
                 _leafBox,
                 e.PointerId);
         }
-        catch (JSDisconnectedException)
+        catch (JSDisconnectedException ex)
         {
-            // Browser disconnected; pointer capture is no longer possible.
+            Logger.LogDebug(
+                ex,
+                "Browser disconnected while capturing pointer for leaf {LeafId}.",
+                Leaf.Id);
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(
+                ex,
+                "JavaScript error capturing pointer for leaf {LeafId}.",
+                Leaf.Id);
+
+            ActivityLog.Add(
+                "Unable to capture pointer for leaf dragging.",
+                ActivityType.Error);
         }
     }
 
@@ -228,9 +262,19 @@
                 _leafBox,
                 e.PointerId);
         }
-        catch
+        catch (JSDisconnectedException ex)
         {
-            // Ignore release errors if capture was already lost.
+            Logger.LogDebug(
+                ex,
+                "Browser disconnected while releasing pointer for leaf {LeafId}.",
+                Leaf.Id);
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(
+                ex,
+                "JavaScript error releasing pointer for leaf {LeafId}.",
+                Leaf.Id);
         }
     }
 
