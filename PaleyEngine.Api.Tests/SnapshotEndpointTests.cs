@@ -211,6 +211,11 @@ public sealed class SnapshotEndpointTests : IDisposable
             .GetProperty("queryId")
             .GetGuid();
 
+        // The Snapshot must preserve the executed selection count.
+        var selectionCount = document.RootElement
+            .GetProperty("selectionCount")
+            .GetInt64();
+
         // Save the executed result.
         var request = new
         {
@@ -294,6 +299,10 @@ public sealed class SnapshotEndpointTests : IDisposable
 
         info.GetProperty("notes").GetString()
             .Should().Be("Created by API test");
+
+        // The persisted count must match the original query result.
+        info.GetProperty("count").GetInt64()
+            .Should().Be(selectionCount);
 
         // Creation and modification metadata must be available.
         info.TryGetProperty("createdAt", out _)

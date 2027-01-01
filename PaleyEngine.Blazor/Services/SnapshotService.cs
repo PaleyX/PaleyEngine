@@ -78,14 +78,14 @@ public sealed class SnapshotService(HttpClient httpClient)
     }
 
     /// <summary>
-    /// Retrieves a saved Snapshot's Count XML definition and
-    /// metadata, excluding its compressed bitmap.
+    /// Retrieves a saved Snapshot's Count XML, metadata and
+    /// historical selection count, excluding its compressed bitmap.
     /// </summary>
     /// <param name="id">The Snapshot identifier.</param>
     /// <returns>
     /// The saved Snapshot information, or null if not found.
     /// </returns>
-    public async Task<StoredDefinition?> GetSnapshotInfoAsync(Guid id)
+    public async Task<StoredSnapshotInfo?> GetSnapshotInfoAsync(Guid id)
     {
         using var response = await httpClient.GetAsync(
             $"/snapshots/{id}");
@@ -98,7 +98,7 @@ public sealed class SnapshotService(HttpClient httpClient)
         response.EnsureSuccessStatusCode();
 
         return await response.Content
-            .ReadFromJsonAsync<StoredDefinition>();
+            .ReadFromJsonAsync<StoredSnapshotInfo>();
     }
 
     /// <summary>

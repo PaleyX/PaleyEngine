@@ -4,6 +4,8 @@ namespace PaleyEngine.StorageManager.Tests;
 
 public sealed class SnapshotStoreTests
 {
+    private const long TestCount = 7141;
+
     [Fact]
     public void Initialise_CreatesDatabaseAndSnapshotsTable()
     {
@@ -48,6 +50,7 @@ public sealed class SnapshotStoreTests
 
             var id = store.SaveSnapshot(
                 "Test Snapshot",
+                TestCount,
                 CountDefinition,
                 TestBitmap,
                 "A test snapshot",
@@ -66,6 +69,7 @@ public sealed class SnapshotStoreTests
                 """
                 SELECT
                     Name,
+                    Count,
                     Definition,
                     Bitmap,
                     Notes,
@@ -86,18 +90,19 @@ public sealed class SnapshotStoreTests
             Assert.True(reader.Read());
 
             Assert.Equal("Test Snapshot", reader.GetString(0));
-            Assert.Equal(CountDefinition, reader.GetString(1));
-            Assert.Equal(TestBitmap, reader.GetFieldValue<byte[]>(2));
-            Assert.Equal("A test snapshot", reader.GetString(3));
+            Assert.Equal(TestCount, reader.GetInt64(1));
+            Assert.Equal(CountDefinition, reader.GetString(2));
+            Assert.Equal(TestBitmap, reader.GetFieldValue<byte[]>(3));
+            Assert.Equal("A test snapshot", reader.GetString(4));
 
             // A new Snapshot has identical creation and modification times.
-            Assert.Equal(reader.GetString(4), reader.GetString(5));
+            Assert.Equal(reader.GetString(5), reader.GetString(6));
 
             // Verify creator and last-editor attribution.
-            Assert.Equal(user.Id, reader.GetString(6));
-            Assert.Equal(user.DisplayName, reader.GetString(7));
-            Assert.Equal(user.Id, reader.GetString(8));
-            Assert.Equal(user.DisplayName, reader.GetString(9));
+            Assert.Equal(user.Id, reader.GetString(7));
+            Assert.Equal(user.DisplayName, reader.GetString(8));
+            Assert.Equal(user.Id, reader.GetString(9));
+            Assert.Equal(user.DisplayName, reader.GetString(10));
 
             Assert.False(reader.Read());
         }
@@ -119,6 +124,7 @@ public sealed class SnapshotStoreTests
 
             var originalId = store.SaveSnapshot(
                 "Test Snapshot",
+                TestCount,
                 CountDefinition,
                 TestBitmap,
                 "Original snapshot",
@@ -128,6 +134,7 @@ public sealed class SnapshotStoreTests
             var exception = Assert.Throws<StorageManagerException>(() =>
                 store.SaveSnapshot(
                     "test snapshot",
+                    TestCount,
                     CountDefinition,
                     TestBitmap,
                     "Duplicate snapshot",
@@ -156,6 +163,77 @@ public sealed class SnapshotStoreTests
     }
 
     [Fact]
+    public void GetSnapshotInfo_ReturnsDefinitionAndMetadata()
+    {
+        var directory = CreateTemporaryDirectory();
+
+        try
+        {
+            var store = new SnapshotStore(directory);
+            var user = CreateUser();
+
+            var id = store.SaveSnapshot(
+                "Test Snapshot",
+                TestCount,
+                CountDefinition,
+                TestBitmap,
+                "A test snapshot",
+                user);
+
+            // Retrieve the definition and metadata.
+            var snapshot = store.GetSnapshotInfo(id);
+
+            Assert.NotNull(snapshot);
+
+            Assert.Equal(id, snapshot.Id);
+            Assert.Equal("Test Snapshot", snapshot.Name);
+            Assert.Equal(CountDefinition, snapshot.Definition);
+            Assert.Equal("A test snapshot", snapshot.Notes);
+            // The historical count must match the persisted value.
+            Assert.Equal(TestCount, snapshot.Count);
+
+            // Verify creation and modification metadata.
+            Assert.Equal(user, snapshot.CreatedBy);
+            Assert.Equal(user, snapshot.ModifiedBy);
+
+            Assert.Equal(
+                snapshot.CreatedAt,
+                snapshot.ModifiedAt);
+
+            Assert.Equal(DateTimeKind.Utc, snapshot.CreatedAt.Kind);
+            Assert.Equal(DateTimeKind.Utc, snapshot.ModifiedAt.Kind);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void GetSnapshotInfo_ReturnsNullWhenNotFound()
+    {
+        var directory = CreateTemporaryDirectory();
+
+        try
+        {
+            var store = new SnapshotStore(directory);
+
+            // A missing Snapshot is a normal lookup result.
+            var snapshot = store.GetSnapshotInfo(Guid.NewGuid());
+
+            Assert.Null(snapshot);
+
+            // Lookup should initialise the database automatically.
+            Assert.True(File.Exists(
+                Path.Combine(directory, "libraries.db")));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void GetBitmap_ReturnsSavedBitmap()
     {
         var directory = CreateTemporaryDirectory();
@@ -168,6 +246,7 @@ public sealed class SnapshotStoreTests
             // Save an opaque bitmap payload.
             var id = store.SaveSnapshot(
                 "Test Snapshot",
+                TestCount,
                 CountDefinition,
                 TestBitmap,
                 "A test snapshot",
@@ -228,6 +307,7 @@ public sealed class SnapshotStoreTests
             var exception = Assert.Throws<StorageManagerException>(() =>
                 store.SaveSnapshot(
                     "Invalid Snapshot",
+                    TestCount,
                     definition,
                     TestBitmap,
                     null,
@@ -267,6 +347,7 @@ public sealed class SnapshotStoreTests
 
             var snapshotId = snapshotStore.SaveSnapshot(
                 "Test Snapshot",
+                TestCount,
                 CountDefinition,
                 TestBitmap,
                 null,
@@ -298,6 +379,7 @@ public sealed class SnapshotStoreTests
             // Save Snapshots in deliberately unsorted order.
             var zebraId = store.SaveSnapshot(
                 "Zebra",
+                TestCount,
                 CountDefinition,
                 TestBitmap,
                 "Zebra notes",
@@ -305,6 +387,7 @@ public sealed class SnapshotStoreTests
 
             var appleId = store.SaveSnapshot(
                 "apple",
+                TestCount,
                 CountDefinition,
                 TestBitmap,
                 "Apple notes",
@@ -312,6 +395,7 @@ public sealed class SnapshotStoreTests
 
             var mangoId = store.SaveSnapshot(
                 "Mango",
+                TestCount,
                 CountDefinition,
                 TestBitmap,
                 null,
@@ -363,74 +447,6 @@ public sealed class SnapshotStoreTests
             Assert.NotNull(snapshots);
             Assert.Empty(snapshots);
 
-            Assert.True(File.Exists(
-                Path.Combine(directory, "libraries.db")));
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
-    }
-
-    [Fact]
-    public void GetSnapshotInfo_ReturnsDefinitionAndMetadata()
-    {
-        var directory = CreateTemporaryDirectory();
-
-        try
-        {
-            var store = new SnapshotStore(directory);
-            var user = CreateUser();
-
-            var id = store.SaveSnapshot(
-                "Test Snapshot",
-                CountDefinition,
-                TestBitmap,
-                "A test snapshot",
-                user);
-
-            // Retrieve the definition and metadata.
-            var snapshot = store.GetSnapshotInfo(id);
-
-            Assert.NotNull(snapshot);
-
-            Assert.Equal(id, snapshot.Id);
-            Assert.Equal("Test Snapshot", snapshot.Name);
-            Assert.Equal(CountDefinition, snapshot.Definition);
-            Assert.Equal("A test snapshot", snapshot.Notes);
-
-            // Verify creation and modification metadata.
-            Assert.Equal(user, snapshot.CreatedBy);
-            Assert.Equal(user, snapshot.ModifiedBy);
-
-            Assert.Equal(
-                snapshot.CreatedAt,
-                snapshot.ModifiedAt);
-
-            Assert.Equal(DateTimeKind.Utc, snapshot.CreatedAt.Kind);
-            Assert.Equal(DateTimeKind.Utc, snapshot.ModifiedAt.Kind);
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
-    }
-
-    [Fact]
-    public void GetSnapshotInfo_ReturnsNullWhenNotFound()
-    {
-        var directory = CreateTemporaryDirectory();
-
-        try
-        {
-            var store = new SnapshotStore(directory);
-
-            // A missing Snapshot is a normal lookup result.
-            var snapshot = store.GetSnapshotInfo(Guid.NewGuid());
-
-            Assert.Null(snapshot);
-
-            // Lookup should initialise the database automatically.
             Assert.True(File.Exists(
                 Path.Combine(directory, "libraries.db")));
         }

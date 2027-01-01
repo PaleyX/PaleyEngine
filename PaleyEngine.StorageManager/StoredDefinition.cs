@@ -6,7 +6,7 @@
 /// Shared by Libraries and Snapshots when retrieving
 /// definitions without Snapshot bitmap data.
 /// </summary>
-public sealed record StoredDefinition(
+public record StoredDefinition(
     Guid Id,
     string Name,
     string Definition,
