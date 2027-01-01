@@ -217,6 +217,19 @@ public sealed class PaleyEngine
     }
 
     /// <summary>
+    /// Retrieves a saved Snapshot's definition and metadata,
+    /// excluding its compressed bitmap.
+    /// </summary>
+    /// <param name="id">The Snapshot identifier.</param>
+    /// <returns>
+    /// The stored Snapshot information, or null if it does not exist.
+    /// </returns>
+    public StoredDefinition? GetSnapshotInfo(Guid id)
+    {
+        return _database.SnapshotStore.GetSnapshotInfo(id);
+    }
+
+    /// <summary>
     /// Retrieves lightweight summaries of all Snapshots belonging
     /// to the current database, ordered alphabetically by name.
     ///

@@ -5,6 +5,7 @@
 
 @inject ActivityLog ActivityLog
 @inject IJSRuntime JS
+@inject ILogger<RollingActivity> Logger
 
 <div @ref="_activityElement"
      class="rolling-activity">
@@ -30,6 +31,7 @@
     private IJSObjectReference? _module;
 
     private bool _scrollPending;
+    private bool _scrollUnavailable;
 
     protected override void OnInitialized()
     {
@@ -38,14 +40,17 @@
 
     private void OnActivityChanged()
     {
-        _scrollPending = true;
+        if (!_scrollUnavailable)
+        {
+            _scrollPending = true;
+        }
 
         _ = InvokeAsync(StateHasChanged);
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_scrollPending)
+        if (!_scrollPending || _scrollUnavailable)
         {
             return;
         }
@@ -62,11 +67,28 @@
                 "scrollToBottom",
                 _activityElement);
         }
-        catch (JSDisconnectedException)
+        catch (JSDisconnectedException ex)
         {
-            // Browser disconnected before scrolling.
+            Logger.LogDebug(
+                ex,
+                "Browser disconnected while scrolling the activity log.");
+        }
+        catch (JSException ex)
+        {
+            // Disable further scrolling before recording the error.
+            // Adding an activity entry triggers another render.
+            _scrollUnavailable = true;
+
+            Logger.LogWarning(
+                ex,
+                "JavaScript error while scrolling the activity log.");
+
+            ActivityLog.Add(
+                "Automatic activity scrolling is unavailable.",
+                ActivityType.Error);
         }
     }
+
 
     public async ValueTask DisposeAsync()
     {

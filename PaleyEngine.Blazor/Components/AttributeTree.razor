@@ -41,7 +41,11 @@
                         @onclick="() => ToggleGroup(group)">
 
                     <span class="group-chevron">
-                        @(isExpanded ? "⌄" : "›")
+                        <svg class="attribute-chevron @(isExpanded ? "expanded" : "")"
+                             viewBox="0 0 16 16"
+                             aria-hidden="true">
+                            <polyline points="6,3 11,8 6,13" />
+                        </svg>
                     </span>
 
                     <span class="group-name"

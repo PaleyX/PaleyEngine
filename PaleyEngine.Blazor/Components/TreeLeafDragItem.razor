@@ -1,15 +1,20 @@
 ﻿@inject IJSRuntime JS
+@inject ILogger<TreeLeafDragItem> Logger
+@inject ActivityLog ActivityLog
 
 @using Microsoft.JSInterop
 @using PaleyEngine.Blazor.Components.Icons
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Models.Activities
 
 <div class="tree-drag-leaf @ItemTypeClass @(Designer.CanDrop == false ? "no-drop" : "")"
      @ref="_element"
      @onpointerdown="OnPointerDown"
      @onpointermove="OnPointerMove"
-     @onpointerup="OnPointerUp">
+     @onpointerup="OnPointerUp"
+     @oncontextmenu="OnContextMenu"
+     @oncontextmenu:preventDefault>
 
     <span class="leaf-icon">
         @if (Item.Value is ExplorerAttribute)
@@ -49,6 +54,10 @@
     [Parameter]
     public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
 
+    [Parameter]
+    public EventCallback<(ExplorerItem Item, double ClientX, double ClientY)>
+        ContextMenuRequested { get; set; }
+
     private ElementReference _element;
     private bool _isDragging;
 
@@ -74,6 +83,9 @@
     /// <summary>
     /// Begins dragging an Explorer item using the primary
     /// mouse button only.
+    ///
+    /// Pointer capture must succeed before starting the drag.
+    /// A failed capture leaves the Designer unchanged.
     /// </summary>
     private async Task OnPointerDown(PointerEventArgs e)
     {
@@ -82,8 +94,6 @@
             return;
         }
 
-        _isDragging = true;
-
         try
         {
             await JS.InvokeVoidAsync(
@@ -91,11 +101,30 @@
                 _element,
                 e.PointerId);
         }
-        catch (JSDisconnectedException)
+        catch (JSDisconnectedException ex)
         {
-            _isDragging = false;
+            Logger.LogDebug(
+                ex,
+                "Browser disconnected while capturing Explorer pointer.");
+
             return;
         }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(
+                ex,
+                "JavaScript error capturing pointer for Explorer item {ItemName}.",
+                ItemName);
+
+            ActivityLog.Add(
+                "Unable to begin dragging Explorer item.",
+                ActivityType.Error);
+
+            return;
+        }
+
+        // Only begin dragging after successful pointer capture.
+        _isDragging = true;
 
         await DragStarted.InvokeAsync(
             CreateDragInfo(e.ClientX, e.ClientY));
@@ -117,8 +146,9 @@
 
     /// <summary>
     /// Completes an active Explorer drag.
-    /// Pointer releases without a corresponding drag start
-    /// are ignored.
+    ///
+    /// A failed pointer release must not prevent
+    /// the Designer from completing the drag.
     /// </summary>
     private async Task OnPointerUp(PointerEventArgs e)
     {
@@ -136,13 +166,33 @@
                 _element,
                 e.PointerId);
         }
-        catch
+        catch (JSDisconnectedException ex)
         {
-            // Ignore release errors if capture was already lost.
+            Logger.LogDebug(
+                ex,
+                "Browser disconnected while releasing Explorer pointer.");
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(
+                ex,
+                "JavaScript error releasing pointer for Explorer item {ItemName}.",
+                ItemName);
         }
 
+        // Complete the interaction even if pointer release failed.
         await DragEnded.InvokeAsync(
             CreateDragInfo(e.ClientX, e.ClientY));
+    }
+
+    /// <summary>
+    /// Requests a context menu for an Explorer item.
+    /// Right-clicking does not initiate a drag operation.
+    /// </summary>
+    private async Task OnContextMenu(MouseEventArgs e)
+    {
+        await ContextMenuRequested.InvokeAsync(
+            (Item, e.ClientX, e.ClientY));
     }
 
     /// <summary>

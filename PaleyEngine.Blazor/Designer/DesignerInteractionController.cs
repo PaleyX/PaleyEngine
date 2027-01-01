@@ -315,6 +315,25 @@ public sealed class DesignerInteractionController(
     }
 
     /// <summary>
+    /// Clears all active Designer interactions and cached canvas bounds.
+    /// Used when replacing the Designer contents to prevent stale
+    /// selections, drag operations, and geometry references.
+    /// </summary>
+    public void ResetInteractions()
+    {
+        state.SelectedId = null;
+        state.ClearDrag();
+
+        _movingId = null;
+        _resizingId = null;
+        _lastDropTargetId = null;
+
+        _canvasBounds.Clear();
+
+        RefreshBounds();
+    }
+
+    /// <summary>
     /// Finds the deepest eligible canvas beneath the pointer.
     /// </summary>
     public void UpdateDropTarget(double clientX, double clientY)

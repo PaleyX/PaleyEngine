@@ -1,7 +1,10 @@
 ﻿@using Microsoft.AspNetCore.Components.Web
 @using Microsoft.JSInterop
+@using PaleyEngine.Blazor.Models.Activities
 
 @inject IJSRuntime JS
+@inject ILogger<ResizableExplorerPanel> Logger
+@inject ActivityLog ActivityLog
 
 <div class="resizable-explorer"
      style="width: @_widthPx">
@@ -57,16 +60,18 @@
             MaximumWidth);
     }
 
+    /// <summary>
+    /// Begins resizing the Explorer.
+    ///
+    /// Pointer capture must succeed before resizing
+    /// becomes active.
+    /// </summary>
     private async Task BeginResize(PointerEventArgs e)
     {
         if (_resizing)
         {
             return;
         }
-
-        _resizing = true;
-        _startX = e.ClientX;
-        _startWidth = _width;
 
         try
         {
@@ -75,12 +80,36 @@
                 _resizeHandle,
                 e.PointerId);
         }
-        catch (JSDisconnectedException)
+        catch (JSDisconnectedException ex)
         {
-            _resizing = false;
+            Logger.LogDebug(
+                ex,
+                "Browser disconnected while capturing Explorer resize pointer.");
+
+            return;
         }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(
+                ex,
+                "JavaScript error capturing Explorer resize pointer.");
+
+            ActivityLog.Add(
+                "Unable to begin resizing Explorer.",
+                ActivityType.Error);
+
+            return;
+        }
+
+        // Capture succeeded. The resize can now begin.
+        _startX = e.ClientX;
+        _startWidth = _width;
+        _resizing = true;
     }
 
+    /// <summary>
+    /// Updates Explorer width during an active resize.
+    /// </summary>
     private void UpdateResize(PointerEventArgs e)
     {
         if (!_resizing)
@@ -97,6 +126,12 @@
             MaximumWidth);
     }
 
+    /// <summary>
+    /// Completes resizing.
+    ///
+    /// A failed pointer release must not leave the
+    /// component in resizing mode.
+    /// </summary>
     private async Task EndResize(PointerEventArgs e)
     {
         if (!_resizing)
@@ -104,6 +139,7 @@
             return;
         }
 
+        // Always clear interaction state before JS interop.
         _resizing = false;
 
         try
@@ -113,12 +149,23 @@
                 _resizeHandle,
                 e.PointerId);
         }
-        catch (JSDisconnectedException)
+        catch (JSDisconnectedException ex)
         {
-            // Browser disconnected during resizing.
+            Logger.LogDebug(
+                ex,
+                "Browser disconnected while releasing Explorer resize pointer.");
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(
+                ex,
+                "JavaScript error releasing Explorer resize pointer.");
         }
     }
 
+    /// <summary>
+    /// Cancels resizing if pointer capture is lost.
+    /// </summary>
     private void CancelResize(PointerEventArgs e)
     {
         _resizing = false;

@@ -1,5 +1,8 @@
 ﻿@inject IJSRuntime JS
+@inject ILogger<LogicCanvas> Logger
+@inject ActivityLog ActivityLog
 
+@using PaleyEngine.Blazor.Models.Activities
 @using PaleyEngine.Blazor.Designer
 @using PaleyEngine.Blazor.Models
 @using PaleyEngine.Blazor.Models.Menus
@@ -122,7 +125,7 @@
         await DeleteLeafRequested.InvokeAsync(id);
     }
 
-    protected override async Task OnAfterRenderAsync(    bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (!firstRender &&
             _lastBoundsVersion == Designer.BoundsVersion)
@@ -139,14 +142,28 @@
 
             rect.Id = OwnerNodeId;
 
-            _lastBoundsVersion = Designer.BoundsVersion;
-
             await CanvasBoundsChanged.InvokeAsync(rect);
+
+            // Only record success after the geometry
+            // has been retrieved and published.
+            _lastBoundsVersion = Designer.BoundsVersion;
         }
-        catch (JSDisconnectedException)
+        catch (JSDisconnectedException ex)
         {
-            // The browser disconnected while retrieving canvas bounds.
-            // No further UI updates are possible on this connection.
+            Logger.LogDebug(
+                ex,
+                "Browser disconnected while retrieving canvas bounds.");
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(
+                ex,
+                "JavaScript error retrieving bounds for canvas {CanvasId}.",
+                OwnerNodeId);
+
+            ActivityLog.Add(
+                "Unable to retrieve Designer canvas geometry.",
+                ActivityType.Error);
         }
     }
 }

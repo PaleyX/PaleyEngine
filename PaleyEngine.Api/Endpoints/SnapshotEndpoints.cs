@@ -139,5 +139,21 @@ public static class SnapshotEndpoints
                             snapshot.ModifiedBy
                         }));
             });
+
+        // Retrieve a saved Snapshot's definition and metadata,
+        // excluding its compressed bitmap.
+        app.MapGet(
+            "/snapshots/{id:guid}",
+            (Guid id, PaleyEngine engine) =>
+            {
+                var snapshot = engine.GetSnapshotInfo(id);
+
+                if (snapshot is null)
+                {
+                    return Results.NotFound();
+                }
+
+                return Results.Ok(snapshot);
+            });
     }
 }
