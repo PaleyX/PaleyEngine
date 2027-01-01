@@ -10,12 +10,10 @@ public class LibraryTests(AspireFixture fixture) : PageTest
     [Fact]
     public async Task SavingLibraryAddsItToExplorer()
     {
-        // Open PaleyEngine and wait until Blazor is interactive.
         await PageTools.OpenPaleyEngineAsync(
             Page,
             fixture.UiUrl);
 
-        // Open the Save Library dialog.
         await Page.GetByRole(
                 AriaRole.Button,
                 new() { Name = "Library" })
@@ -25,33 +23,27 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Expect(dialog).ToBeVisibleAsync();
 
-        // Use a unique name to avoid collisions with other tests.
         var libraryName =
             $"E2E Library {Guid.NewGuid():N}";
 
-        // Enter the Library name and notes.
         await dialog.Locator("#library-name")
             .FillAsync(libraryName);
 
         await dialog.Locator("#library-notes")
             .FillAsync("Created by Playwright");
 
-        // Save the Library.
         await dialog.GetByRole(
                 AriaRole.Button,
                 new() { Name = "Save", Exact = true })
             .ClickAsync();
 
-        // The dialog should close after a successful save.
         await Expect(dialog).Not.ToBeVisibleAsync();
 
-        // Switch to the Libraries tab in Explorer.
         await Page.GetByRole(
                 AriaRole.Button,
                 new() { Name = "Libraries", Exact = true })
             .ClickAsync();
 
-        // The saved Library should appear in the list.
         var library = Page
             .Locator(".tree-drag-library")
             .Filter(new() { HasText = libraryName });
@@ -62,12 +54,10 @@ public class LibraryTests(AspireFixture fixture) : PageTest
     [Fact]
     public async Task DraggingLibraryAddsReferenceToDesigner()
     {
-        // Open PaleyEngine.
         await PageTools.OpenPaleyEngineAsync(
             Page,
             fixture.UiUrl);
 
-        // Create a uniquely named Library.
         var libraryName =
             $"Drag Test {Guid.NewGuid():N}";
 
@@ -90,18 +80,15 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Expect(dialog).Not.ToBeVisibleAsync();
 
-        // Switch to Library Explorer.
         await Page.GetByRole(
                 AriaRole.Button,
                 new() { Name = "Libraries", Exact = true })
             .ClickAsync();
 
-        // Drag the saved Library onto the Designer.
         await DragTools.DragLibraryToDesignerAsync(
             Page,
             libraryName);
 
-        // Verify that a Library reference appears.
         var libraryBox = Page
             .Locator(".workspace-panel")
             .First
@@ -112,7 +99,6 @@ public class LibraryTests(AspireFixture fixture) : PageTest
         await Expect(libraryBox.Locator(".library-name"))
             .ToHaveTextAsync(libraryName);
 
-        // Libraries don't require a Values Selection dialog.
         await Expect(Page.Locator(".dialog-window"))
             .ToHaveCountAsync(0);
     }
@@ -120,12 +106,10 @@ public class LibraryTests(AspireFixture fixture) : PageTest
     [Fact]
     public async Task DeletingLibraryReferencePreservesSavedLibrary()
     {
-        // Open PaleyEngine.
         await PageTools.OpenPaleyEngineAsync(
             Page,
             fixture.UiUrl);
 
-        // Create a uniquely named Library.
         var libraryName =
             $"Delete Reference Test {Guid.NewGuid():N}";
 
@@ -148,7 +132,6 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Expect(dialog).Not.ToBeVisibleAsync();
 
-        // Switch to Library Explorer.
         await Page.GetByRole(
                 AriaRole.Button,
                 new() { Name = "Libraries", Exact = true })
@@ -160,7 +143,6 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Expect(explorerLibrary).ToBeVisibleAsync();
 
-        // Drag the Library onto the Designer.
         await DragTools.DragLibraryToDesignerAsync(
             Page,
             libraryName);
@@ -172,14 +154,11 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Expect(libraryBox).ToHaveCountAsync(1);
 
-        // Delete the reference from the Designer.
         await libraryBox.Locator(".library-close")
             .ClickAsync();
 
-        // The Designer reference should disappear.
         await Expect(libraryBox).ToHaveCountAsync(0);
 
-        // The saved Library must still exist in Explorer.
         await Expect(explorerLibrary).ToBeVisibleAsync();
     }
 
@@ -190,7 +169,6 @@ public class LibraryTests(AspireFixture fixture) : PageTest
             Page,
             fixture.UiUrl);
 
-        // Create a uniquely named Library.
         var libraryName =
             $"Nested Library {Guid.NewGuid():N}";
 
@@ -213,13 +191,11 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Expect(dialog).Not.ToBeVisibleAsync();
 
-        // Switch to Library Explorer.
         await Page.GetByRole(
                 AriaRole.Button,
                 new() { Name = "Libraries", Exact = true })
             .ClickAsync();
 
-        // Drag the Library onto the root Designer canvas.
         await DragTools.DragLibraryToDesignerAsync(
             Page,
             libraryName);
@@ -234,7 +210,6 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Expect(libraryBox).ToHaveCountAsync(1);
 
-        // Create an AND Logic Box.
         await Page.GetByRole(
                 AriaRole.Button,
                 new() { Name = "And", Exact = true })
@@ -244,12 +219,10 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Expect(logicBox).ToHaveCountAsync(1);
 
-        // Locate the nested canvas inside the AND box.
         var nestedCanvas = logicBox.Locator(".query-canvas");
 
         await Expect(nestedCanvas).ToBeVisibleAsync();
 
-        // Move the Library into the AND canvas.
         await DragTools.DragLeafAsync(
             Page,
             libraryBox,
@@ -258,7 +231,6 @@ public class LibraryTests(AspireFixture fixture) : PageTest
         await Expect(nestedCanvas.Locator(".library-box"))
             .ToHaveCountAsync(1);
 
-        // Move the same Library back to the root canvas.
         var nestedLibrary =
             nestedCanvas.Locator(".library-box");
 
@@ -267,18 +239,14 @@ public class LibraryTests(AspireFixture fixture) : PageTest
             nestedLibrary,
             rootCanvas);
 
-        // The Library should now be a direct child of root.
         await Expect(
-            rootCanvas.Locator(
-                ":scope > .library-box"))
+            rootCanvas.Locator(":scope > .library-box"))
             .ToHaveCountAsync(1);
 
-        // The nested canvas should be empty again.
         await Expect(
             nestedCanvas.Locator(".library-box"))
             .ToHaveCountAsync(0);
 
-        // The reference still displays the correct Library name.
         await Expect(
             rootCanvas.Locator(
                 ":scope > .library-box .library-name"))
@@ -292,7 +260,6 @@ public class LibraryTests(AspireFixture fixture) : PageTest
             Page,
             fixture.UiUrl);
 
-        // Create a uniquely named Library.
         var libraryName =
             $"Invalid Drop {Guid.NewGuid():N}";
 
@@ -315,7 +282,6 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Expect(dialog).Not.ToBeVisibleAsync();
 
-        // Switch Explorer to Libraries.
         await Page.GetByRole(
                 AriaRole.Button,
                 new() { Name = "Libraries", Exact = true })
@@ -327,14 +293,12 @@ public class LibraryTests(AspireFixture fixture) : PageTest
 
         await Expect(library).ToBeVisibleAsync();
 
-        // Switch the workspace to Profiles.
         await Page.Locator(".workspace-tabs")
             .GetByRole(
                 AriaRole.Button,
                 new() { Name = "Profiles", Exact = true })
             .ClickAsync();
 
-        // Locate the Profiles workspace.
         var profilesCanvas = Page
             .Locator(".workspace-panel")
             .Nth(1);
@@ -353,7 +317,6 @@ public class LibraryTests(AspireFixture fixture) : PageTest
         var endX = target.X + target.Width / 2;
         var endY = target.Y + target.Height / 2;
 
-        // Begin dragging the Library.
         await Page.Mouse.MoveAsync(startX, startY);
         await Page.Mouse.DownAsync();
 
@@ -362,28 +325,259 @@ public class LibraryTests(AspireFixture fixture) : PageTest
             endY,
             new() { Steps = 15 });
 
-        // The Library should indicate that dropping is prohibited.
         await Expect(library)
             .ToHaveClassAsync(
                 new System.Text.RegularExpressions.Regex(
                     @"\bno-drop\b"));
 
-        // Release the Library over Profiles.
         await Page.Mouse.UpAsync();
 
-        // The invalid drop must not create a Profile group.
         await Expect(
             profilesCanvas.Locator(".profile-group"))
             .ToHaveCountAsync(0);
 
-        // No Library node should have been added to the Designer.
         await Expect(
             Page.Locator(".workspace-panel")
                 .First
                 .Locator(".library-box"))
             .ToHaveCountAsync(0);
 
-        // The Explorer Library remains available.
         await Expect(library).ToBeVisibleAsync();
+    }
+
+    /// <summary>
+    /// Verifies that a saved Library reconstructs its original
+    /// Designer logic, replacing any subsequent changes.
+    /// </summary>
+    [Fact]
+    public async Task SavedLibrary_CanReplaceDesigner()
+    {
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Create an AND box.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "And", Exact = true })
+            .ClickAsync();
+
+        var logicBoxes = Page.Locator(".logic-box");
+
+        await Expect(logicBoxes).ToHaveCountAsync(1);
+
+        // Save the AND box as a Library.
+        var libraryName =
+            $"Replace Test {Guid.NewGuid():N}";
+
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Library", Exact = true })
+            .ClickAsync();
+
+        var dialog = Page.Locator(".dialog-form-window");
+
+        await Expect(dialog).ToBeVisibleAsync();
+
+        await dialog.Locator("#library-name")
+            .FillAsync(libraryName);
+
+        await dialog.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Save", Exact = true })
+            .ClickAsync();
+
+        await Expect(dialog).Not.ToBeVisibleAsync();
+
+        // Modify the Designer by adding an OR box.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Or", Exact = true })
+            .ClickAsync();
+
+        await Expect(logicBoxes).ToHaveCountAsync(2);
+
+        // Find the saved Library.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Libraries", Exact = true })
+            .ClickAsync();
+
+        var library = Page
+            .Locator(".tree-drag-library")
+            .Filter(new() { HasText = libraryName });
+
+        await Expect(library).ToBeVisibleAsync();
+
+        // Open the context menu.
+        await library.ClickAsync(
+            new() { Button = MouseButton.Right });
+
+        var menu = Page.GetByRole(
+            AriaRole.Menu,
+            new() { Name = "Designer context menu" });
+
+        await Expect(menu).ToBeVisibleAsync();
+
+        // Replace Designer contents.
+        await menu.GetByRole(
+                AriaRole.Menuitem,
+                new() { Name = "Replace Designer" })
+            .ClickAsync();
+
+        // Only the reconstructed AND box should remain.
+        await Expect(logicBoxes).ToHaveCountAsync(1);
+
+        await Expect(
+            logicBoxes.First.Locator(".logic-title-text"))
+            .ToHaveTextAsync("AND");
+
+        // Verify the activity log.
+        await Expect(
+            Page.Locator(".activity-entry")
+                .Filter(new() { HasText = libraryName }))
+            .ToContainTextAsync(
+                "replaced the Designer contents");
+    }
+
+    /// <summary>
+    /// Verifies that adding saved Library logic preserves existing
+    /// Designer contents and creates independently editable nodes.
+    /// </summary>
+    [Fact]
+    public async Task SavedLibrary_CanAddToDesigner()
+    {
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Create an AND box to save as a Library.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "And", Exact = true })
+            .ClickAsync();
+
+        var logicBoxes = Page.Locator(".logic-box");
+
+        await Expect(logicBoxes).ToHaveCountAsync(1);
+
+        // Save the current Designer logic.
+        var libraryName =
+            $"Add Test {Guid.NewGuid():N}";
+
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Library", Exact = true })
+            .ClickAsync();
+
+        var dialog = Page.Locator(".dialog-form-window");
+
+        await Expect(dialog).ToBeVisibleAsync();
+
+        await dialog.Locator("#library-name")
+            .FillAsync(libraryName);
+
+        await dialog.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Save", Exact = true })
+            .ClickAsync();
+
+        await Expect(dialog).Not.ToBeVisibleAsync();
+
+        // Remove the original AND box.
+        await logicBoxes.First
+            .Locator(".logic-title > .close-button")
+            .ClickAsync();
+
+        await Expect(logicBoxes).ToHaveCountAsync(0);
+
+        // Create an OR box as existing Designer logic.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Or", Exact = true })
+            .ClickAsync();
+
+        // Move the existing OR box away from the saved AND position.
+        // This prevents overlapping nodes from intercepting clicks.
+        await logicBoxes.First.EvaluateAsync(
+            """
+            element => {
+                element.style.left = '650px';
+                element.style.top = '50px';
+            }
+            """);
+
+        await Expect(logicBoxes).ToHaveCountAsync(1);
+
+        await Expect(
+            logicBoxes.First.Locator(".logic-title-text"))
+            .ToHaveTextAsync("OR");
+
+        // Locate the saved Library.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Libraries", Exact = true })
+            .ClickAsync();
+
+        var library = Page
+            .Locator(".tree-drag-library")
+            .Filter(new() { HasText = libraryName });
+
+        await Expect(library).ToBeVisibleAsync();
+
+        // Open the Library context menu.
+        await library.ClickAsync(
+            new() { Button = MouseButton.Right });
+
+        var menu = Page.GetByRole(
+            AriaRole.Menu,
+            new() { Name = "Designer context menu" });
+
+        await Expect(menu).ToBeVisibleAsync();
+
+        // Add the saved Library logic.
+        await menu.GetByRole(
+                AriaRole.Menuitem,
+                new() { Name = "Add to Designer" })
+            .ClickAsync();
+
+        // Both the original OR and reconstructed AND must exist.
+        await Expect(logicBoxes).ToHaveCountAsync(2);
+
+        var reconstructedAnd = logicBoxes.Filter(
+            new()
+            {
+                Has = Page.Locator(
+                ".logic-title-text:text-is('AND')")
+            });
+
+        var existingOr = logicBoxes.Filter(
+            new()
+            {
+                Has = Page.Locator(
+                ".logic-title-text:text-is('OR')")
+            });
+
+        await Expect(reconstructedAnd).ToHaveCountAsync(1);
+        await Expect(existingOr).ToHaveCountAsync(1);
+
+        // Delete the reconstructed AND box.
+        await reconstructedAnd
+            .Locator(".logic-title > .close-button")
+            .ClickAsync();
+
+        // The existing OR box must remain untouched.
+        await Expect(logicBoxes).ToHaveCountAsync(1);
+
+        await Expect(
+            logicBoxes.First.Locator(".logic-title-text"))
+            .ToHaveTextAsync("OR");
+
+        // Verify successful reconstruction was logged.
+        await Expect(
+            Page.Locator(".activity-entry")
+                .Filter(new() { HasText = libraryName }))
+            .ToContainTextAsync(
+                "was added to the Designer");
     }
 }
