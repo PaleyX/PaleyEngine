@@ -1,22 +1,29 @@
 ﻿@using PaleyEngine.Blazor.Components.Icons
 
-<button class="logic-button"
-        @onclick="AddAnd">
-    <And />
-    <span>And</span>
-</button>
+<div class="logic-button-group">
 
-<button class="logic-button"
-        @onclick="AddOr">
-    <Or />
-    <span>Or</span>
-</button>
+    <button class="logic-button logic-and"
+            @onclick="AddAnd"
+            title="Add AND logic">
+        <And />
+        <span>And</span>
+    </button>
 
-<button class="logic-button"
-        @onclick="AddNot">
-    <Not />
-    <span>Not</span>
-</button>
+    <button class="logic-button logic-or"
+            @onclick="AddOr"
+            title="Add OR logic">
+        <Or />
+        <span>Or</span>
+    </button>
+
+    <button class="logic-button logic-not"
+            @onclick="AddNot"
+            title="Add NOT logic">
+        <Not />
+        <span>Not</span>
+    </button>
+
+</div>
 
 <div class="toolbar-separator"></div>
 

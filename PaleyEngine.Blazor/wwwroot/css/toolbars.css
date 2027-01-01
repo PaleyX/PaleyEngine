@@ -9,21 +9,25 @@
     background: #fafafa;
 }
 
-    /* All toolbar buttons share the same basic appearance */
+    /* Compact icon-first toolbar buttons */
 
     .toolbar button {
         display: inline-flex;
+        flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 6px;
-        min-width: 70px;
+        gap: 1px;
+        min-width: 54px;
         height: 34px;
         box-sizing: border-box;
-        padding: 0 10px;
-        border: 1px solid #c8c8c8;
-        border-radius: 0;
+        padding: 2px 6px;
+        border: 1px solid transparent;
+        border-radius: 4px;
         appearance: none;
-        background: white;
+        background: transparent;
+        color: #475569;
+        font-size: 10px;
+        line-height: 11px;
         cursor: pointer;
     }
 
@@ -40,14 +44,15 @@
             cursor: default;
         }
 
-        /* Consistent icon dimensions */
+        /* Consistent compact icon dimensions */
 
         .toolbar button svg {
-            width: 20px;
-            height: 20px;
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
         }
 
-/* Separators belong to the toolbar layout */
+/* Subtle toolbar separators */
 
 .toolbar-separator {
     width: 1px;
@@ -55,4 +60,50 @@
     background: #d0d0d0;
     margin-left: 4px;
     margin-right: 4px;
+}
+
+/* Segmented AND / OR / NOT group */
+
+.toolbar .logic-button-group {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    box-sizing: border-box;
+    padding: 2px;
+    gap: 0;
+    background: #eaf3fc;
+    border: 1px solid #cbdff2;
+    border-radius: 5px;
+}
+
+    .toolbar .logic-button-group .logic-button {
+        min-width: 48px;
+        height: 28px;
+        padding: 1px 6px;
+        border: none;
+        border-radius: 3px;
+        background: transparent;
+    }
+
+        .toolbar .logic-button-group .logic-button + .logic-button {
+            border-left: 1px solid #cbdff2;
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+        }
+
+        .toolbar .logic-button-group .logic-button:hover:not(:disabled) {
+            background: #d8eafb;
+        }
+
+/* AND and OR use blue icons */
+
+.toolbar .logic-and svg,
+.toolbar .logic-or svg {
+    color: #2563eb;
+}
+
+/* NOT uses a contrasting red icon */
+
+.toolbar .logic-not svg {
+    color: #dc2626;
 }
