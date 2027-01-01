@@ -12,7 +12,9 @@
      @ref="_element"
      @onpointerdown="OnPointerDown"
      @onpointermove="OnPointerMove"
-     @onpointerup="OnPointerUp">
+     @onpointerup="OnPointerUp"
+     @oncontextmenu="OnContextMenu"
+     @oncontextmenu:preventDefault>
 
     <span class="leaf-icon">
         @if (Item.Value is ExplorerAttribute)
@@ -51,6 +53,10 @@
 
     [Parameter]
     public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
+
+    [Parameter]
+    public EventCallback<(ExplorerItem Item, double ClientX, double ClientY)>
+        ContextMenuRequested { get; set; }
 
     private ElementReference _element;
     private bool _isDragging;
@@ -177,6 +183,16 @@
         // Complete the interaction even if pointer release failed.
         await DragEnded.InvokeAsync(
             CreateDragInfo(e.ClientX, e.ClientY));
+    }
+
+    /// <summary>
+    /// Requests a context menu for an Explorer item.
+    /// Right-clicking does not initiate a drag operation.
+    /// </summary>
+    private async Task OnContextMenu(MouseEventArgs e)
+    {
+        await ContextMenuRequested.InvokeAsync(
+            (Item, e.ClientX, e.ClientY));
     }
 
     /// <summary>

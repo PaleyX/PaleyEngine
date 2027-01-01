@@ -19,7 +19,8 @@
         {
             <SnapshotExplorer DragStarted="DragStarted"
                               DragMoved="DragMoved"
-                              DragEnded="DragEnded" />
+                              DragEnded="DragEnded"
+                              ContextMenuRequested="ContextMenuRequested" />
         }
     </div>
 
@@ -52,6 +53,10 @@
 
     [Parameter]
     public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
+
+    [Parameter]
+    public EventCallback<(ExplorerItem Item, double ClientX, double ClientY)>
+        ContextMenuRequested { get; set; }
 
     private string _activeTab = "Attributes";
 }

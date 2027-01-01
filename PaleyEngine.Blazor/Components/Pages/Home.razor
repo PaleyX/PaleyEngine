@@ -97,7 +97,8 @@
 
                 <ExplorerPanel DragStarted="BeginTreeAttributeDrag"
                                DragMoved="UpdateTreeAttributeDrag"
-                               DragEnded="EndTreeAttributeDrag" />
+                               DragEnded="EndTreeAttributeDrag"
+                               ContextMenuRequested="ShowExplorerContextMenu" />
 
             </ResizableExplorerPanel>
 
@@ -247,6 +248,7 @@
     private double _contextMenuX;
     private double _contextMenuY;
 
+    private ExplorerSnapshot? _contextMenuSnapshot;
     private LeafNode? _contextMenuLeaf;
 
     private IReadOnlyList<DesignerContextMenuItem> _contextMenuItems = [];
@@ -508,6 +510,59 @@
     private void RefreshBounds()
     {
         _interaction.RefreshBounds();
+    }
+
+    /// <summary>
+    /// Replaces the active Designer contents with a loaded canvas.
+    /// Preserves the root canvas instance while discarding obsolete
+    /// interaction state and refreshing the canvas geometry.
+    /// </summary>
+    private void ReplaceDesigner(DesignCanvas loadedCanvas)
+    {
+        ArgumentNullException.ThrowIfNull(loadedCanvas);
+
+        if (ReferenceEquals(loadedCanvas, RootCanvas))
+        {
+            throw new ArgumentException(
+                "Cannot replace the Designer with itself.",
+                nameof(loadedCanvas));
+        }
+
+        // Discard interaction state associated with the old logic.
+        _interaction.ResetInteractions();
+
+        // Close any dialogs or menus referencing existing nodes.
+        _showValuesDialog = false;
+        _editingAttribute = null;
+        _isEditingExistingAttribute = false;
+
+        CloseContextMenu();
+
+        // Transfer the loaded contents into the existing root canvas.
+        RootCanvas.ReplaceContents(loadedCanvas);
+    }
+
+    /// <summary>
+    /// Adds the contents of a loaded canvas to the active Designer.
+    /// Preserves existing nodes and selection while refreshing
+    /// the canvas geometry to include the new contents.
+    /// </summary>
+    private void AddDesigner(DesignCanvas loadedCanvas)
+    {
+        ArgumentNullException.ThrowIfNull(loadedCanvas);
+
+        if (ReferenceEquals(loadedCanvas, RootCanvas))
+        {
+            throw new ArgumentException(
+                "Cannot add the Designer to itself.",
+                nameof(loadedCanvas));
+        }
+
+        // Transfer the loaded contents without disturbing existing nodes.
+        RootCanvas.AddContents(loadedCanvas);
+
+        // The newly added nodes require fresh canvas bounds.
+        RefreshBounds();
     }
 
     private void SaveValues(List<string> values)
@@ -772,12 +827,14 @@
         _contextMenuX = request.ClientX;
         _contextMenuY = request.ClientY;
 
+        _contextMenuSnapshot = null;
+
         _contextMenuItems = leaf switch
         {
             AttributeNode =>
             [
                 new("edit-values", "Edit Values..."),
-            new("remove", "Remove")
+                new("remove", "Remove")
             ],
 
             LibraryNode =>
@@ -823,18 +880,16 @@
     }
 
     /// <summary>
-    /// Executes the selected context-menu command.
+    /// Executes a context-menu command for either a Designer
+    /// leaf or a saved Snapshot in the Explorer.
     /// </summary>
-    private void ExecuteContextMenuCommand(string command)
+    private async Task ExecuteContextMenuCommand(string command)
     {
         var leaf = _contextMenuLeaf;
+        var snapshot = _contextMenuSnapshot;
 
         CloseContextMenu();
-
-        if (leaf is null)
-        {
-            return;
-        }
+        _contextMenuSnapshot = null;
 
         switch (command)
         {
@@ -842,9 +897,83 @@
                 EditAttributeValues(attribute);
                 break;
 
-            case "remove":
+            case "remove" when leaf is not null:
                 DeleteLeaf(leaf.Id);
                 break;
+
+            case "replace-designer" when snapshot is not null:
+                await LoadSnapshotIntoDesigner(
+                    snapshot.Definition.Id,
+                    replace: true);
+                break;
+
+            case "add-to-designer" when snapshot is not null:
+                await LoadSnapshotIntoDesigner(
+                    snapshot.Definition.Id,
+                    replace: false);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Retrieves a saved Snapshot and reconstructs its logic
+    /// in the active Designer.
+    /// </summary>
+    private async Task LoadSnapshotIntoDesigner(
+        Guid snapshotId,
+        bool replace)
+    {
+        if (BusyState.IsBusy)
+        {
+            return;
+        }
+
+        using var busy = BusyState.Begin("Loading Snapshot");
+
+        try
+        {
+            // Retrieve the saved Count XML and metadata.
+            var snapshot =
+                await SnapshotService.GetSnapshotInfoAsync(snapshotId);
+
+            if (snapshot is null)
+            {
+                ActivityLog.Add(
+                    "The selected Snapshot could not be found.",
+                    ActivityType.Error);
+
+                return;
+            }
+
+            // Reconstruct an independent Designer canvas.
+            var loader = new QueryLoader();
+
+            var loadedCanvas = loader.Load(snapshot.Definition);
+
+            // Apply the reconstructed logic to the active Designer.
+            if (replace)
+            {
+                ReplaceDesigner(loadedCanvas);
+            }
+            else
+            {
+                AddDesigner(loadedCanvas);
+            }
+
+            // Ensure the reconstructed logic is visible.
+            _activeTab = "Designer";
+
+            ActivityLog.Add(
+                $"Snapshot '{snapshot.Name}' " +
+                (replace
+                    ? "replaced the Designer contents."
+                    : "was added to the Designer."));
+        }
+        catch (Exception ex)
+        {
+            ActivityLog.Add(
+                $"Unable to load Snapshot: {ex.Message}",
+                ActivityType.Error);
         }
     }
 
@@ -868,5 +997,33 @@
         _contextMenuVisible = false;
         _contextMenuLeaf = null;
         _contextMenuItems = [];
+    }
+
+    /// <summary>
+    /// Opens the context menu for a saved Explorer item.
+    /// Initially supports Snapshots only.
+    /// </summary>
+    private void ShowExplorerContextMenu(
+        (ExplorerItem Item, double ClientX, double ClientY) request)
+    {
+        if (request.Item is not ExplorerSnapshot snapshot)
+        {
+            return;
+        }
+
+        // Remember the Snapshot associated with this menu.
+        _contextMenuSnapshot = snapshot;
+        _contextMenuLeaf = null;
+
+        _contextMenuX = request.ClientX;
+        _contextMenuY = request.ClientY;
+
+        _contextMenuItems =
+        [
+            new("replace-designer", "Replace Designer"),
+            new("add-to-designer", "Add to Designer")
+        ];
+
+        _contextMenuVisible = true;
     }
 }

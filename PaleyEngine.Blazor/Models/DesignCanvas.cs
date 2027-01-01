@@ -240,4 +240,77 @@ public sealed class DesignCanvas
     {
         return RemoveNode(id) || RemoveLeaf(id);
     }
+
+    /// <summary>
+    /// Transfers all top-level nodes from another canvas into this one.
+    ///
+    /// Existing destination nodes are preserved.
+    /// Transferred nodes retain their identities, properties and
+    /// nested contents.
+    ///
+    /// The source canvas is empty after the transfer.
+    /// </summary>
+    public void AddContents(DesignCanvas source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        if (ReferenceEquals(this, source))
+        {
+            throw new ArgumentException(
+                "Cannot add a canvas to itself.",
+                nameof(source));
+        }
+
+        // Snapshot the collections because extraction modifies them.
+        foreach (var node in source.LogicNodes.ToList())
+        {
+            source.ExtractNode(node.Id);
+            AddNode(node);
+        }
+
+        foreach (var leaf in source.Leaves.ToList())
+        {
+            source.RemoveLeaf(leaf.Id);
+            AddLeaf(leaf);
+        }
+    }
+
+    /// <summary>
+    /// Replaces this canvas's contents with those of another canvas.
+    ///
+    /// The destination canvas instance is preserved, allowing
+    /// existing references to it to remain valid.
+    ///
+    /// Existing destination nodes are removed.
+    /// Source nodes are transferred without cloning, preserving
+    /// their identities, properties and nested contents.
+    ///
+    /// The source canvas is empty after replacement.
+    /// </summary>
+    public void ReplaceContents(DesignCanvas source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        if (ReferenceEquals(this, source))
+        {
+            throw new ArgumentException(
+                "Cannot replace a canvas with itself.",
+                nameof(source));
+        }
+
+        // Remove existing top-level logic nodes.
+        foreach (var node in LogicNodes.ToList())
+        {
+            RemoveNode(node.Id);
+        }
+
+        // Remove existing top-level leaves.
+        foreach (var leaf in Leaves.ToList())
+        {
+            RemoveLeaf(leaf.Id);
+        }
+
+        // Transfer the reconstructed contents.
+        AddContents(source);
+    }
 }

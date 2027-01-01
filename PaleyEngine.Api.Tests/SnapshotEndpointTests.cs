@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
@@ -268,7 +267,68 @@ public sealed class SnapshotEndpointTests : IDisposable
 
         snapshot.TryGetProperty("bitmap", out _)
             .Should().BeFalse();
+
+        // Retrieve the complete Snapshot information.
+        using var infoResponse = await _client.GetAsync(
+            $"/snapshots/{snapshotId}",
+            TestContext.Current.CancellationToken);
+
+        infoResponse.StatusCode.Should()
+            .Be(HttpStatusCode.OK);
+
+        using var infoDocument = JsonDocument.Parse(
+            await infoResponse.Content.ReadAsStringAsync(
+                TestContext.Current.CancellationToken));
+
+        var info = infoDocument.RootElement;
+
+        // Verify identity and saved definition.
+        info.GetProperty("id").GetGuid()
+            .Should().Be(snapshotId);
+
+        info.GetProperty("name").GetString()
+            .Should().Be("Test Snapshot");
+
+        info.GetProperty("definition").GetString()
+            .Should().Be(ValidQueryXml);
+
+        info.GetProperty("notes").GetString()
+            .Should().Be("Created by API test");
+
+        // Creation and modification metadata must be available.
+        info.TryGetProperty("createdAt", out _)
+            .Should().BeTrue();
+
+        info.TryGetProperty("createdBy", out _)
+            .Should().BeTrue();
+
+        info.TryGetProperty("modifiedAt", out _)
+            .Should().BeTrue();
+
+        info.TryGetProperty("modifiedBy", out _)
+            .Should().BeTrue();
+
+        // Snapshot information must never expose bitmap data.
+        info.TryGetProperty("bitmap", out _)
+            .Should().BeFalse();
     }
+
+    /// <summary>
+    /// A request for a nonexistent Snapshot must return HTTP 404.
+    /// </summary>
+    [Fact]
+    public async Task GetSnapshotInfo_WhenMissing_ReturnsNotFound()
+    {
+        var id = Guid.NewGuid();
+
+        using var response = await _client.GetAsync(
+            $"/snapshots/{id}",
+            TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should()
+            .Be(HttpStatusCode.NotFound);
+    }
+
 
     /// <summary>
     /// Verifies that a Snapshot saved through the API can be

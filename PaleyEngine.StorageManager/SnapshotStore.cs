@@ -255,4 +255,73 @@ public sealed class SnapshotStore
 
         return snapshots;
     }
+
+    /// <summary>
+    /// Retrieves a saved Snapshot and all its metadata,
+    /// excluding the compressed bitmap.
+    /// Returns null if the Snapshot does not exist.
+    /// </summary>
+    /// <param name="id">The unique Snapshot identifier.</param>
+    /// <returns>
+    /// The stored Snapshot definition, or null if not found.
+    /// </returns>
+    public StoredDefinition? GetSnapshotInfo(Guid id)
+    {
+        Initialise();
+
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+
+        command.CommandText =
+            """
+        SELECT
+            Id,
+            Name,
+            Definition,
+            Notes,
+            CreatedAt,
+            CreatedBy,
+            CreatedByName,
+            ModifiedAt,
+            ModifiedBy,
+            ModifiedByName
+        FROM Snapshots
+        WHERE Id = $id;
+        """;
+
+        command.Parameters.AddWithValue("$id", id.ToString());
+
+        using var reader = command.ExecuteReader();
+
+        if (!reader.Read())
+        {
+            return null;
+        }
+
+        var createdBy = new StorageUser(
+            reader.GetString(5),
+            reader.GetString(6));
+
+        var modifiedBy = new StorageUser(
+            reader.GetString(8),
+            reader.GetString(9));
+
+        return new StoredDefinition(
+            Guid.Parse(reader.GetString(0)),
+            reader.GetString(1),
+            reader.GetString(2),
+            reader.IsDBNull(3) ? null : reader.GetString(3),
+            DateTime.Parse(
+                reader.GetString(4),
+                null,
+                System.Globalization.DateTimeStyles.RoundtripKind),
+            createdBy,
+            DateTime.Parse(
+                reader.GetString(7),
+                null,
+                System.Globalization.DateTimeStyles.RoundtripKind),
+            modifiedBy);
+    }
 }

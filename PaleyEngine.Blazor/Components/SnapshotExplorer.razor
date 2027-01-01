@@ -45,7 +45,8 @@
                                   Item="@(new ExplorerSnapshot(snapshot))"
                                   DragStarted="DragStarted"
                                   DragMoved="DragMoved"
-                                  DragEnded="DragEnded" />
+                                  DragEnded="DragEnded"
+                                  ContextMenuRequested="ContextMenuRequested" />
             }
         }
 
@@ -63,6 +64,10 @@
 
     [Parameter]
     public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
+
+    [Parameter]
+    public EventCallback<(ExplorerItem Item, double ClientX, double ClientY)>
+        ContextMenuRequested { get; set; }
 
     private List<StoredItemSummary> _snapshots = [];
     private string _searchText = "";

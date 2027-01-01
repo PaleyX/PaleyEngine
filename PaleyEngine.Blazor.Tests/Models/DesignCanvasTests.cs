@@ -572,4 +572,240 @@ public sealed class DesignCanvasTests
 
         Assert.Equal("Age", name);
     }
+
+    [Fact]
+    public void AddContents_TransfersNodesAndEmptiesSource()
+    {
+        var source = new DesignCanvas();
+        var destination = new DesignCanvas();
+
+        var logic = new LogicNode
+        {
+            Type = "AND",
+            Left = 50,
+            Top = 75
+        };
+
+        var attribute = new AttributeNode
+        {
+            Name = "Director",
+            Left = 20,
+            Top = 30
+        };
+
+        source.AddNode(logic);
+        source.AddAttribute(attribute);
+
+        destination.AddContents(source);
+
+        Assert.Same(
+            logic,
+            Assert.Single(destination.LogicNodes));
+
+        Assert.Same(
+            attribute,
+            Assert.Single(destination.Attributes));
+
+        Assert.Empty(source.LogicNodes);
+        Assert.Empty(source.Leaves);
+    }
+
+    [Fact]
+    public void AddContents_PreservesExistingNodes()
+    {
+        var source = new DesignCanvas();
+        var destination = new DesignCanvas();
+
+        var existing = new AttributeNode
+        {
+            Name = "Existing"
+        };
+
+        var incoming = new AttributeNode
+        {
+            Name = "Incoming"
+        };
+
+        destination.AddAttribute(existing);
+        source.AddAttribute(incoming);
+
+        destination.AddContents(source);
+
+        Assert.Equal(2, destination.Attributes.Count());
+
+        Assert.Contains(
+            existing,
+            destination.Attributes);
+
+        Assert.Contains(
+            incoming,
+            destination.Attributes);
+    }
+
+    [Fact]
+    public void AddContents_PreservesNestedLogic()
+    {
+        var source = new DesignCanvas();
+        var destination = new DesignCanvas();
+
+        var outer = new LogicNode
+        {
+            Type = "OR"
+        };
+
+        var inner = new LogicNode
+        {
+            Type = "AND"
+        };
+
+        var attribute = new AttributeNode
+        {
+            Name = "Director"
+        };
+
+        inner.Canvas.AddAttribute(attribute);
+        outer.Canvas.AddNode(inner);
+        source.AddNode(outer);
+
+        destination.AddContents(source);
+
+        var restoredOuter =
+            Assert.Single(destination.LogicNodes);
+
+        var restoredInner =
+            Assert.Single(restoredOuter.Canvas.LogicNodes);
+
+        var restoredAttribute =
+            Assert.Single(restoredInner.Canvas.Attributes);
+
+        Assert.Same(outer, restoredOuter);
+        Assert.Same(inner, restoredInner);
+        Assert.Same(attribute, restoredAttribute);
+
+        Assert.Empty(source.LogicNodes);
+    }
+
+    [Fact]
+    public void AddContents_RejectsSelfTransfer()
+    {
+        var canvas = new DesignCanvas();
+
+        canvas.AddNode(new LogicNode());
+
+        Assert.Throws<ArgumentException>(
+            () => canvas.AddContents(canvas));
+
+        Assert.Single(canvas.LogicNodes);
+    }
+
+    [Fact]
+    public void AddContents_RejectsNull()
+    {
+        var canvas = new DesignCanvas();
+
+        Assert.Throws<ArgumentNullException>(
+            () => canvas.AddContents(null!));
+    }
+
+    [Fact]
+    public void ReplaceContents_ReplacesExistingNodes()
+    {
+        var destination = new DesignCanvas();
+        var source = new DesignCanvas();
+
+        var existing = new AttributeNode
+        {
+            Name = "Existing"
+        };
+
+        var incoming = new AttributeNode
+        {
+            Name = "Incoming"
+        };
+
+        destination.AddAttribute(existing);
+        source.AddAttribute(incoming);
+
+        destination.ReplaceContents(source);
+
+        Assert.Same(
+            incoming,
+            Assert.Single(destination.Attributes));
+
+        Assert.DoesNotContain(
+            existing,
+            destination.Attributes);
+
+        Assert.Empty(source.Leaves);
+    }
+
+    [Fact]
+    public void ReplaceContents_PreservesDestinationCanvas()
+    {
+        var destination = new DesignCanvas();
+        var reference = destination;
+
+        var source = new DesignCanvas();
+
+        source.AddNode(new LogicNode
+        {
+            Type = "OR"
+        });
+
+        destination.ReplaceContents(source);
+
+        Assert.Same(reference, destination);
+        Assert.Single(reference.LogicNodes);
+    }
+
+    [Fact]
+    public void ReplaceContents_PreservesNestedLogic()
+    {
+        var destination = new DesignCanvas();
+        var source = new DesignCanvas();
+
+        destination.AddNode(new LogicNode
+        {
+            Type = "NOT"
+        });
+
+        var outer = new LogicNode
+        {
+            Type = "AND"
+        };
+
+        var inner = new LogicNode
+        {
+            Type = "OR"
+        };
+
+        outer.Canvas.AddNode(inner);
+        source.AddNode(outer);
+
+        destination.ReplaceContents(source);
+
+        var restoredOuter =
+            Assert.Single(destination.LogicNodes);
+
+        var restoredInner =
+            Assert.Single(restoredOuter.Canvas.LogicNodes);
+
+        Assert.Same(outer, restoredOuter);
+        Assert.Same(inner, restoredInner);
+
+        Assert.Empty(source.LogicNodes);
+    }
+
+    [Fact]
+    public void ReplaceContents_RejectsSelfReplacement()
+    {
+        var canvas = new DesignCanvas();
+
+        canvas.AddNode(new LogicNode());
+
+        Assert.Throws<ArgumentException>(
+            () => canvas.ReplaceContents(canvas));
+
+        Assert.Single(canvas.LogicNodes);
+    }
 }

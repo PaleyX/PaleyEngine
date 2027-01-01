@@ -372,6 +372,74 @@ public sealed class SnapshotStoreTests
         }
     }
 
+    [Fact]
+    public void GetSnapshotInfo_ReturnsDefinitionAndMetadata()
+    {
+        var directory = CreateTemporaryDirectory();
+
+        try
+        {
+            var store = new SnapshotStore(directory);
+            var user = CreateUser();
+
+            var id = store.SaveSnapshot(
+                "Test Snapshot",
+                CountDefinition,
+                TestBitmap,
+                "A test snapshot",
+                user);
+
+            // Retrieve the definition and metadata.
+            var snapshot = store.GetSnapshotInfo(id);
+
+            Assert.NotNull(snapshot);
+
+            Assert.Equal(id, snapshot.Id);
+            Assert.Equal("Test Snapshot", snapshot.Name);
+            Assert.Equal(CountDefinition, snapshot.Definition);
+            Assert.Equal("A test snapshot", snapshot.Notes);
+
+            // Verify creation and modification metadata.
+            Assert.Equal(user, snapshot.CreatedBy);
+            Assert.Equal(user, snapshot.ModifiedBy);
+
+            Assert.Equal(
+                snapshot.CreatedAt,
+                snapshot.ModifiedAt);
+
+            Assert.Equal(DateTimeKind.Utc, snapshot.CreatedAt.Kind);
+            Assert.Equal(DateTimeKind.Utc, snapshot.ModifiedAt.Kind);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void GetSnapshotInfo_ReturnsNullWhenNotFound()
+    {
+        var directory = CreateTemporaryDirectory();
+
+        try
+        {
+            var store = new SnapshotStore(directory);
+
+            // A missing Snapshot is a normal lookup result.
+            var snapshot = store.GetSnapshotInfo(Guid.NewGuid());
+
+            Assert.Null(snapshot);
+
+            // Lookup should initialise the database automatically.
+            Assert.True(File.Exists(
+                Path.Combine(directory, "libraries.db")));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static string CreateTemporaryDirectory()
     {
         var directory = Path.Combine(

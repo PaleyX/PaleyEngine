@@ -334,4 +334,74 @@ public sealed class DesignerInteractionControllerTests
         Assert.Equal(50, node.Left);
         Assert.Equal(75, node.Top);
     }
+
+    [Fact]
+    public void ResetInteractions_ClearsTemporaryStateAndBounds()
+    {
+        // Arrange
+        var root = new DesignCanvas();
+
+        var node = new LogicNode
+        {
+            Type = "AND",
+            Left = 50,
+            Top = 75,
+            Width = 300,
+            Height = 200
+        };
+
+        root.AddNode(node);
+
+        var state = new DesignerState();
+
+        var controller = new DesignerInteractionController(
+            root,
+            state);
+
+        controller.UpdateCanvasBounds(new CanvasHitTestInfo
+        {
+            Id = Guid.Empty,
+            Left = 0,
+            Top = 0,
+            Width = 1000,
+            Height = 800
+        });
+
+        controller.SelectNode(node.Id);
+
+        controller.BeginDrag(new MouseDragInfo
+        {
+            Id = node.Id,
+            ClientX = 100,
+            ClientY = 120
+        });
+
+        Assert.NotNull(state.GhostLogicNode);
+        Assert.NotEmpty(controller.CanvasBounds);
+
+        var originalVersion = state.BoundsVersion;
+
+        // Act
+        controller.ResetInteractions();
+
+        // Assert: selection and temporary interaction state.
+        Assert.Null(state.SelectedId);
+        Assert.Null(state.DraggingId);
+        Assert.Null(state.DraggingTreeLeaf);
+        Assert.Null(state.DropTargetId);
+        Assert.Null(state.GhostLeaf);
+        Assert.Null(state.GhostLogicNode);
+        Assert.Null(state.CanDrop);
+
+        // Cached geometry must be discarded.
+        Assert.Empty(controller.CanvasBounds);
+
+        // A fresh geometry update is requested.
+        Assert.Equal(
+            originalVersion + 1,
+            state.BoundsVersion);
+
+        // Resetting interactions must not modify Designer contents.
+        Assert.Same(node, root.FindNode(node.Id));
+    }
 }

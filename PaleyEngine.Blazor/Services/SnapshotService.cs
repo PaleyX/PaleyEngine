@@ -78,6 +78,30 @@ public sealed class SnapshotService(HttpClient httpClient)
     }
 
     /// <summary>
+    /// Retrieves a saved Snapshot's Count XML definition and
+    /// metadata, excluding its compressed bitmap.
+    /// </summary>
+    /// <param name="id">The Snapshot identifier.</param>
+    /// <returns>
+    /// The saved Snapshot information, or null if not found.
+    /// </returns>
+    public async Task<StoredDefinition?> GetSnapshotInfoAsync(Guid id)
+    {
+        using var response = await httpClient.GetAsync(
+            $"/snapshots/{id}");
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content
+            .ReadFromJsonAsync<StoredDefinition>();
+    }
+
+    /// <summary>
     /// Response returned when a Snapshot is successfully saved.
     /// </summary>
     private sealed record SaveSnapshotResponse(Guid Id);

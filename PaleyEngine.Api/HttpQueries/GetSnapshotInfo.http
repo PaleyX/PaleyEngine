@@ -1,0 +1,9 @@
+### Get Snapshot information
+# Replace the GUID below with an existing Snapshot ID.
+# Returns the Count XML and all metadata, excluding the bitmap.
+
+@baseUrl = https://localhost:7205
+@snapshotId = c5a7fb75-6edd-4a7d-9a95-3c63ad53168e
+
+GET {{baseUrl}}/snapshots/{{snapshotId}}
+Accept: application/json
