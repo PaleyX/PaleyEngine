@@ -186,9 +186,14 @@ public sealed class PaleyEngine
         var compressedBitmap =
             BitmapCompression.Compress(permanentBitmap);
 
-        // StorageManager persists the XML and opaque bytes.
+        // StorageManager persists the XML, selection count
+        // and compressed permanent-URN bitmap together.
+        //
+        // Permanent and temporary URNs have a one-to-one mapping,
+        // so translation preserves the selection count.
         return _database.SnapshotStore.SaveSnapshot(
             name,
+            result.SelectionCount,
             definition,
             compressedBitmap,
             notes,
@@ -217,14 +222,14 @@ public sealed class PaleyEngine
     }
 
     /// <summary>
-    /// Retrieves a saved Snapshot's definition and metadata,
-    /// excluding its compressed bitmap.
+    /// Retrieves a saved Snapshot's definition, metadata and
+    /// historical selection count, excluding its compressed bitmap.
     /// </summary>
     /// <param name="id">The Snapshot identifier.</param>
     /// <returns>
     /// The stored Snapshot information, or null if it does not exist.
     /// </returns>
-    public StoredDefinition? GetSnapshotInfo(Guid id)
+    public StoredSnapshotInfo? GetSnapshotInfo(Guid id)
     {
         return _database.SnapshotStore.GetSnapshotInfo(id);
     }

@@ -61,6 +61,29 @@ public sealed class LibraryService(HttpClient httpClient)
     }
 
     /// <summary>
+    /// Retrieves a saved Library's XML definition and metadata.
+    /// </summary>
+    /// <param name="id">The Library identifier.</param>
+    /// <returns>
+    /// The saved Library information, or null if not found.
+    /// </returns>
+    public async Task<StoredDefinition?> GetLibraryInfoAsync(Guid id)
+    {
+        using var response = await httpClient.GetAsync(
+            $"/libraries/{id}");
+
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content
+            .ReadFromJsonAsync<StoredDefinition>();
+    }
+
+    /// <summary>
     /// Response returned when a Library is successfully saved.
     /// </summary>
     private sealed record SaveLibraryResponse(Guid Id);

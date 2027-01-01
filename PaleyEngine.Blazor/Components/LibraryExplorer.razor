@@ -40,12 +40,12 @@
         {
             @foreach (var library in FilteredLibraries)
             {
-                <TreeLeafDragItem
-                    @key="library.Id"
-                    Item="@(new ExplorerLibrary(library))"
-                    DragStarted="DragStarted"
-                    DragMoved="DragMoved"
-                    DragEnded="DragEnded" />
+                <TreeLeafDragItem @key="library.Id"
+                                  Item="@(new ExplorerLibrary(library))"
+                                  DragStarted="DragStarted"
+                                  DragMoved="DragMoved"
+                                  DragEnded="DragEnded"
+                                  ContextMenuRequested="ContextMenuRequested" />
             }
         }
 
@@ -63,6 +63,10 @@
 
     [Parameter]
     public EventCallback<TreeLeafDragInfo> DragEnded { get; set; }
+
+    [Parameter]
+    public EventCallback<(ExplorerItem Item, double ClientX, double ClientY)>
+        ContextMenuRequested { get; set; }
 
     private List<StoredItemSummary> _libraries = [];
     private string _searchText = "";

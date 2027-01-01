@@ -4,7 +4,7 @@
 /// Represents a saved Library or Snapshot definition and
 /// its metadata, excluding any stored bitmap data.
 /// </summary>
-public sealed record StoredDefinition(
+public record StoredDefinition(
     Guid Id,
     string Name,
     string Definition,

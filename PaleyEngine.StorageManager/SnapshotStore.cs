@@ -36,6 +36,7 @@ public sealed class SnapshotStore
             (
                 Id              TEXT PRIMARY KEY,
                 Name            TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                Count           INTEGER NOT NULL,
                 Definition      TEXT NOT NULL,
                 Bitmap          BLOB NOT NULL,
                 Notes           TEXT,
@@ -56,6 +57,7 @@ public sealed class SnapshotStore
     /// and compressed permanent-URN bitmap.
     /// </summary>
     /// <param name="name">The unique Snapshot name.</param>
+    /// <param name="count">The selection count.</param>
     /// <param name="definition">The Count XML definition.</param>
     /// <param name="bitmap">The compressed permanent-URN bitmap.</param>
     /// <param name="notes">Optional descriptive notes.</param>
@@ -63,12 +65,14 @@ public sealed class SnapshotStore
     /// <returns>The unique identifier assigned to the Snapshot.</returns>
     public Guid SaveSnapshot(
         string name,
+        long count,
         string definition,
         byte[] bitmap,
         string? notes,
         StorageUser user)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
         ArgumentNullException.ThrowIfNull(bitmap);
         ArgumentNullException.ThrowIfNull(user);
 
@@ -85,38 +89,41 @@ public sealed class SnapshotStore
 
         command.CommandText =
             """
-        INSERT INTO Snapshots
-        (
-            Id,
-            Name,
-            Definition,
-            Bitmap,
-            Notes,
-            CreatedAt,
-            CreatedBy,
-            CreatedByName,
-            ModifiedAt,
-            ModifiedBy,
-            ModifiedByName
-        )
-        VALUES
-        (
-            $id,
-            $name,
-            $definition,
-            $bitmap,
-            $notes,
-            $createdAt,
-            $createdBy,
-            $createdByName,
-            $modifiedAt,
-            $modifiedBy,
-            $modifiedByName
-        );
-        """;
+            INSERT INTO Snapshots
+            (
+                Id,
+                Name,
+                Count,
+                Definition,
+                Bitmap,
+                Notes,
+                CreatedAt,
+                CreatedBy,
+                CreatedByName,
+                ModifiedAt,
+                ModifiedBy,
+                ModifiedByName
+            )
+            VALUES
+            (
+                $id,
+                $name,
+                $count,
+                $definition,
+                $bitmap,
+                $notes,
+                $createdAt,
+                $createdBy,
+                $createdByName,
+                $modifiedAt,
+                $modifiedBy,
+                $modifiedByName
+            );
+            """;
 
         command.Parameters.AddWithValue("$id", id.ToString());
         command.Parameters.AddWithValue("$name", name.Trim());
+        command.Parameters.AddWithValue("$count", count);
         command.Parameters.AddWithValue("$definition", definition);
         command.Parameters.AddWithValue("$bitmap", bitmap);
         command.Parameters.AddWithValue(
@@ -257,15 +264,15 @@ public sealed class SnapshotStore
     }
 
     /// <summary>
-    /// Retrieves a saved Snapshot and all its metadata,
-    /// excluding the compressed bitmap.
+    /// Retrieves a saved Snapshot's definition, metadata and
+    /// historical selection count, excluding its compressed bitmap.
     /// Returns null if the Snapshot does not exist.
     /// </summary>
     /// <param name="id">The unique Snapshot identifier.</param>
     /// <returns>
-    /// The stored Snapshot definition, or null if not found.
+    /// The stored Snapshot information, or null if not found.
     /// </returns>
-    public StoredDefinition? GetSnapshotInfo(Guid id)
+    public StoredSnapshotInfo? GetSnapshotInfo(Guid id)
     {
         Initialise();
 
@@ -279,6 +286,7 @@ public sealed class SnapshotStore
         SELECT
             Id,
             Name,
+            Count,
             Definition,
             Notes,
             CreatedAt,
@@ -301,27 +309,28 @@ public sealed class SnapshotStore
         }
 
         var createdBy = new StorageUser(
-            reader.GetString(5),
-            reader.GetString(6));
+            reader.GetString(6),
+            reader.GetString(7));
 
         var modifiedBy = new StorageUser(
-            reader.GetString(8),
-            reader.GetString(9));
+            reader.GetString(9),
+            reader.GetString(10));
 
-        return new StoredDefinition(
+        return new StoredSnapshotInfo(
             Guid.Parse(reader.GetString(0)),
             reader.GetString(1),
-            reader.GetString(2),
-            reader.IsDBNull(3) ? null : reader.GetString(3),
+            reader.GetString(3),
+            reader.IsDBNull(4) ? null : reader.GetString(4),
             DateTime.Parse(
-                reader.GetString(4),
+                reader.GetString(5),
                 null,
                 System.Globalization.DateTimeStyles.RoundtripKind),
             createdBy,
             DateTime.Parse(
-                reader.GetString(7),
+                reader.GetString(8),
                 null,
                 System.Globalization.DateTimeStyles.RoundtripKind),
-            modifiedBy);
+            modifiedBy,
+            reader.GetInt64(2));
     }
 }

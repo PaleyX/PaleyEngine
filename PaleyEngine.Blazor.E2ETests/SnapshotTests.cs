@@ -436,4 +436,252 @@ public class SnapshotTests(AspireFixture fixture) : PageTest
             .ToHaveTextAsync("11,821");
     }
 
+    /// <summary>
+    /// Verifies that a saved Snapshot can reconstruct its original
+    /// Designer logic, replacing subsequent changes.
+    /// </summary>
+    [Fact]
+    public async Task SavedSnapshot_CanReplaceDesigner()
+    {
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Create an AND box.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "And", Exact = true })
+            .ClickAsync();
+
+        var logicBoxes = Page.Locator(".logic-box");
+
+        await Expect(logicBoxes).ToHaveCountAsync(1);
+
+        // Execute the query so it can be saved as a Snapshot.
+        await QueryTools.RunQueryAsync(Page);
+
+        var saveSnapshot = Page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Snapshot", Exact = true });
+
+        await Expect(saveSnapshot).ToBeEnabledAsync();
+
+        // Save the original Designer logic.
+        var snapshotName =
+            $"Replace Test {Guid.NewGuid():N}";
+
+        await saveSnapshot.ClickAsync();
+
+        var dialog = Page.Locator(".dialog-form-window");
+
+        await Expect(dialog).ToBeVisibleAsync();
+
+        await dialog.Locator("#snapshot-name")
+            .FillAsync(snapshotName);
+
+        await dialog.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Save", Exact = true })
+            .ClickAsync();
+
+        await Expect(dialog).Not.ToBeVisibleAsync();
+
+        // Modify the Designer after saving.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Or", Exact = true })
+            .ClickAsync();
+
+        await Expect(logicBoxes).ToHaveCountAsync(2);
+
+        // Locate the saved Snapshot.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Snapshots", Exact = true })
+            .ClickAsync();
+
+        var snapshot = Page
+            .Locator(".tree-drag-snapshot")
+            .Filter(new() { HasText = snapshotName });
+
+        await Expect(snapshot).ToBeVisibleAsync();
+
+        // Open its context menu.
+        await snapshot.ClickAsync(
+            new() { Button = MouseButton.Right });
+
+        var menu = Page.GetByRole(
+            AriaRole.Menu,
+            new() { Name = "Designer context menu" });
+
+        await Expect(menu).ToBeVisibleAsync();
+
+        // Replace the Designer with saved Snapshot logic.
+        await menu.GetByRole(
+                AriaRole.Menuitem,
+                new() { Name = "Replace Designer" })
+            .ClickAsync();
+
+        // Only the reconstructed AND box should remain.
+        await Expect(logicBoxes).ToHaveCountAsync(1);
+
+        await Expect(
+            logicBoxes.First.Locator(".logic-title-text"))
+            .ToHaveTextAsync("AND");
+
+        // Verify the activity log.
+        await Expect(
+            Page.Locator(".activity-entry")
+                .Filter(new() { HasText = snapshotName }))
+            .ToContainTextAsync(
+                "replaced the Designer contents");
+    }
+
+    /// <summary>
+    /// Verifies that adding saved Snapshot logic preserves existing
+    /// Designer contents and creates independently editable nodes.
+    /// </summary>
+    [Fact]
+    public async Task SavedSnapshot_CanAddToDesigner()
+    {
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Create an AND box to save as a Snapshot.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "And", Exact = true })
+            .ClickAsync();
+
+        var logicBoxes = Page.Locator(".logic-box");
+
+        await Expect(logicBoxes).ToHaveCountAsync(1);
+
+        // Execute the query so it can be saved.
+        await QueryTools.RunQueryAsync(Page);
+
+        var saveSnapshot = Page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Snapshot", Exact = true });
+
+        await Expect(saveSnapshot).ToBeEnabledAsync();
+
+        // Save the original Designer logic.
+        var snapshotName =
+            $"Add Test {Guid.NewGuid():N}";
+
+        await saveSnapshot.ClickAsync();
+
+        var dialog = Page.Locator(".dialog-form-window");
+
+        await Expect(dialog).ToBeVisibleAsync();
+
+        await dialog.Locator("#snapshot-name")
+            .FillAsync(snapshotName);
+
+        await dialog.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Save", Exact = true })
+            .ClickAsync();
+
+        await Expect(dialog).Not.ToBeVisibleAsync();
+
+        // Remove the original AND box.
+        await logicBoxes.First
+            .Locator(".logic-title > .close-button")
+            .ClickAsync();
+
+        await Expect(logicBoxes).ToHaveCountAsync(0);
+
+        // Create an OR box as existing Designer logic.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Or", Exact = true })
+            .ClickAsync();
+
+        await Expect(logicBoxes).ToHaveCountAsync(1);
+
+        await Expect(
+            logicBoxes.First.Locator(".logic-title-text"))
+            .ToHaveTextAsync("OR");
+
+        // Move the OR box away from the saved AND position
+        // so overlapping elements cannot intercept clicks.
+        // This affects only the test DOM, not Designer state.
+        await logicBoxes.First.EvaluateAsync(
+            """
+        element => {
+            element.style.left = '650px';
+            element.style.top = '50px';
+        }
+        """);
+
+        // Locate the saved Snapshot in Explorer.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Snapshots", Exact = true })
+            .ClickAsync();
+
+        var snapshot = Page
+            .Locator(".tree-drag-snapshot")
+            .Filter(new() { HasText = snapshotName });
+
+        await Expect(snapshot).ToBeVisibleAsync();
+
+        // Open the Snapshot context menu.
+        await snapshot.ClickAsync(
+            new() { Button = MouseButton.Right });
+
+        var menu = Page.GetByRole(
+            AriaRole.Menu,
+            new() { Name = "Designer context menu" });
+
+        await Expect(menu).ToBeVisibleAsync();
+
+        // Add the saved Snapshot logic.
+        await menu.GetByRole(
+                AriaRole.Menuitem,
+                new() { Name = "Add to Designer" })
+            .ClickAsync();
+
+        // Both the original OR and reconstructed AND must exist.
+        await Expect(logicBoxes).ToHaveCountAsync(2);
+
+        var reconstructedAnd = logicBoxes.Filter(
+            new()
+            {
+                Has = Page.Locator(
+                ".logic-title-text:text-is('AND')")
+            });
+
+        var existingOr = logicBoxes.Filter(
+            new()
+            {
+                Has = Page.Locator(
+                ".logic-title-text:text-is('OR')")
+            });
+
+        await Expect(reconstructedAnd).ToHaveCountAsync(1);
+        await Expect(existingOr).ToHaveCountAsync(1);
+
+        // Delete the reconstructed AND box.
+        await reconstructedAnd
+            .Locator(".logic-title > .close-button")
+            .ClickAsync();
+
+        // The existing OR box must remain untouched.
+        await Expect(logicBoxes).ToHaveCountAsync(1);
+
+        await Expect(
+            logicBoxes.First.Locator(".logic-title-text"))
+            .ToHaveTextAsync("OR");
+
+        // Verify successful reconstruction was logged.
+        await Expect(
+            Page.Locator(".activity-entry")
+                .Filter(new() { HasText = snapshotName }))
+            .ToContainTextAsync(
+                "was added to the Designer");
+    }
 }

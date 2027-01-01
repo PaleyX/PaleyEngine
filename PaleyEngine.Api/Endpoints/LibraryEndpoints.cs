@@ -104,5 +104,20 @@ public static class LibraryEndpoints
                             library.ModifiedBy
                         }));
             });
+
+        // Retrieve a saved Library's definition and metadata.
+        app.MapGet(
+            "/libraries/{id:guid}",
+            (Guid id, PaleyEngine engine) =>
+            {
+                var library = engine.GetLibrary(id);
+
+                if (library is null)
+                {
+                    return Results.NotFound();
+                }
+
+                return Results.Ok(library);
+            });
     }
 }
