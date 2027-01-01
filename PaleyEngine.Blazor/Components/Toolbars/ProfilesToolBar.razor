@@ -8,6 +8,14 @@
     <span>Profiles</span>
 </button>
 
+<button class="clear-button"
+        @onclick="ClearRequested"
+        disabled="@(!CanClear)"
+        title="Clear all displayed Profiles">
+    <ClearAll />
+    <span>Clear</span>
+</button>
+
 @code
 {
     [Parameter]
@@ -15,4 +23,10 @@
 
     [Parameter]
     public bool CanRefresh { get; set; }
+
+    [Parameter]
+    public EventCallback ClearRequested { get; set; }
+
+    [Parameter]
+    public bool CanClear { get; set; }
 }

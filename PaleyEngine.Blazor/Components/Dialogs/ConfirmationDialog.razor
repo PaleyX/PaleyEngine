@@ -1,0 +1,65 @@
+﻿@if (Visible)
+{
+    <div class="dialog-backdrop">
+
+        <div class="dialog-window dialog-form-window"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="confirmation-title"
+             aria-describedby="confirmation-message">
+
+            <div class="dialog-header">
+                <span class="dialog-title"
+                      id="confirmation-title">
+                    @Title
+                </span>
+            </div>
+
+            <div class="dialog-content"
+                 id="confirmation-message">
+                @Message
+            </div>
+
+            <div class="dialog-footer">
+                <div class="dialog-buttons">
+
+                    <button type="button"
+                            class="dialog-cancel"
+                            @onclick="CancelRequested">
+                        Cancel
+                    </button>
+
+                    <button type="button"
+                            class="dialog-ok"
+                            @onclick="ConfirmRequested">
+                        @ConfirmText
+                    </button>
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public string Title { get; set; } = "Confirm";
+
+    [Parameter]
+    public string Message { get; set; } = "";
+
+    [Parameter]
+    public string ConfirmText { get; set; } = "OK";
+
+    [Parameter]
+    public EventCallback ConfirmRequested { get; set; }
+
+    [Parameter]
+    public EventCallback CancelRequested { get; set; }
+}
