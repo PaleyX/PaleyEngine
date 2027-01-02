@@ -106,70 +106,119 @@
     }
 }
 
+/* Compact Run and Ids buttons */
 
-
-/* Run button */
-
-/* Run button */
-
-.run-button {
-    display: flex;
+.toolbar .run-button,
+.toolbar .export-button {
+    display: inline-flex;
+    flex-direction: column;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
+    gap: 1px;
+    height: 34px;
+    padding: 2px 6px;
+    box-sizing: border-box;
 }
 
-    .run-button svg {
-        width: 20px;
-        height: 20px;
+    .toolbar .run-button ::deep svg,
+    .toolbar .export-button ::deep svg {
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
     }
 
-    .run-button:hover:not(:disabled) {
-        background: #eef5fb;
+/* Run: restrained green emphasis */
+
+.toolbar .run-button {
+    background: #e8f5e9;
+    border-color: #b7dfbd;
+    color: #267a38;
+    font-weight: 600;
+}
+
+    .toolbar .run-button:hover:not(:disabled) {
+        background: #d8eddb;
+        border-color: #a3d1aa;
     }
 
-    .run-button.executing {
+    .toolbar .run-button:active:not(:disabled) {
+        background: #c7e4cc;
+    }
+
+    .toolbar .run-button ::deep polygon {
+        fill: #34964a;
+        stroke: #267a38;
+    }
+
+    /* Run execution state */
+
+    .toolbar .run-button.executing {
         background: #fff0f0;
         border-color: #d06060;
+        color: #9f3030;
     }
 
-        .run-button.executing polygon {
+        .toolbar .run-button.executing ::deep polygon {
             fill: #e57373;
             stroke: #c62828;
         }
 
-/* Export URNs button */
+/* Ids: warm amber icon with neutral label */
 
-.export-button {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+.toolbar .export-button {
+    background: transparent;
+    color: #475569;
 }
 
-    .export-button svg {
-        width: 20px;
-        height: 20px;
-        color: var(--pe-primary);
+    .toolbar .export-button ::deep svg {
+        color: #D97706;
     }
 
-/* Filter selector */
+    .toolbar .export-button:hover:not(:disabled) {
+        background: #fff4e5;
+    }
+
+    .toolbar .export-button:active:not(:disabled) {
+        background: #ffead0;
+    }
+
+/* Compact horizontal Filter selector */
 
 .filter-selector {
     display: flex;
+    flex-direction: row;
     align-items: center;
     gap: 6px;
+    height: 34px;
+    box-sizing: border-box;
     padding: 0 6px;
-    font-size: 13px;
     white-space: nowrap;
 }
 
-    .filter-selector select {
-        max-width: 180px;
-        padding: 3px 6px;
-        border: 1px solid #c8c8c8;
-        border-radius: 3px;
-        background: white;
-        color: #30465b;
-        font: inherit;
+    .filter-selector label {
+        font-size: 11px;
+        font-weight: 500;
+        color: #64748b;
     }
 
+    .filter-selector select {
+        height: 26px;
+        max-width: 180px;
+        padding: 0 22px 0 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        background-color: #f8fafc;
+        color: #334155;
+        font-size: 12px;
+        cursor: pointer;
+    }
 
+        .filter-selector select:hover {
+            border-color: #94b8dc;
+            background-color: #f0f6fc;
+        }
+
+        .filter-selector select:focus-visible {
+            outline: 2px solid #60a5fa;
+            outline-offset: 1px;
+        }

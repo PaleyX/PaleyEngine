@@ -580,4 +580,137 @@ public class LibraryTests(AspireFixture fixture) : PageTest
             .ToContainTextAsync(
                 "was added to the Designer");
     }
+
+    /// <summary>
+    /// Verifies that a saved Library's information can be viewed
+    /// without modifying the Library or Designer.
+    /// </summary>
+    [Fact]
+    public async Task SavedLibrary_CanViewInformation()
+    {
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // Create an AND box so we can verify that the
+        // Designer remains unchanged.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "And", Exact = true })
+            .ClickAsync();
+
+        var logicBoxes = Page.Locator(".logic-box");
+
+        await Expect(logicBoxes).ToHaveCountAsync(1);
+
+        // Save the Designer as a Library.
+        var libraryName =
+            $"Information Test {Guid.NewGuid():N}";
+
+        const string libraryNotes =
+            "Library information E2E test";
+
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Library", Exact = true })
+            .ClickAsync();
+
+        var saveDialog = Page.Locator(".dialog-form-window");
+
+        await Expect(saveDialog).ToBeVisibleAsync();
+
+        await saveDialog.Locator("#library-name")
+            .FillAsync(libraryName);
+
+        await saveDialog.Locator("#library-notes")
+            .FillAsync(libraryNotes);
+
+        await saveDialog.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Save", Exact = true })
+            .ClickAsync();
+
+        await Expect(saveDialog).Not.ToBeVisibleAsync();
+
+        // Locate the saved Library in Explorer.
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Libraries", Exact = true })
+            .ClickAsync();
+
+        var library = Page
+            .Locator(".tree-drag-library")
+            .Filter(new() { HasText = libraryName });
+
+        await Expect(library).ToBeVisibleAsync();
+
+        // Open its context menu.
+        await library.ClickAsync(
+            new() { Button = MouseButton.Right });
+
+        var menu = Page.GetByRole(
+            AriaRole.Menu,
+            new() { Name = "Designer context menu" });
+
+        await Expect(menu).ToBeVisibleAsync();
+
+        // Open the information dialog.
+        await menu.GetByRole(
+                AriaRole.Menuitem,
+                new() { Name = "View Information..." })
+            .ClickAsync();
+
+        var infoDialog = Page.GetByRole(
+            AriaRole.Dialog,
+            new() { Name = "Library Information" });
+
+        await Expect(infoDialog).ToBeVisibleAsync();
+
+        // Verify the saved metadata.
+        await Expect(infoDialog)
+            .ToContainTextAsync(libraryName);
+
+        await Expect(infoDialog)
+            .ToContainTextAsync(libraryNotes);
+
+        await Expect(infoDialog)
+            .ToContainTextAsync("Created By");
+
+        await Expect(infoDialog)
+            .ToContainTextAsync("Modified By");
+
+        // Libraries do not have a selection count.
+        await Expect(infoDialog)
+            .Not.ToContainTextAsync("Selection Count");
+
+        // The information dialog must be read-only.
+        await Expect(infoDialog.Locator("input"))
+            .ToHaveCountAsync(0);
+
+        await Expect(infoDialog.Locator("textarea"))
+            .ToHaveCountAsync(0);
+
+        await Expect(infoDialog.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Save", Exact = true }))
+            .ToHaveCountAsync(0);
+
+        // Close the information dialog.
+        await infoDialog.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Close", Exact = true })
+            .ClickAsync();
+
+        await Expect(infoDialog).Not.ToBeVisibleAsync();
+
+        // Viewing information must not modify the Designer.
+        await Expect(logicBoxes).ToHaveCountAsync(1);
+
+        await Expect(
+            logicBoxes.First.Locator(".logic-title-text"))
+            .ToHaveTextAsync("AND");
+
+        // The saved Library must still exist.
+        await Expect(library).ToBeVisibleAsync();
+    }
 }

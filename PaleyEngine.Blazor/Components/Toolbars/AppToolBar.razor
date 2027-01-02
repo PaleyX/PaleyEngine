@@ -1,7 +1,13 @@
-﻿@inject NavigationManager Navigation
+﻿@using PaleyEngine.Blazor.Components.Icons
+@inject NavigationManager Navigation
 
-<button @onclick='() => NavigateTo("/help")'>
-    Help
+<button class="help-button"
+        @onclick='() => NavigateTo("/help")'
+        title="Help">
+
+    <Help />
+    <span>Help</span>
+
 </button>
 
 @code

@@ -164,6 +164,28 @@ public partial class ProfilesPanel
         _groups.Remove(group);
     }
 
+    /// <summary>
+    /// Clears all displayed Profile groups without affecting
+    /// the Designer or the current query result.
+    /// </summary>
+    public void ClearProfiles()
+    {
+        if (_isLoading)
+        {
+            return;
+        }
+
+        _groups.Clear();
+
+        _error = null;
+        _pendingScrollId = null;
+
+        _sortColumn = null;
+        _sortDirection = 0;
+
+        StateHasChanged();
+    }
+
     public async Task ProfileAttributeAsync(
         string attributeName)
     {

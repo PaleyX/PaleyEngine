@@ -1,0 +1,112 @@
+﻿@using PaleyEngine.Blazor.Models
+@using PaleyEngine.Blazor.Components.Icons
+
+@if (Visible && Definition is not null)
+{
+    <div class="dialog-backdrop">
+
+        <div class="dialog-window dialog-form-window"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="definition-info-title">
+
+            <div class="dialog-header">
+
+                @if (Definition is StoredSnapshotInfo)
+                {
+                    <Snapshot />
+                }
+                else
+                {
+                    <Library />
+                }
+
+                <span class="dialog-title"
+                      id="definition-info-title">
+                    @(Definition is StoredSnapshotInfo
+                        ? "Snapshot Information"
+                        : "Library Information")
+                </span>
+
+            </div>
+
+            <div class="dialog-content">
+
+                <div class="dialog-field">
+                    <label>Name</label>
+                    <div>@Definition.Name</div>
+                </div>
+
+                <div class="dialog-field">
+                    <label>Notes</label>
+                    <div style="white-space: pre-wrap">
+                        @(string.IsNullOrWhiteSpace(Definition.Notes)
+                            ? "No notes"
+                            : Definition.Notes)
+                    </div>
+                </div>
+
+                @if (Definition is StoredSnapshotInfo snapshot)
+                {
+                    <div class="dialog-field">
+                        <label>Selection Count</label>
+                        <div>@snapshot.Count.ToString("N0")</div>
+                    </div>
+                }
+
+                <div class="dialog-field">
+                    <label>Created</label>
+                    <div>
+                        @Definition.CreatedAt.ToString("dd MMM yyyy HH:mm")
+                    </div>
+                </div>
+
+                <div class="dialog-field">
+                    <label>Created By</label>
+                    <div>@Definition.CreatedBy.DisplayName</div>
+                </div>
+
+                <div class="dialog-field">
+                    <label>Modified</label>
+                    <div>
+                        @Definition.ModifiedAt.ToString("dd MMM yyyy HH:mm")
+                    </div>
+                </div>
+
+                <div class="dialog-field">
+                    <label>Modified By</label>
+                    <div>@Definition.ModifiedBy.DisplayName</div>
+                </div>
+
+            </div>
+
+            <div class="dialog-footer">
+
+                <div class="dialog-buttons">
+
+                    <button type="button"
+                            class="dialog-cancel"
+                            @onclick="CloseRequested">
+                        Close
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+}
+
+@code
+{
+    [Parameter]
+    public bool Visible { get; set; }
+
+    [Parameter]
+    public StoredDefinition? Definition { get; set; }
+
+    [Parameter]
+    public EventCallback CloseRequested { get; set; }
+}

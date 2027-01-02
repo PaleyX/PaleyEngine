@@ -41,7 +41,8 @@
                                  AddNot='() => AddNode("NOT")'
                                  SaveLibrary="SaveLibrary"
                                  SaveSnapshot="SaveSnapshot"
-                                 CanSaveSnapshot="CanExportUrns" />
+                                 CanSaveSnapshot="CanExportUrns"
+                                 ClearRequested="RequestClearDesigner" />
 
                 <div class="toolbar-separator"></div>
             }
@@ -84,7 +85,9 @@
             @if (_activeTab == "Profiles")
             {
                 <ProfilesToolBar RefreshRequested="RefreshProfiles"
-                                 CanRefresh="CanRefreshProfiles" />
+                                 CanRefresh="CanRefreshProfiles"
+                                 ClearRequested="ClearProfiles"
+                                 CanClear="!BusyState.IsBusy" />
             }
 
         </div>
@@ -198,6 +201,17 @@
                             SaveRequested="SaveSnapshotDetails"
                             CancelRequested="CloseSaveSnapshotDialog" />
 
+        <ConfirmationDialog Visible="@_showClearDesignerConfirmation"
+                            Title="Clear Designer?"
+                            Message="This will remove all logic from the Designer. Saved Libraries and Snapshots will not be affected."
+                            ConfirmText="Clear Designer"
+                            ConfirmRequested="ConfirmClearDesigner"
+                            CancelRequested="CancelClearDesigner" />
+
+        <StoredDefinitionInfoDialog Visible="@_showDefinitionInfoDialog"
+                                    Definition="@_definitionInfo"
+                                    CloseRequested="CloseDefinitionInfoDialog" />
+
         <DesignerContextMenu Visible="@_contextMenuVisible"
                              ClientX="@_contextMenuX"
                              ClientY="@_contextMenuY"
@@ -230,6 +244,8 @@
 
     private readonly DesignerState _designer = new();
 
+    private bool _showClearDesignerConfirmation;
+
     private IReadOnlyDictionary<Guid, CanvasHitTestInfo> CanvasBounds =>
         _interaction.CanvasBounds;
 
@@ -243,6 +259,8 @@
     private string? _saveSnapshotError;
     private AttributeNode? _editingAttribute;
     private bool _isEditingExistingAttribute;
+    private bool _showDefinitionInfoDialog;
+    private StoredDefinition? _definitionInfo;
 
     private bool _contextMenuVisible;
     private double _contextMenuX;
@@ -926,6 +944,13 @@
                     snapshot.Definition.Id,
                     replace: false);
                 break;
+            case "view-information" when library is not null:
+                await ShowLibraryInfoAsync(library.Definition.Id);
+                break;
+
+            case "view-information" when snapshot is not null:
+                await ShowSnapshotInfoAsync(snapshot.Definition.Id);
+                break;
         }
     }
 
@@ -1082,10 +1107,118 @@
         // Both saved item types support reconstructing their logic.
         _contextMenuItems =
         [
+            new("view-information", "View Information..."),
             new("replace-designer", "Replace Designer"),
             new("add-to-designer", "Add to Designer")
         ];
 
         _contextMenuVisible = true;
     }
+
+    private void RequestClearDesigner()
+    {
+        _showClearDesignerConfirmation = true;
+    }
+
+    private void CancelClearDesigner()
+    {
+        _showClearDesignerConfirmation = false;
+    }
+
+    private void ConfirmClearDesigner()
+    {
+        _showClearDesignerConfirmation = false;
+
+        ReplaceDesigner(new DesignCanvas());
+
+        ActivityLog.Add("Designer cleared.");
+    }
+
+    /// <summary>
+    /// Clears the displayed Profiles without changing the
+    /// Designer, selected Filter or current query result.
+    /// </summary>
+    private void ClearProfiles()
+    {
+        if (BusyState.IsBusy || _profilesPanel is null)
+        {
+            return;
+        }
+
+        _profilesPanel.ClearProfiles();
+
+        ActivityLog.Add("Profiles cleared.");
+    }
+
+    /// <summary>
+    /// Closes the saved definition information dialog
+    /// and releases its displayed definition.
+    /// </summary>
+    private void CloseDefinitionInfoDialog()
+    {
+        _showDefinitionInfoDialog = false;
+        _definitionInfo = null;
+    }
+
+    /// <summary>
+    /// Retrieves a saved Library or Snapshot and displays
+    /// its metadata in the shared information dialog.
+    /// </summary>
+    private async Task ShowDefinitionInfoAsync<TDefinition>(
+        Guid id,
+        string itemType,
+        Func<Guid, Task<TDefinition?>> retrieve)
+        where TDefinition : StoredDefinition
+    {
+        if (BusyState.IsBusy)
+        {
+            return;
+        }
+
+        CloseDefinitionInfoDialog();
+
+        using var busy = BusyState.Begin(
+            $"Loading {itemType} information");
+
+        try
+        {
+            var definition = await retrieve(id);
+
+            if (definition is null)
+            {
+                ActivityLog.Add(
+                    $"The selected {itemType} could not be found.",
+                    ActivityType.Error);
+
+                return;
+            }
+
+            _definitionInfo = definition;
+            _showDefinitionInfoDialog = true;
+        }
+        catch (Exception ex)
+        {
+            ActivityLog.Add(
+                $"Unable to load {itemType} information: {ex.Message}",
+                ActivityType.Error);
+        }
+    }
+
+    /// <summary>
+    /// Displays information about a saved Library.
+    /// </summary>
+    private Task ShowLibraryInfoAsync(Guid id) =>
+        ShowDefinitionInfoAsync(
+            id,
+            "Library",
+            LibraryService.GetLibraryInfoAsync);
+
+    /// <summary>
+    /// Displays information about a saved Snapshot.
+    /// </summary>
+    private Task ShowSnapshotInfoAsync(Guid id) =>
+        ShowDefinitionInfoAsync(
+            id,
+            "Snapshot",
+            SnapshotService.GetSnapshotInfoAsync);
 }

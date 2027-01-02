@@ -684,4 +684,210 @@ public class SnapshotTests(AspireFixture fixture) : PageTest
             .ToContainTextAsync(
                 "was added to the Designer");
     }
+
+    /// <summary>
+    /// Verifies that a saved Snapshot's information can be viewed
+    /// without modifying the Snapshot or Designer.
+    ///
+    /// The displayed selection count must match the original
+    /// query result, including thousands separators.
+    /// </summary>
+    [Fact]
+    public async Task SavedSnapshot_CanViewInformation()
+    {
+        await PageTools.OpenPaleyEngineAsync(
+            Page,
+            fixture.UiUrl);
+
+        // -------------------------------------------------
+        // Create Gender = Female
+        // -------------------------------------------------
+
+        await DragTools.DragAttributeToDesignerAsync(
+            Page,
+            "Gender");
+
+        var valuesDialog = Page.Locator(".dialog-window");
+
+        await Expect(valuesDialog).ToBeVisibleAsync();
+
+        var femaleCell = valuesDialog
+            .Locator(
+                ".values-grid tbody td:nth-child(2) .truncated-text")
+            .GetByText(
+                "Female",
+                new() { Exact = true });
+
+        await Expect(femaleCell).ToBeVisibleAsync();
+
+        var femaleRow = femaleCell.Locator("xpath=../..");
+
+        await femaleRow.ClickAsync();
+
+        await Expect(femaleRow)
+            .ToHaveClassAsync("selected-row");
+
+        await valuesDialog.Locator(".dialog-ok")
+            .ClickAsync();
+
+        await Expect(valuesDialog).Not.ToBeVisibleAsync();
+
+        // -------------------------------------------------
+        // Execute the query and capture its selection count
+        // -------------------------------------------------
+
+        await QueryTools.RunQueryAsync(Page);
+
+        var selection = QueryTools.GetSelection(Page);
+
+        // Known Million7 result for Gender = Female.
+        await Expect(selection)
+            .ToHaveTextAsync("499,372");
+
+        var originalCount = await selection.InnerTextAsync();
+
+        // -------------------------------------------------
+        // Save the Snapshot
+        // -------------------------------------------------
+
+        var snapshotName =
+            $"Information Test {Guid.NewGuid():N}";
+
+        const string snapshotNotes =
+            "Snapshot information E2E test";
+
+        var saveSnapshot = Page.GetByRole(
+            AriaRole.Button,
+            new() { Name = "Snapshot", Exact = true });
+
+        await Expect(saveSnapshot).ToBeEnabledAsync();
+
+        await saveSnapshot.ClickAsync();
+
+        var saveDialog = Page.Locator(".dialog-form-window");
+
+        await Expect(saveDialog).ToBeVisibleAsync();
+
+        await saveDialog.Locator("#snapshot-name")
+            .FillAsync(snapshotName);
+
+        await saveDialog.Locator("#snapshot-notes")
+            .FillAsync(snapshotNotes);
+
+        await saveDialog.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Save", Exact = true })
+            .ClickAsync();
+
+        await Expect(saveDialog).Not.ToBeVisibleAsync();
+
+        // -------------------------------------------------
+        // Locate the saved Snapshot in Explorer
+        // -------------------------------------------------
+
+        await Page.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Snapshots", Exact = true })
+            .ClickAsync();
+
+        var snapshot = Page
+            .Locator(".tree-drag-snapshot")
+            .Filter(new() { HasText = snapshotName });
+
+        await Expect(snapshot).ToBeVisibleAsync();
+
+        // -------------------------------------------------
+        // Open View Information
+        // -------------------------------------------------
+
+        await snapshot.ClickAsync(
+            new() { Button = MouseButton.Right });
+
+        var menu = Page.GetByRole(
+            AriaRole.Menu,
+            new() { Name = "Designer context menu" });
+
+        await Expect(menu).ToBeVisibleAsync();
+
+        await menu.GetByRole(
+                AriaRole.Menuitem,
+                new() { Name = "View Information..." })
+            .ClickAsync();
+
+        var infoDialog = Page.GetByRole(
+            AriaRole.Dialog,
+            new() { Name = "Snapshot Information" });
+
+        await Expect(infoDialog).ToBeVisibleAsync();
+
+        // -------------------------------------------------
+        // Verify saved metadata
+        // -------------------------------------------------
+
+        await Expect(infoDialog)
+            .ToContainTextAsync(snapshotName);
+
+        await Expect(infoDialog)
+            .ToContainTextAsync(snapshotNotes);
+
+        await Expect(infoDialog)
+            .ToContainTextAsync("Created By");
+
+        await Expect(infoDialog)
+            .ToContainTextAsync("Modified By");
+
+        // -------------------------------------------------
+        // Verify the stored selection count
+        // -------------------------------------------------
+
+        await Expect(infoDialog)
+            .ToContainTextAsync("Selection Count");
+
+        await Expect(infoDialog)
+            .ToContainTextAsync(originalCount);
+
+        // -------------------------------------------------
+        // Verify read-only behaviour
+        // -------------------------------------------------
+
+        await Expect(infoDialog.Locator("input"))
+            .ToHaveCountAsync(0);
+
+        await Expect(infoDialog.Locator("textarea"))
+            .ToHaveCountAsync(0);
+
+        await Expect(infoDialog.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Save", Exact = true }))
+            .ToHaveCountAsync(0);
+
+        // -------------------------------------------------
+        // Close the information dialog
+        // -------------------------------------------------
+
+        await infoDialog.GetByRole(
+                AriaRole.Button,
+                new() { Name = "Close", Exact = true })
+            .ClickAsync();
+
+        await Expect(infoDialog).Not.ToBeVisibleAsync();
+
+        // -------------------------------------------------
+        // Verify the Designer remains unchanged
+        // -------------------------------------------------
+
+        var attribute = Page
+            .Locator(".workspace-panel")
+            .First
+            .Locator(".attribute-box");
+
+        await Expect(attribute).ToHaveCountAsync(1);
+
+        // The saved Snapshot must still exist.
+        await Expect(snapshot).ToBeVisibleAsync();
+
+        // The original query result must remain unchanged.
+        await Expect(QueryTools.GetSelection(Page))
+            .ToHaveTextAsync(originalCount);
+    }
 }
