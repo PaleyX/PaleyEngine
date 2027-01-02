@@ -208,6 +208,10 @@
                             ConfirmRequested="ConfirmClearDesigner"
                             CancelRequested="CancelClearDesigner" />
 
+        <StoredDefinitionInfoDialog Visible="@_showDefinitionInfoDialog"
+                                    Definition="@_definitionInfo"
+                                    CloseRequested="CloseDefinitionInfoDialog" />
+
         <DesignerContextMenu Visible="@_contextMenuVisible"
                              ClientX="@_contextMenuX"
                              ClientY="@_contextMenuY"
@@ -255,6 +259,8 @@
     private string? _saveSnapshotError;
     private AttributeNode? _editingAttribute;
     private bool _isEditingExistingAttribute;
+    private bool _showDefinitionInfoDialog;
+    private StoredDefinition? _definitionInfo;
 
     private bool _contextMenuVisible;
     private double _contextMenuX;
@@ -938,6 +944,13 @@
                     snapshot.Definition.Id,
                     replace: false);
                 break;
+            case "view-information" when library is not null:
+                await ShowLibraryInfoAsync(library.Definition.Id);
+                break;
+
+            case "view-information" when snapshot is not null:
+                await ShowSnapshotInfoAsync(snapshot.Definition.Id);
+                break;
         }
     }
 
@@ -1094,6 +1107,7 @@
         // Both saved item types support reconstructing their logic.
         _contextMenuItems =
         [
+            new("view-information", "View Information..."),
             new("replace-designer", "Replace Designer"),
             new("add-to-designer", "Add to Designer")
         ];
@@ -1135,4 +1149,76 @@
 
         ActivityLog.Add("Profiles cleared.");
     }
+
+    /// <summary>
+    /// Closes the saved definition information dialog
+    /// and releases its displayed definition.
+    /// </summary>
+    private void CloseDefinitionInfoDialog()
+    {
+        _showDefinitionInfoDialog = false;
+        _definitionInfo = null;
+    }
+
+    /// <summary>
+    /// Retrieves a saved Library or Snapshot and displays
+    /// its metadata in the shared information dialog.
+    /// </summary>
+    private async Task ShowDefinitionInfoAsync<TDefinition>(
+        Guid id,
+        string itemType,
+        Func<Guid, Task<TDefinition?>> retrieve)
+        where TDefinition : StoredDefinition
+    {
+        if (BusyState.IsBusy)
+        {
+            return;
+        }
+
+        CloseDefinitionInfoDialog();
+
+        using var busy = BusyState.Begin(
+            $"Loading {itemType} information");
+
+        try
+        {
+            var definition = await retrieve(id);
+
+            if (definition is null)
+            {
+                ActivityLog.Add(
+                    $"The selected {itemType} could not be found.",
+                    ActivityType.Error);
+
+                return;
+            }
+
+            _definitionInfo = definition;
+            _showDefinitionInfoDialog = true;
+        }
+        catch (Exception ex)
+        {
+            ActivityLog.Add(
+                $"Unable to load {itemType} information: {ex.Message}",
+                ActivityType.Error);
+        }
+    }
+
+    /// <summary>
+    /// Displays information about a saved Library.
+    /// </summary>
+    private Task ShowLibraryInfoAsync(Guid id) =>
+        ShowDefinitionInfoAsync(
+            id,
+            "Library",
+            LibraryService.GetLibraryInfoAsync);
+
+    /// <summary>
+    /// Displays information about a saved Snapshot.
+    /// </summary>
+    private Task ShowSnapshotInfoAsync(Guid id) =>
+        ShowDefinitionInfoAsync(
+            id,
+            "Snapshot",
+            SnapshotService.GetSnapshotInfoAsync);
 }
